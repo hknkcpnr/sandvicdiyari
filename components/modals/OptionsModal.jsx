@@ -520,11 +520,11 @@ export default function OptionsModal() {
       onClick={(e) => {
         if (e.target === e.currentTarget) dispatch(closeOptionsModal());
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 lg:p-4 bg-stone-900/65 backdrop-blur-xs overflow-hidden animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-2 lg:p-3 bg-stone-900/65 backdrop-blur-xs overflow-hidden animate-in fade-in duration-200"
     >
-      <div className="bg-[#FAF9F7] rounded-2xl sm:rounded-[28px] max-w-[700px] lg:max-w-5xl xl:max-w-[1160px] w-full shadow-2xl flex flex-col lg:flex-row max-h-[95dvh] lg:max-h-[92dvh] overflow-hidden border border-stone-200/80 relative">
+      <div className="bg-[#FAF9F7] rounded-2xl sm:rounded-[28px] max-w-[700px] lg:max-w-5xl xl:max-w-[1220px] w-full shadow-2xl flex flex-col lg:flex-row max-h-[96dvh] lg:max-h-[95dvh] overflow-hidden border border-stone-200/80 relative">
         {/* SOL VİTRİN PANELİ */}
-        <div className="shrink-0 lg:w-[300px] xl:w-[330px] bg-stone-950 relative overflow-hidden flex flex-col justify-between text-left min-h-[150px] sm:min-h-[175px] lg:min-h-0">
+        <div className="shrink-0 lg:w-[275px] xl:w-[300px] bg-stone-950 relative overflow-hidden flex flex-col justify-between text-left min-h-[140px] sm:min-h-[165px] lg:min-h-0">
           <img
             id="opt-modal-img"
             src={selectedProductForOptions.image}
@@ -606,16 +606,16 @@ export default function OptionsModal() {
         {/* SAĞ ÖZELLEŞTİRME PANELİ */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#FAF9F7]">
           {/* Masaüstü Üst Başlık */}
-          <div className="hidden lg:flex items-center justify-between px-5 py-3 border-b border-stone-100 bg-white shrink-0">
-            <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-base shadow-md shadow-orange-500/25 shrink-0">
+          <div className="hidden lg:flex items-center justify-between px-4 py-2 border-b border-stone-100 bg-white shrink-0">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-sm shadow-md shadow-orange-500/25 shrink-0">
                 <i className="fa-solid fa-burger"></i>
               </span>
               <div>
-                <h5 className="text-base font-extrabold text-stone-900 leading-tight">
+                <h5 className="text-sm sm:text-[15px] font-extrabold text-stone-900 leading-tight">
                   Siparişini Özelleştir
                 </h5>
-                <p className="text-xs text-stone-500 font-medium">
+                <p className="text-[11px] text-stone-500 font-medium">
                   İçerik, sos, ekstra ve içecek tercihlerini seç
                 </p>
               </div>
@@ -623,7 +623,7 @@ export default function OptionsModal() {
             <button
               type="button"
               onClick={() => dispatch(closeOptionsModal())}
-              className="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               title="Kapat"
             >
               <i className="fa-solid fa-xmark text-sm"></i>
@@ -631,14 +631,14 @@ export default function OptionsModal() {
           </div>
 
           {/* Orta Seçenekler Alanı */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 text-left touch-pan-y scrollbar-thin space-y-2.5">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-2.5 sm:px-3.5 sm:py-2.5 text-left touch-pan-y space-y-2">
             {/* 1. ÜRÜN İÇERİĞİ & SOS SEÇİMİ */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-stretch">
               {productIngredients.length > 0 && (
-                <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col gap-2.5">
+                <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm sm:text-[15px] font-extrabold text-stone-900 flex items-center gap-2">
-                      <i className="fa-solid fa-utensils text-orange-500 text-sm"></i>
+                    <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                      <i className="fa-solid fa-utensils text-orange-500 text-xs"></i>
                       <span>Ürün İçeriği</span>
                     </span>
                     <span className="text-[11px] font-semibold text-orange-500 inline-flex items-center gap-1 shrink-0">
@@ -656,7 +656,7 @@ export default function OptionsModal() {
                           key={ing}
                           type="button"
                           onClick={() => handleToggleIngredient(ing)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                             isRemoved
                               ? 'bg-rose-50 border-rose-200 text-rose-600 line-through opacity-80 hover:opacity-100'
                               : isSyncedDrinkChip
@@ -693,11 +693,11 @@ export default function OptionsModal() {
               <div
                 className={`${
                   productIngredients.length > 0 ? 'md:col-span-5' : 'md:col-span-12'
-                } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-2`}
+                } bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-1.5`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="text-sm sm:text-[15px] font-extrabold text-stone-900 flex items-center gap-2">
-                    <i className="fa-solid fa-bottle-droplet text-orange-500 text-sm"></i>
+                  <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                    <i className="fa-solid fa-bottle-droplet text-orange-500 text-xs"></i>
                     <span>Sos Seçimi</span>
                   </span>
                   <div className="flex items-center gap-1">
@@ -715,7 +715,7 @@ export default function OptionsModal() {
                 <div
                   className={`grid grid-cols-1 ${
                     productIngredients.length > 0 ? '' : 'sm:grid-cols-3'
-                  } gap-2`}
+                  } gap-1.5`}
                   id="sauces-container"
                 >
                   {!optionsLoaded ? (
@@ -737,42 +737,42 @@ export default function OptionsModal() {
                           key={sKey}
                           className="flex items-center justify-between gap-2 py-0.5"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
                             {sauceImg ? (
                               <img
                                 src={sauceImg}
                                 alt={label}
                                 loading="lazy"
                                 decoding="async"
-                                className="w-8 h-8 rounded-full object-cover border border-stone-200/80 bg-stone-50 shrink-0 shadow-2xs"
+                                className="w-7 h-7 rounded-full object-cover border border-stone-200/80 bg-stone-50 shrink-0 shadow-2xs"
                               />
                             ) : (
-                              <span className="w-8 h-8 rounded-full bg-orange-50 border border-orange-200/70 text-orange-500 flex items-center justify-center text-xs shrink-0">
+                              <span className="w-7 h-7 rounded-full bg-orange-50 border border-orange-200/70 text-orange-500 flex items-center justify-center text-xs shrink-0">
                                 <i className="fa-solid fa-bottle-droplet"></i>
                               </span>
                             )}
                             <span
-                              className="text-xs sm:text-[13px] font-bold text-stone-800 truncate"
+                              className="text-xs font-bold text-stone-800 truncate"
                               title={label}
                             >
                               {label}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
                               onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: -1 }))}
-                              className="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-sm font-bold text-stone-500 transition-colors cursor-pointer"
+                              className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-xs font-bold text-stone-500 transition-colors cursor-pointer"
                             >
                               -
                             </button>
-                            <span className="text-sm font-extrabold text-stone-900 w-5 text-center">
+                            <span className="text-xs sm:text-sm font-extrabold text-stone-900 w-5 text-center">
                               {count}
                             </span>
                             <button
                               type="button"
                               onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: 1 }))}
-                              className="w-7 h-7 rounded-lg bg-orange-50 hover:bg-orange-500 text-orange-500 hover:text-white border border-orange-200/70 flex items-center justify-center text-sm font-bold transition-colors cursor-pointer"
+                              className="w-6 h-6 rounded-lg bg-orange-50 hover:bg-orange-500 text-orange-500 hover:text-white border border-orange-200/70 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
                             >
                               +
                             </button>
@@ -786,10 +786,10 @@ export default function OptionsModal() {
             </div>
 
             {/* 2. EKSTRA LEZZETLER */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2">
+            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm sm:text-[15px] font-extrabold text-stone-900 flex items-center gap-2">
-                  <i className="fa-solid fa-star text-amber-400 text-sm"></i>
+                <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                  <i className="fa-solid fa-star text-amber-400 text-xs"></i>
                   <span>Ekstra Lezzetler</span>
                 </span>
               </div>
@@ -810,13 +810,13 @@ export default function OptionsModal() {
                     return (
                       <label
                         key={extraKey}
-                        className={`flex items-center justify-between px-3 py-2 rounded-xl border transition-all text-xs cursor-pointer gap-2 ${
+                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl border transition-all text-xs cursor-pointer gap-2 ${
                           extra.checked
                             ? 'border-orange-500 bg-orange-50/70 text-stone-900 ring-1 ring-orange-400/40'
                             : 'border-stone-200 bg-white text-stone-800 hover:border-orange-300'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <input
                             type="checkbox"
                             checked={!!extra.checked}
@@ -837,10 +837,10 @@ export default function OptionsModal() {
                               alt={extra.name}
                               loading="lazy"
                               decoding="async"
-                              className="w-9 h-9 rounded-lg object-cover bg-stone-50 shrink-0"
+                              className="w-8 h-8 rounded-lg object-cover bg-stone-50 shrink-0"
                             />
                           ) : (
-                            <span className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
+                            <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
                               <i className="fa-solid fa-cheese"></i>
                             </span>
                           )}
@@ -860,11 +860,11 @@ export default function OptionsModal() {
 
             {/* 3. İÇEÇEĞİNİ SEÇ */}
             {(isMenu || (!isDrink && suggestedDrinks.length > 0)) && (
-              <div className="bg-white rounded-2xl border border-stone-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2">
+              <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-sm sm:text-[15px] font-extrabold text-stone-900 flex items-center gap-2">
-                      <i className="fa-solid fa-glass-water text-orange-500 text-sm"></i>
+                    <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                      <i className="fa-solid fa-glass-water text-orange-500 text-xs"></i>
                       <span>İçeçeğini Seç</span>
                     </span>
                     <span className="text-xs font-medium text-stone-400">
@@ -882,7 +882,7 @@ export default function OptionsModal() {
                       <button
                         type="button"
                         onClick={() => setShowMenuExtraDrinks((v) => !v)}
-                        className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-100 hover:bg-orange-50 text-stone-700 hover:text-orange-700 border border-stone-200 hover:border-orange-200 cursor-pointer transition-colors"
+                        className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-stone-100 hover:bg-orange-50 text-stone-700 hover:text-orange-700 border border-stone-200 hover:border-orange-200 cursor-pointer transition-colors"
                       >
                         {showMenuExtraDrinks ? 'Ekstra İçeceği Gizle' : '+ Ekstra İçecek'}
                       </button>
@@ -893,7 +893,7 @@ export default function OptionsModal() {
                 {/* Menüye Dahil İçecek Seçimi */}
                 {isMenu && (
                   activeMenuDrinkItems.length <= 6 ? (
-                    <div className="flex flex-wrap gap-2.5">
+                    <div className="flex flex-wrap gap-2">
                       {activeMenuDrinkItems.map((dr) => {
                         const isSelected = selectedDrink === dr.name;
                         const drPrice = Math.max(0, Number(dr.price) || 0);
@@ -903,13 +903,13 @@ export default function OptionsModal() {
                             key={dr.id || dr.name}
                             type="button"
                             onClick={() => handleSelectMenuDrink(dr.name)}
-                            className={`px-3.5 py-2 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-3 min-w-[190px] ${
+                            className={`px-3 py-1.5 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-2.5 min-w-[180px] ${
                               isSelected
                                 ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/25'
                                 : 'bg-white border-stone-200 text-stone-800 hover:border-orange-300'
                             }`}
                           >
-                            <span className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex items-center gap-2 min-w-0">
                               {!isSelected && (
                                 <span className="w-4 h-4 rounded border-2 border-stone-300 shrink-0" />
                               )}
@@ -917,10 +917,10 @@ export default function OptionsModal() {
                                 <img
                                   src={drImg}
                                   alt={dr.name}
-                                  className="w-7 h-7 rounded-lg object-cover bg-white/95 shrink-0 shadow-2xs"
+                                  className="w-6 h-6 rounded-lg object-cover bg-white/95 shrink-0 shadow-2xs"
                                 />
                               )}
-                              <span className="truncate text-[13px]">{dr.name}</span>
+                              <span className="truncate text-xs sm:text-[13px]">{dr.name}</span>
                             </span>
                             <span
                               className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
@@ -941,7 +941,7 @@ export default function OptionsModal() {
                     <select
                       value={selectedDrink}
                       onChange={(e) => handleSelectMenuDrink(e.target.value)}
-                      className="app-select w-full bg-white border border-stone-200 hover:border-orange-400 rounded-xl px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-orange-500 font-bold cursor-pointer transition-all"
+                      className="app-select w-full bg-white border border-stone-200 hover:border-orange-400 rounded-xl px-3 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-orange-500 font-bold cursor-pointer transition-all"
                     >
                       {activeMenuDrinkItems.map((dr) => {
                         const drPrice = Math.max(0, Number(dr.price) || 0);
@@ -958,8 +958,8 @@ export default function OptionsModal() {
                 {/* Çoklu & Adetli Soğuk İçecek Seçenekleri */}
                 {(!isMenu || showMenuExtraDrinks || totalSuggestedDrinkCount > 0) && suggestedDrinks.length > 0 && (
                   <div
-                    className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 ${
-                      isMenu ? 'pt-2 border-t border-stone-100' : ''
+                    className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 ${
+                      isMenu ? 'pt-1.5 border-t border-stone-100' : ''
                     }`}
                   >
                     {suggestedDrinks.map((drinkProd) => {
@@ -981,17 +981,17 @@ export default function OptionsModal() {
                               handleAdjustSuggestedDrink(drinkProd.id, 1);
                             }
                           }}
-                          className={`flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border text-left transition-all ${
+                          className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-2xl border text-left transition-all ${
                             isSelected
                               ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/20'
                               : 'bg-white border-stone-200 hover:border-orange-300 cursor-pointer active:scale-[0.98]'
                           }`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
                             {!isSelected && (
-                              <span className="w-4 h-4 rounded border-2 border-stone-300 shrink-0" />
+                              <span className="w-3.5 h-3.5 rounded border-2 border-stone-300 shrink-0" />
                             )}
-                            <div className="w-7 h-7 rounded-lg overflow-hidden bg-white/95 border border-stone-200/70 shrink-0">
+                            <div className="w-6 h-6 rounded-lg overflow-hidden bg-white/95 border border-stone-200/70 shrink-0">
                               <img
                                 src={drinkProd.image || '/images/hero_banner.jpg'}
                                 alt={drinkProd.name}
@@ -1003,7 +1003,7 @@ export default function OptionsModal() {
                             </div>
                             <div className="min-w-0">
                               <span
-                                className={`text-xs font-bold truncate block ${
+                                className={`text-[11px] font-bold truncate block ${
                                   isSelected ? 'text-white' : 'text-stone-800'
                                 }`}
                               >
@@ -1026,24 +1026,24 @@ export default function OptionsModal() {
                                 type="button"
                                 onClick={() => handleAdjustSuggestedDrink(drinkProd.id, -1)}
                                 aria-label={`${drinkProd.name} azalt`}
-                                className="w-6 h-6 rounded-lg bg-white/25 hover:bg-white/35 text-white border border-white/40 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
+                                className="w-5 h-5 rounded-md bg-white/25 hover:bg-white/35 text-white border border-white/40 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
                               >
                                 -
                               </button>
-                              <span className="text-xs font-black text-white w-5 text-center">
+                              <span className="text-xs font-black text-white w-4 text-center">
                                 {count}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => handleAdjustSuggestedDrink(drinkProd.id, 1)}
                                 aria-label={`${drinkProd.name} artır`}
-                                className="w-6 h-6 rounded-lg bg-white text-orange-600 hover:bg-orange-50 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
+                                className="w-5 h-5 rounded-md bg-white text-orange-600 hover:bg-orange-50 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
                               >
                                 +
                               </button>
                             </div>
                           ) : (
-                            <span className="text-xs font-black text-orange-500 shrink-0">
+                            <span className="text-[11px] font-black text-orange-500 shrink-0">
                               +₺{formatShortPrice(unitPrice)}
                             </span>
                           )}
@@ -1056,10 +1056,10 @@ export default function OptionsModal() {
             )}
 
             {/* 4. NOTUN VAR MI? */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+            <div className="bg-white rounded-2xl border border-stone-200/80 p-2 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
               <label
                 htmlFor="opt-note"
-                className="text-sm font-extrabold text-stone-900 mb-1.5 flex items-center gap-2"
+                className="text-xs sm:text-sm font-extrabold text-stone-900 mb-1 flex items-center gap-1.5"
               >
                 <i className="fa-solid fa-pen text-orange-500 text-xs"></i>
                 <span>Notun Var Mı?</span>
@@ -1069,17 +1069,17 @@ export default function OptionsModal() {
                 id="opt-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="w-full bg-stone-100/80 focus:bg-white border border-stone-200/90 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-orange-400 font-medium text-stone-800 placeholder:text-stone-400 transition-colors"
+                className="w-full bg-stone-100/80 focus:bg-white border border-stone-200/90 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-orange-400 font-medium text-stone-800 placeholder:text-stone-400 transition-colors"
                 placeholder="Örn: Ekmek biraz fazla kızarsın..."
               />
             </div>
           </div>
 
           {/* SABİT ALT BAR */}
-          <div className="shrink-0 px-5 py-3 bg-white border-t border-stone-100 z-10 flex items-center justify-between gap-4">
+          <div className="shrink-0 px-4 py-2 bg-white border-t border-stone-100 z-10 flex items-center justify-between gap-4">
             <div className="hidden sm:flex flex-col shrink-0">
-              <span className="text-xs font-semibold text-stone-600">Toplam Tutar</span>
-              <span className="text-2xl font-black text-stone-950 leading-none tracking-tight">
+              <span className="text-[11px] font-semibold text-stone-600">Toplam Tutar</span>
+              <span className="text-xl font-black text-stone-950 leading-none tracking-tight">
                 ₺{formatTrPrice(currentTotalPrice)}
               </span>
             </div>
@@ -1087,7 +1087,7 @@ export default function OptionsModal() {
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="flex-1 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-extrabold py-3 px-6 shadow-lg shadow-orange-500/30 text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]"
+                className="flex-1 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-extrabold py-2.5 px-5 shadow-lg shadow-orange-500/30 text-sm sm:text-[15px] transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
               >
                 <i className="fa-solid fa-cart-shopping text-sm"></i>
                 <span>Sepete Ekle &bull; ₺{formatTrPrice(currentTotalPrice)}</span>
@@ -1097,7 +1097,7 @@ export default function OptionsModal() {
               <button
                 type="button"
                 disabled
-                className="flex-1 rounded-full bg-stone-300 text-stone-600 font-bold py-3 text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
+                className="flex-1 rounded-full bg-stone-300 text-stone-600 font-bold py-2.5 text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
               >
                 <i className="fa-solid fa-ban text-rose-500"></i> Bu Ürün Tükendi
               </button>
