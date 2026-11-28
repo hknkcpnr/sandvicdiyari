@@ -12,9 +12,12 @@ import {
   buildAuthCookieHeader,
   buildClearCookieHeader,
   checkRateLimit,
+  hashPassword,
+  isPasswordHashed,
   signJwtToken,
   verifyPassword
 } from '@/lib/security/auth';
+import { signPendingRegistration } from '@/lib/pendingRegistration';
 import { sanitizeEmailOrUsername } from '@/lib/security/validation';
 
 export async function POST(request) {
@@ -56,17 +59,27 @@ export async function POST(request) {
         pgCustomerChecked = true;
 
         if (pgUser) {
-          const passOk =
-            verifyPassword(pass, pgUser.passHash) ||
-            pgUser.passHash === pass;
+          const passOk = verifyPassword(pass, pgUser.passHash);
 
           if (passOk) {
+            let activePassHash = pgUser.passHash;
+            if (!isPasswordHashed(pgUser.passHash)) {
+              activePassHash = hashPassword(pass);
+              rawPrisma.user
+                .update({
+                  where: { id: pgUser.id },
+                  data: { passHash: activePassHash }
+                })
+                .catch(() => {});
+            }
+
             user = {
               id: pgUser.id,
               name: pgUser.name,
               email: pgUser.email,
               phone: pgUser.phone || '',
               address: pgUser.address || '',
+              passHash: activePassHash,
               phoneVerified: Boolean(pgUser.phoneVerified),
               phoneVerifiedAt: pgUser.phoneVerifiedAt || null,
               isBlocked: Boolean(pgUser.isBlocked),
@@ -101,18 +114,26 @@ export async function POST(request) {
       );
     }
 
-    const isAdmin =
-      user.type === 'admin' ||
-      String(user.email || '').toLowerCase().startsWith('admin') ||
-      user.username === 'admin';
+    const isAdmin = user.type === 'admin';
 
     const isApproved = Boolean(user.phoneVerified ?? user.phone_verified);
 
     if (!isAdmin && !isApproved) {
+      const pendingPassHash = String(user.passHash || user.pass || hashPassword(pass));
+      const pendingToken = signPendingRegistration({
+        name: user.name,
+        email: user.email,
+        phone: user.phone || '',
+        address: user.address || '',
+        passHash: pendingPassHash,
+        otpHash: ''
+      });
+
       return jsonSuccess({
         message: 'Hesabınız henüz doğrulanmamış. E-posta adresinize gelen 6 haneli doğrulama kodunu girerek hesabınızı hemen aktif edebilirsiniz.',
         pendingApproval: true,
         requiresEmailVerification: true,
+        pendingToken,
         data: {
           user: {
             name: user.name,

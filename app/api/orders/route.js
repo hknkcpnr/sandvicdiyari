@@ -22,6 +22,7 @@ import {
   assertProtectedApiAccess,
   buildAuthCookieHeader,
   checkRateLimit,
+  getOptionalAuthFromRequest,
   signJwtToken
 } from '@/lib/security/auth';
 import {
@@ -191,6 +192,23 @@ export async function POST(request) {
       (validatedOrder.userEmail && validatedOrder.userEmail.startsWith('misafir_'));
 
     if (!isGuestOrder) {
+      const auth = getOptionalAuthFromRequest(request);
+      const authEmail = String(auth?.email || '').trim().toLowerCase();
+      const targetEmail = String(validatedOrder.userEmail || '').trim().toLowerCase();
+      const isAuthorizedMember =
+        Boolean(auth) &&
+        (auth.type === 'admin' ||
+          (auth.type === 'customer' &&
+            !String(auth.sub || '').startsWith('guest:') &&
+            Boolean(authEmail) &&
+            authEmail === targetEmail));
+
+      if (!isAuthorizedMember) {
+        throw new AuthenticationError(
+          'Üye siparişi oluşturmak için kendi hesabınızla giriş yapmanız gerekmektedir. Lütfen tekrar giriş yapın.'
+        );
+      }
+
       const registeredMember = await prisma.user.findUnique({
         where: { email: validatedOrder.userEmail }
       });

@@ -17,6 +17,10 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const getAll = searchParams.get('all') === 'true';
 
+    if (getAll) {
+      assertProtectedApiAccess(request, { endpoint: '/api/reviews' });
+    }
+
     const cacheKey = getAll ? 'all' : 'approved';
     const cached = getCachedReviews(cacheKey);
     if (cached) {

@@ -1,21 +1,36 @@
+import crypto from 'crypto';
 import { db } from '@/lib/db';
 import { rawPrisma } from '@/lib/prisma';
 import { jsonSuccess, handleApiError, ValidationError } from '@/lib/security/errors';
-import { signJwtToken } from '@/lib/security/auth';
-import { sanitizeEmailOrUsername } from '@/lib/security/validation';
+import { buildAuthCookieHeader, checkRateLimit, signJwtToken } from '@/lib/security/auth';
+import { verifyPendingRegistration } from '@/lib/pendingRegistration';
+
+function timingSafeStringMatch(a, b) {
+  const s1 = String(a || '').trim();
+  const s2 = String(b || '').trim();
+  if (!s1 || !s2) return false;
+  const h1 = crypto.createHash('sha256').update(s1).digest();
+  const h2 = crypto.createHash('sha256').update(s2).digest();
+  return crypto.timingSafeEqual(h1, h2);
+}
 
 export async function GET(request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const rawEmail = searchParams.get('email') || '';
-    const rawPhone = searchParams.get('phone') || '';
+    checkRateLimit(request, {
+      keyPrefix: 'GET:/api/auth/check-status',
+      maxRequests: 30,
+      windowMs: 60 * 1000
+    });
 
-    if (!rawEmail && !rawPhone) {
-      throw new ValidationError('E-posta veya telefon numarası gereklidir.');
+    const { searchParams } = new URL(request.url);
+    const pendingToken = String(searchParams.get('pendingToken') || '').trim();
+    const pending = verifyPendingRegistration(pendingToken);
+
+    if (!pending || !pending.email) {
+      throw new ValidationError('Geçersiz veya süresi dolmuş onay oturumu. Lütfen tekrar giriş yapın.');
     }
 
-    const cleanEmail = rawEmail ? sanitizeEmailOrUsername(rawEmail, true, '/api/auth/check-status') : '';
-    const cleanPhoneDigits = rawPhone.replace(/\D/g, '');
+    const cleanEmail = pending.email;
 
     // 1. Prisma / Supabase PostgreSQL
     let dbUser = null;
@@ -24,10 +39,7 @@ export async function GET(request) {
       if (rawPrisma && rawPrisma.user) {
         dbUser = await rawPrisma.user.findFirst({
           where: {
-            OR: [
-              ...(cleanEmail ? [{ email: { equals: cleanEmail, mode: 'insensitive' } }] : []),
-              ...(cleanPhoneDigits.length >= 10 ? [{ phone: { contains: cleanPhoneDigits.slice(-10) } }] : [])
-            ]
+            email: { equals: cleanEmail, mode: 'insensitive' }
           }
         });
         pgConnected = true;
@@ -65,6 +77,17 @@ export async function GET(request) {
       });
     }
 
+    const storedPassHash = user.passHash || user.pass || '';
+    const passHashMatches = timingSafeStringMatch(pending.passHash, storedPassHash);
+
+    if (!passHashMatches) {
+      return jsonSuccess({
+        approved: true,
+        requiresLogin: true,
+        message: 'Hesabınız onaylandı! Lütfen şifrenizle giriş yapınız.'
+      });
+    }
+
     const { pass: _, passHash: __, ...userSafe } = user;
     const token = signJwtToken(
       {
@@ -76,7 +99,7 @@ export async function GET(request) {
       2
     );
 
-    return jsonSuccess({
+    const response = jsonSuccess({
       approved: true,
       message: 'Hesabınız onaylandı! Oturum açılıyor.',
       data: {
@@ -84,6 +107,8 @@ export async function GET(request) {
         token
       }
     });
+    response.headers.append('Set-Cookie', buildAuthCookieHeader(token, 'sd_auth_token', 2 * 3600));
+    return response;
   } catch (error) {
     return handleApiError(error, '/api/auth/check-status', request);
   }

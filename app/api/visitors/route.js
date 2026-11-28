@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { rawPrisma } from '@/lib/prisma';
-import { getClientIp } from '@/lib/security/errors';
-import { getCookieValue } from '@/lib/security/auth';
+import { getClientIp, handleApiError } from '@/lib/security/errors';
+import { assertProtectedApiAccess, checkRateLimit, getCookieValue } from '@/lib/security/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -100,23 +100,33 @@ function summarizeVisitorStats(stats) {
   };
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
+    assertProtectedApiAccess(request, { endpoint: '/api/visitors' });
+    checkRateLimit(request, {
+      keyPrefix: 'GET:/api/visitors',
+      maxRequests: 60,
+      windowMs: 60 * 1000
+    });
+
     const stats = await readVisitorStats();
     return NextResponse.json({
       success: true,
       data: summarizeVisitorStats(stats)
     });
   } catch (error) {
-    return NextResponse.json({
-      success: true,
-      data: summarizeVisitorStats(memoryVisitorStats)
-    });
+    return handleApiError(error, '/api/visitors', request);
   }
 }
 
 export async function POST(request) {
   try {
+    checkRateLimit(request, {
+      keyPrefix: 'POST:/api/visitors',
+      maxRequests: 30,
+      windowMs: 60 * 1000
+    });
+
     const todayKey = getIstanbulDateString(new Date());
     const cookieVisitedDay = getCookieValue(request, 'sd_visited_day');
 

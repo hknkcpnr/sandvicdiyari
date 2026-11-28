@@ -86,6 +86,11 @@ export default function Home() {
 
         if (!u || (!u.email && !u.id)) return;
 
+        const isGuestUser =
+          Boolean(u.isGuest) ||
+          String(u.id || '').startsWith('guest_') ||
+          String(u.email || '').toLowerCase().startsWith('misafir_');
+
         let lastOrderId = u.lastOrderId || '';
         if (!lastOrderId) {
           try {
@@ -97,13 +102,22 @@ export default function Home() {
           } catch (e) {}
         }
 
-        const res = await fetch(
-          `/api/auth/me?email=${encodeURIComponent(u.email || '')}&id=${encodeURIComponent(u.id || '')}&orderId=${encodeURIComponent(lastOrderId)}`,
-          { cache: 'no-store' }
-        );
+        // Sipariş vermeden önce yerel misafir modundaysa henüz sunucu oturum çerezi yoktur
+        if (isGuestUser && !lastOrderId) return;
+
+        const authHeaders = {};
+        try {
+          const token = localStorage.getItem('sd_auth_token');
+          if (token) authHeaders.Authorization = `Bearer ${token}`;
+        } catch (e) {}
+
+        const res = await fetch('/api/auth/me', {
+          cache: 'no-store',
+          headers: authHeaders
+        });
         const result = await res.json();
 
-        // ÜYE SİLİNMİŞ / ENGELLENMİŞ VEYA MİSAFİR SİPARİŞİ TESLİM EDİLMİŞ / İPTAL / SİLİNMİŞSE OTURUMU DERHAL KAPAT
+        // ÜYE SİLİNMİŞ / ENGELLENMİŞ / OTURUM SÜRESİ DOLMUŞ VEYA MİSAFİR SİPARİŞİ BİTMİŞSE OTURUMU KAPAT
         if (result && result.valid === false) {
           dispatch(logout());
           dispatch(closeProfileModal());
@@ -111,6 +125,7 @@ export default function Home() {
           try {
             localStorage.removeItem('sd_current_user');
             localStorage.removeItem('sd_auth_token');
+            localStorage.removeItem('sd_current_user_expires_at');
             if (
               result.reason === 'guest_order_delivered' ||
               result.reason === 'guest_order_cancelled' ||
@@ -127,6 +142,8 @@ export default function Home() {
               ? 'Siparişiniz İptal Edilmiştir'
               : result.reason === 'blocked'
               ? 'Hesabınız Engellendi ⛔'
+              : result.reason === 'unauthenticated'
+              ? 'Oturum Süresi Doldu ℹ️'
               : 'Oturum Kapatıldı ℹ️';
           const text =
             result.reason === 'guest_order_delivered'
@@ -135,13 +152,15 @@ export default function Home() {
               ? 'Siparişiniz iptal edildiği için misafir oturumunuz otomatik olarak sonlandırıldı.'
               : result.reason === 'blocked'
               ? `Hesabınız yönetici tarafından engellenmiştir. (${result.blockReason || 'Kısıtlama'})`
+              : result.reason === 'unauthenticated'
+              ? 'Güvenliğiniz için oturumunuz sona erdi. Devam etmek için lütfen tekrar giriş yapın.'
               : 'Hesabınız sistemden silindiği için oturumunuz otomatik olarak sonlandırıldı.';
 
           dispatch(
             showMessageModal({
               title,
               text,
-              type: result.reason === 'guest_order_delivered' ? 'success' : 'warning'
+              type: result.reason === 'guest_order_delivered' ? 'success' : result.reason === 'unauthenticated' ? 'info' : 'warning'
             })
           );
         }

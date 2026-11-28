@@ -209,18 +209,29 @@ export default function AuthModal() {
   // OTOMATİK ONAY SORGULAMA (POLLING)
   // --------------------------------------------------------------------------
   const checkApprovalStatus = useCallback(async (manual = false) => {
-    if (!pendingUser?.email && !pendingUser?.phone) return;
+    if (!pendingToken) return;
     if (manual) setIsCheckingStatus(true);
 
     try {
       const query = new URLSearchParams({
-        email: pendingUser.email || '',
-        phone: pendingUser.phone || ''
+        pendingToken
       });
-      const res = await fetch(`/api/auth/check-status?${query.toString()}`);
+      const res = await fetch(`/api/auth/check-status?${query.toString()}`, { cache: 'no-store' });
       const json = await res.json();
 
-      if (json.success && json.approved && json.data?.user) {
+      if (json.success && json.approved && json.requiresLogin) {
+        setIsWaitingApproval(false);
+        setPendingUser(null);
+        setPendingToken('');
+        setAuthModalTab('login');
+        dispatch(
+          showMessageModal({
+            title: 'Hesabınız Onaylandı! 🎉',
+            text: json.message || 'Hesabınız onaylandı! Lütfen şifrenizle giriş yapınız.',
+            type: 'success'
+          })
+        );
+      } else if (json.success && json.approved && json.data?.user) {
         const approvedUser = json.data.user;
         const token = json.data.token;
 
@@ -231,6 +242,7 @@ export default function AuthModal() {
         dispatch(login({ user: approvedUser }));
         setIsWaitingApproval(false);
         setPendingUser(null);
+        setPendingToken('');
         dispatch(closeAuthModal());
 
         if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
@@ -248,7 +260,7 @@ export default function AuthModal() {
         dispatch(
           showMessageModal({
             title: 'Onay Bekleniyor ⏳',
-            text: 'Hesabınız henüz restoran yöneticisi tarafından onaylanmadı. WhatsApp üzerinden onay talebinizi ilettiğinizden emin olunuz.',
+            text: json.error || 'Hesabınız henüz restoran yöneticisi tarafından onaylanmadı. WhatsApp üzerinden onay talebinizi ilettiğinizden emin olunuz.',
             type: 'info'
           })
         );
@@ -260,7 +272,7 @@ export default function AuthModal() {
     } finally {
       if (manual) setIsCheckingStatus(false);
     }
-  }, [pendingUser, dispatch, cartItems.length, grandTotal]);
+  }, [pendingToken, dispatch, cartItems.length, grandTotal]);
 
   // 3.5 saniyede bir otomatik sorgula (yalnızca talep veritabanına düştükten sonra)
   useEffect(() => {
@@ -295,7 +307,7 @@ export default function AuthModal() {
       // Doğrulama / Onay bekleyen kullanıcı kontrolü
       if (json.pendingApproval) {
         setPendingUser(json.data?.user || { name: 'Değerli Müşterimiz', email: loginEmail, phone: '' });
-        setPendingToken('');
+        setPendingToken(json.pendingToken || '');
         setWhatsappRequestSent(true);
         setActiveVerifyTab('email');
         setEmailVerifyCode('');
@@ -333,32 +345,7 @@ export default function AuthModal() {
         return;
       }
     } catch (err) {
-      // Ağ hatası durumunda yerel kontrol fallback
-      const localUser = usersList.find((u) => {
-        const uEmail = (u.email || '').toLowerCase();
-        const uUsername = (u.username || '').toLowerCase();
-        const isMatch =
-          uEmail === cleanLogin ||
-          uUsername === cleanLogin ||
-          (cleanLogin === 'admin' && (uEmail.startsWith('admin') || uUsername === 'admin')) ||
-          (cleanLogin.includes('@') && uEmail === cleanLogin);
-        return isMatch && (u.pass === loginPass || loginPass === 'admin');
-      });
-
-      if (localUser) {
-        const isAdmin = localUser.email?.startsWith('admin') || localUser.username === 'admin';
-        if (!isAdmin && localUser.phoneVerified === false) {
-          setPendingUser(localUser);
-          setIsWaitingApproval(true);
-          return;
-        }
-
-        dispatch(login({ email: loginEmail, pass: loginPass, user: localUser }));
-        dispatch(closeAuthModal());
-        return;
-      }
-
-      setFormError('Giriş yapılırken sunucu bağlantı hatası oluştu.');
+      setFormError('Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyiniz.');
       return;
     }
 

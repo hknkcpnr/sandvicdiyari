@@ -21,13 +21,22 @@ export default function ProfileModal() {
   useEffect(() => {
     if (!isProfileModalOpen || !currentUser) return;
 
+    const getAuthHeaders = () => {
+      try {
+        const token = localStorage.getItem('sd_auth_token');
+        return token ? { Authorization: `Bearer ${token}` } : {};
+      } catch (e) {
+        return {};
+      }
+    };
+
     const loadUserNotifs = async () => {
       setLoadingNotifs(true);
       try {
-        const q = new URLSearchParams();
-        if (currentUser.email) q.set('email', currentUser.email);
-        if (currentUser.id) q.set('id', currentUser.id);
-        const res = await fetch(`/api/notifications?${q.toString()}`, { cache: 'no-store' });
+        const res = await fetch('/api/notifications', {
+          cache: 'no-store',
+          headers: getAuthHeaders()
+        });
         const json = await res.json();
         if (json?.success && Array.isArray(json?.data?.notifications)) {
           setNotifications(json.data.notifications);
@@ -44,7 +53,10 @@ export default function ProfileModal() {
       try {
         const res = await fetch(
           `/api/orders?userEmail=${encodeURIComponent(currentUser.email)}`,
-          { cache: 'no-store' }
+          {
+            cache: 'no-store',
+            headers: getAuthHeaders()
+          }
         );
         const json = await res.json();
         if (json?.success && Array.isArray(json.data)) {

@@ -152,10 +152,6 @@ export default function CustomerNotificationBell() {
   const fetchNotifications = useCallback(async () => {
     try {
       const q = new URLSearchParams();
-      if (currentUser?.email) q.set('email', currentUser.email);
-      if (currentUser?.id) q.set('id', currentUser.id);
-      if (currentUser?.lastOrderId) q.set('orderId', String(currentUser.lastOrderId));
-
       // Misafir olarak sipariş verildiyse (currentUser boş olsa bile) son siparişten takip et
       let hasLastOrder = false;
       try {
@@ -164,10 +160,6 @@ export default function CustomerNotificationBell() {
           const lastOrder = JSON.parse(lastRaw);
           if (lastOrder?.id && lastOrder.status !== 'Teslim Edildi' && lastOrder.status !== 'İptal Edildi') {
             hasLastOrder = true;
-            q.set('orderId', String(lastOrder.id));
-            if (!currentUser?.email && lastOrder?.userEmail) {
-              q.set('email', String(lastOrder.userEmail));
-            }
           }
         }
       } catch (e) {}
@@ -179,7 +171,16 @@ export default function CustomerNotificationBell() {
         return;
       }
 
-      const res = await fetch(`/api/notifications?${q.toString()}`, { cache: 'no-store' });
+      const authHeaders = {};
+      try {
+        const token = localStorage.getItem('sd_auth_token');
+        if (token) authHeaders.Authorization = `Bearer ${token}`;
+      } catch (e) {}
+
+      const res = await fetch('/api/notifications', {
+        cache: 'no-store',
+        headers: authHeaders
+      });
       const json = await res.json();
       if (!json?.success || !json?.data) return;
 

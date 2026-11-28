@@ -316,9 +316,15 @@ export default function CheckoutModal() {
       const guestEmail = `misafir_${cleanDigits.slice(-10) || Date.now()}@sandwichdiyari.com`;
       const effectiveEmail = currentUser?.email || guestEmail;
 
+      const orderHeaders = { 'Content-Type': 'application/json' };
+      try {
+        const token = localStorage.getItem('sd_auth_token');
+        if (token) orderHeaders.Authorization = `Bearer ${token}`;
+      } catch (e) {}
+
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: orderHeaders,
         body: JSON.stringify({
           customerName: name.trim(),
           customerPhone: formattedPhone,

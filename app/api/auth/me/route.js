@@ -1,52 +1,56 @@
+import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { rawPrisma } from '@/lib/prisma';
 import { jsonSuccess, handleApiError } from '@/lib/security/errors';
-import { verifyJwtToken } from '@/lib/security/auth';
+import { checkRateLimit, getOptionalAuthFromRequest } from '@/lib/security/auth';
 
 async function handleCheckSession(request) {
   try {
-    const { searchParams } = new URL(request.url);
-    let email = searchParams.get('email') || request.headers.get('x-user-email') || '';
-    let id = searchParams.get('id') || '';
-    const cleanOrderId = String(searchParams.get('orderId') || '').trim();
+    checkRateLimit(request, {
+      keyPrefix: 'AUTH:/api/auth/me',
+      maxRequests: 60,
+      windowMs: 60 * 1000
+    });
 
-    // Authorization Bearer token desteği
-    const authHeader = request.headers.get('authorization') || '';
-    if (authHeader.startsWith('Bearer ')) {
-      const token = authHeader.slice(7).trim();
-      const payload = verifyJwtToken(token);
-      if (payload?.email && !email) email = payload.email;
-      if (payload?.sub && !id) id = payload.sub;
+    const auth = getOptionalAuthFromRequest(request);
+    if (!auth) {
+      return NextResponse.json(
+        {
+          success: false,
+          valid: false,
+          reason: 'unauthenticated',
+          message: 'Geçerli bir oturum bulunamadı.'
+        },
+        { status: 401 }
+      );
     }
 
-    // POST isteği ise body'den de alabilir
-    if (request.method === 'POST') {
-      try {
-        const body = await request.clone().json();
-        if (body?.email && !email) email = body.email;
-        if (body?.id && !id) id = body.id;
-      } catch (e) {}
-    }
-
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    const cleanId = String(id || '').trim();
+    const cleanEmail = String(auth.email || '').trim().toLowerCase();
+    const cleanId = String(auth.sub || '').trim();
+    const isGuestAuth = cleanId.startsWith('guest:') || cleanEmail.startsWith('misafir_');
 
     if (!cleanEmail && !cleanId) {
-      return jsonSuccess({
-        valid: false,
-        reason: 'no_identity',
-        message: 'Oturum kimlik bilgisi belirtilmedi.'
-      });
+      return NextResponse.json(
+        {
+          success: false,
+          valid: false,
+          reason: 'unauthenticated',
+          message: 'Geçerli bir oturum bulunamadı.'
+        },
+        { status: 401 }
+      );
     }
 
-    // Misafir oturumu: bu oturuma ait sipariş silindiyse, iptal edildiyse veya teslim edildiyse oturumu sonlandır
-    if (cleanId.startsWith('guest_') || cleanEmail.startsWith('misafir_')) {
+    // 1. Misafir oturumu: yalnızca JWT içindeki doğrulanmış sipariş kimliği / e-postası kontrol edilir
+    if (isGuestAuth) {
+      const verifiedOrderId = cleanId.startsWith('guest:') ? cleanId.slice('guest:'.length).trim() : '';
+
       try {
         if (rawPrisma && rawPrisma.order) {
-          if (cleanOrderId) {
+          if (verifiedOrderId) {
             const trackedOrder = await rawPrisma.order.findFirst({
               where: {
-                OR: [{ id: cleanOrderId }, { orderNumber: cleanOrderId }]
+                OR: [{ id: verifiedOrderId }, { orderNumber: verifiedOrderId }]
               },
               select: { id: true, status: true }
             });
@@ -71,32 +75,23 @@ async function handleCheckSession(request) {
                   : 'Siparişiniz teslim edildiği için misafir oturumunuz sonlandırıldı.'
               });
             }
-          }
-
-          if (cleanEmail) {
-            const guestTsRaw = cleanId.startsWith('guest_') ? Number(cleanId.replace('guest_', '')) : 0;
-            const guestStartMs = Number.isFinite(guestTsRaw) && guestTsRaw > 0 ? guestTsRaw : 0;
-
+          } else if (cleanEmail) {
             const latestOrder = await rawPrisma.order.findFirst({
               where: { userEmail: { equals: cleanEmail, mode: 'insensitive' } },
               orderBy: { createdAt: 'desc' },
-              select: { id: true, status: true, createdAt: true }
+              select: { id: true, status: true }
             });
 
             if (latestOrder && (latestOrder.status === 'Teslim Edildi' || latestOrder.status === 'İptal Edildi')) {
-              const orderCreatedMs = new Date(latestOrder.createdAt).getTime();
-              // Sipariş bu misafir oturumu açıldıktan sonra (veya 1 dk toleransla) verilmişse oturumu sonlandır
-              if (!guestStartMs || isNaN(orderCreatedMs) || orderCreatedMs >= guestStartMs - 60000) {
-                const isCancelled = latestOrder.status === 'İptal Edildi';
-                return jsonSuccess({
-                  valid: false,
-                  isGuest: true,
-                  reason: isCancelled ? 'guest_order_cancelled' : 'guest_order_delivered',
-                  message: isCancelled
-                    ? 'Siparişiniz iptal edildiği için misafir oturumunuz sonlandırıldı.'
-                    : 'Siparişiniz teslim edildiği için misafir oturumunuz sonlandırıldı.'
-                });
-              }
+              const isCancelled = latestOrder.status === 'İptal Edildi';
+              return jsonSuccess({
+                valid: false,
+                isGuest: true,
+                reason: isCancelled ? 'guest_order_cancelled' : 'guest_order_delivered',
+                message: isCancelled
+                  ? 'Siparişiniz iptal edildiği için misafir oturumunuz sonlandırıldı.'
+                  : 'Siparişiniz teslim edildiği için misafir oturumunuz sonlandırıldı.'
+              });
             }
           }
         }
@@ -110,24 +105,13 @@ async function handleCheckSession(request) {
       });
     }
 
-    // 1. Prisma / Supabase PostgreSQL kontrolü (önce müşteri, bulunamazsa personel/yönetici)
-    let dbUser = null;
-    let dbAdmin = null;
-    let pgConnected = false;
+    // 2. Yönetici / personel oturumu (yalnızca auth.type === 'admin' için adminUser sorgulanır)
+    if (auth.type === 'admin') {
+      let dbAdmin = null;
+      let pgConnected = false;
 
-    try {
-      if (rawPrisma && rawPrisma.user) {
-        dbUser = await rawPrisma.user.findFirst({
-          where: {
-            OR: [
-              ...(cleanEmail ? [{ email: { equals: cleanEmail, mode: 'insensitive' } }] : []),
-              ...(cleanId ? [{ id: cleanId }] : [])
-            ]
-          }
-        });
-        pgConnected = true;
-
-        if (!dbUser && rawPrisma.adminUser) {
+      try {
+        if (rawPrisma && rawPrisma.adminUser) {
           dbAdmin = await rawPrisma.adminUser.findFirst({
             where: {
               OR: [
@@ -137,14 +121,55 @@ async function handleCheckSession(request) {
             },
             include: { role: true }
           });
+          pgConnected = true;
+        }
+      } catch (e) {
+        console.warn('Prisma auth/me admin check warning:', e.message);
+      }
+
+      if (!pgConnected && !dbAdmin) {
+        const localAdmin = (db.getAdminUsers() || []).find(
+          (a) =>
+            (cleanEmail && String(a.email || '').toLowerCase() === cleanEmail) ||
+            (cleanId && String(a.id) === cleanId)
+        );
+        if (localAdmin) {
+          if (localAdmin.isActive === false) {
+            return jsonSuccess({
+              valid: false,
+              reason: 'blocked',
+              blockReason: 'Personel hesabı pasif durumdadır.',
+              message: 'Bu personel hesabı pasif durumdadır.'
+            });
+          }
+          return jsonSuccess({
+            valid: true,
+            data: {
+              user: {
+                id: localAdmin.id,
+                name: localAdmin.name,
+                email: localAdmin.email,
+                phone: localAdmin.phone || '',
+                role: localAdmin.role || localAdmin.roleName || 'Yetkili',
+                roleId: localAdmin.roleId,
+                permissions: localAdmin.permissions || [],
+                type: 'admin',
+                isBlocked: false,
+                notifications: []
+              }
+            }
+          });
         }
       }
-    } catch (e) {
-      console.warn('Prisma auth/me session check warning:', e.message);
-    }
 
-    // Yönetici / personel ana sitede oturum açmışsa oturumunu koru
-    if (dbAdmin) {
+      if (!dbAdmin) {
+        return jsonSuccess({
+          valid: false,
+          reason: 'deleted',
+          message: 'Personel hesabı sistemden kaldırılmıştır. Oturum kapatılıyor.'
+        });
+      }
+
       if (dbAdmin.isActive === false) {
         return jsonSuccess({
           valid: false,
@@ -153,6 +178,7 @@ async function handleCheckSession(request) {
           message: 'Bu personel hesabı pasif durumdadır.'
         });
       }
+
       return jsonSuccess({
         valid: true,
         data: {
@@ -172,43 +198,34 @@ async function handleCheckSession(request) {
       });
     }
 
-    // 2. Yerel JSON DB yedeği (yalnızca Supabase bağlantısı yoksa devreye girer)
+    // 3. Müşteri oturumu: yalnızca doğrulanan müşteri kimliği için users tablosu sorgulanır
+    let dbUser = null;
+    let pgConnected = false;
+
+    try {
+      if (rawPrisma && rawPrisma.user) {
+        dbUser = await rawPrisma.user.findFirst({
+          where: {
+            OR: [
+              ...(cleanEmail ? [{ email: { equals: cleanEmail, mode: 'insensitive' } }] : []),
+              ...(cleanId ? [{ id: cleanId }] : [])
+            ]
+          }
+        });
+        pgConnected = true;
+      }
+    } catch (e) {
+      console.warn('Prisma auth/me session check warning:', e.message);
+    }
+
     const localUser = !pgConnected
       ? cleanEmail
         ? db.findUserByEmail(cleanEmail)
         : db.getUserByIdOrEmail(cleanId)
       : null;
 
-    if (!pgConnected && !localUser) {
-      const localAdmin = (db.getAdminUsers() || []).find(
-        (a) =>
-          (cleanEmail && String(a.email || '').toLowerCase() === cleanEmail) ||
-          (cleanId && String(a.id) === cleanId)
-      );
-      if (localAdmin && localAdmin.isActive !== false) {
-        return jsonSuccess({
-          valid: true,
-          data: {
-            user: {
-              id: localAdmin.id,
-              name: localAdmin.name,
-              email: localAdmin.email,
-              phone: localAdmin.phone || '',
-              role: localAdmin.role || localAdmin.roleName || 'Yetkili',
-              roleId: localAdmin.roleId,
-              permissions: localAdmin.permissions || [],
-              type: 'admin',
-              isBlocked: false,
-              notifications: []
-            }
-          }
-        });
-      }
-    }
-
     const activeRecord = dbUser || localUser;
 
-    // Üye veritabanında bulunamadı (Admin panelinden silinmiş!)
     if (!activeRecord) {
       return jsonSuccess({
         valid: false,
@@ -217,9 +234,7 @@ async function handleCheckSession(request) {
       });
     }
 
-    // Üye engellenmiş mi kontrolü
-    const isBlocked = Boolean(activeRecord.isBlocked);
-    if (isBlocked) {
+    if (Boolean(activeRecord.isBlocked)) {
       const blockReason = activeRecord.blockReason || 'Yönetici kısıtlaması';
       return jsonSuccess({
         valid: false,
@@ -229,7 +244,6 @@ async function handleCheckSession(request) {
       });
     }
 
-    // Kullanıcı mevcut ve aktif
     const safeUser = {
       id: activeRecord.id,
       name: activeRecord.name,

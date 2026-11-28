@@ -11,6 +11,9 @@ import { checkRateLimit } from '@/lib/security/auth';
 import { hashOtp } from '@/lib/security/whatsapp';
 import { sendPasswordResetEmail } from '@/lib/email';
 
+const GENERIC_RESET_MESSAGE =
+  'Eğer bu e-posta adresi sistemimizde kayıtlıysa, 6 haneli şifre sıfırlama kodu gönderilmiştir. Lütfen gelen kutunuzu (ve spam klasörünü) kontrol ediniz.';
+
 function maskEmail(email) {
   if (!email || !email.includes('@')) return email || '';
   const [name, domain] = email.split('@');
@@ -20,11 +23,11 @@ function maskEmail(email) {
 
 export async function POST(request) {
   try {
-    // 1. IP bazlı Rate Limit kontrolü (1 dakikada maks 10 istek)
+    // 1. Sıkı IP bazlı Rate Limit kontrolü (5 dakikada maks 5 istek)
     checkRateLimit(request, {
       keyPrefix: 'POST:/api/auth/forgot-password',
-      maxRequests: 10,
-      windowMs: 60 * 1000
+      maxRequests: 5,
+      windowMs: 5 * 60 * 1000
     });
 
     const body = await parseJsonBody(request);
@@ -34,7 +37,7 @@ export async function POST(request) {
       throw new ValidationError('Lütfen geçerli bir e-posta adresi giriniz (Örn: ornek@mail.com).');
     }
 
-    // 2. Kullanıcıyı PostgreSQL (Prisma) veya yerel DB'den sorgula (Sadece e-posta ile)
+    // 2. Kullanıcıyı PostgreSQL (Prisma) veya yerel DB'den sorgula
     let foundUser = null;
 
     try {
@@ -64,16 +67,22 @@ export async function POST(request) {
       foundUser = db.findUserByEmail(rawEmail);
     }
 
+    // Hesap keşfini (account enumeration) engellemek için kayıtlı olmayan e-postalara da aynı genel yanıt dönülür
     if (!foundUser) {
-      throw new ValidationError('Girdiğiniz e-posta adresine ait kayıtlı bir kullanıcı bulunamadı.');
+      return jsonSuccess({
+        message: GENERIC_RESET_MESSAGE,
+        data: {
+          maskedEmail: maskEmail(rawEmail),
+          emailSent: true
+        }
+      });
     }
 
-    // 3. 6 Haneli Doğrulama Kodu Üret (OTP)
+    // 3. 6 Haneli Doğrulama Kodu Üret (15 dakika geçerli)
     const targetEmail = (foundUser.email || rawEmail).toLowerCase();
-    const otpCode = String(crypto.randomInt(100000, 999999));
-    const expiresAt = Date.now() + 30 * 60 * 1000; // 30 dakika geçerli
+    const otpCode = String(crypto.randomInt(100000, 1000000));
+    const expiresAt = Date.now() + 15 * 60 * 1000;
 
-    // Hash oluştur
     const emailHash = hashOtp(targetEmail, otpCode);
 
     // Local RAM / JSON DB
@@ -92,9 +101,17 @@ export async function POST(request) {
       }
     } catch (e) {}
 
-    // PostgreSQL Supabase DB (Kalıcı Vercel Serverless)
+    // PostgreSQL Supabase DB (önceki aktif kodları iptal et ve yeni kodu kaydet)
     try {
       if (rawPrisma && rawPrisma.phoneOtp) {
+        await rawPrisma.phoneOtp.updateMany({
+          where: {
+            phone: { in: rawEmail !== targetEmail ? [targetEmail, rawEmail] : [targetEmail] },
+            usedAt: null
+          },
+          data: { usedAt: new Date() }
+        });
+
         await rawPrisma.phoneOtp.create({
           data: {
             phone: targetEmail,
@@ -124,15 +141,12 @@ export async function POST(request) {
     });
 
     if (!emailRes.success) {
-      throw new ValidationError('E-posta gönderilirken bir hata oluştu. Lütfen e-posta adresinizi kontrol edip tekrar deneyiniz.');
+      throw new ValidationError('E-posta gönderilirken bir hata oluştu. Lütfen birkaç dakika sonra tekrar deneyiniz.');
     }
 
     return jsonSuccess({
-      message: 'Şifre sıfırlama kodunuz e-posta adresinize gönderildi! Lütfen gelen kutunuzu kontrol ediniz.',
+      message: GENERIC_RESET_MESSAGE,
       data: {
-        userFound: true,
-        name: foundUser.name,
-        email: targetEmail,
         maskedEmail: maskEmail(targetEmail),
         emailSent: true
       }

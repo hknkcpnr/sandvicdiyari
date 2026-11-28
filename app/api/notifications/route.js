@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { rawPrisma } from '@/lib/prisma';
 import { DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS } from '@/lib/notificationDefaults';
 import { sanitizeText } from '@/lib/security/validation';
-import { assertProtectedApiAccess } from '@/lib/security/auth';
+import { assertProtectedApiAccess, getOptionalAuthFromRequest } from '@/lib/security/auth';
 import { handleApiError } from '@/lib/security/errors';
 
 export const dynamic = 'force-dynamic';
@@ -86,13 +86,9 @@ function buildOrderStatusText(order) {
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const cleanEmail = String(searchParams.get('email') || '').trim().toLowerCase();
-    const cleanId = String(searchParams.get('id') || '').trim();
-    const cleanOrderId = String(searchParams.get('orderId') || '').trim();
-    const includePosSounds = searchParams.get('includePosSounds') === '1';
-    const isGuestSession = cleanId.startsWith('guest_') || cleanEmail.startsWith('misafir_');
-    const guestTsRaw = cleanId.startsWith('guest_') ? Number(cleanId.replace('guest_', '')) : 0;
-    const guestStartMs = Number.isFinite(guestTsRaw) && guestTsRaw > 0 ? guestTsRaw : 0;
+    const auth = getOptionalAuthFromRequest(request);
+    const includePosSounds =
+      searchParams.get('includePosSounds') === '1' && auth?.type === 'admin';
 
     const fullSettings = await getNotificationSettings();
     const {
@@ -106,10 +102,8 @@ export async function GET(request) {
     } = fullSettings;
     const settings = includePosSounds ? fullSettings : customerOnlySettings;
 
-    let personalNotifications = [];
-    let orderNotifications = [];
-
-    if (!cleanEmail && !cleanId && !cleanOrderId) {
+    // Oturumsuz ziyaretçilere yalnızca genel ayarlar döndürülür (kişisel bildirim / sipariş detayı sızdırılmaz)
+    if (!auth) {
       return NextResponse.json({
         success: true,
         data: {
@@ -119,8 +113,26 @@ export async function GET(request) {
       });
     }
 
-    if (cleanEmail || cleanId || cleanOrderId) {
-      // 1. Kullanıcının kişisel bildirimleri (Admin -> Üyeler veya Toplu Bildirim)
+    const cleanEmail = String(auth.email || '').trim().toLowerCase();
+    const cleanId = String(auth.sub || '').trim();
+    const isGuestSession = cleanId.startsWith('guest:') || cleanEmail.startsWith('misafir_');
+    const guestOrderId = cleanId.startsWith('guest:') ? cleanId.slice('guest:'.length).trim() : '';
+
+    let personalNotifications = [];
+    let orderNotifications = [];
+
+    if (!cleanEmail && !cleanId) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          settings,
+          notifications: []
+        }
+      });
+    }
+
+    // 1. Kullanıcının kişisel bildirimleri (yalnızca kayıtlı oturum sahibi için)
+    if (!isGuestSession) {
       try {
         if (rawPrisma && rawPrisma.user) {
           const pgUser = await rawPrisma.user.findFirst({
@@ -157,102 +169,95 @@ export async function GET(request) {
           }
         }
       } catch (e) { }
+    }
 
-      // 2. Sipariş durumu bildirimleri (Ayarlarda açıksa)
-      if (settings.orderStatusNotifications !== false) {
-        try {
-          if (rawPrisma && rawPrisma.order) {
-            const recentOrders = await rawPrisma.order.findMany({
-              where: {
+    // 2. Sipariş durumu bildirimleri (yalnızca doğrulanmış oturum sahibine ait siparişler)
+    if (settings.orderStatusNotifications !== false) {
+      try {
+        if (rawPrisma && rawPrisma.order) {
+          const orderWhere = isGuestSession
+            ? guestOrderId
+              ? { id: guestOrderId }
+              : { userEmail: { equals: cleanEmail, mode: 'insensitive' } }
+            : {
                 OR: [
                   ...(cleanEmail ? [{ userEmail: { equals: cleanEmail, mode: 'insensitive' } }] : []),
-                  ...(cleanId ? [{ userId: cleanId }] : []),
-                  ...(cleanOrderId ? [{ id: cleanOrderId }] : [])
+                  ...(cleanId ? [{ userId: cleanId }] : [])
                 ]
-              },
-              orderBy: { updatedAt: 'desc' },
-              take: 5,
-              select: {
-                id: true,
-                orderNumber: true,
-                status: true,
-                cancellationReason: true,
-                updatedAt: true,
-                createdAt: true,
-                statusHistory: {
-                  orderBy: { timestamp: 'desc' },
-                  take: 10,
-                  select: {
-                    id: true,
-                    note: true,
-                    timestamp: true,
-                    user: true
-                  }
+              };
+
+          const recentOrders = await rawPrisma.order.findMany({
+            where: orderWhere,
+            orderBy: { updatedAt: 'desc' },
+            take: isGuestSession ? 1 : 5,
+            select: {
+              id: true,
+              orderNumber: true,
+              status: true,
+              cancellationReason: true,
+              updatedAt: true,
+              createdAt: true,
+              statusHistory: {
+                orderBy: { timestamp: 'desc' },
+                take: 10,
+                select: {
+                  id: true,
+                  note: true,
+                  timestamp: true,
+                  user: true
                 }
               }
-            });
+            }
+          });
 
-            orderNotifications = recentOrders
-              .filter((o) => {
-                // Misafir oturumunda yalnızca bu oturuma ait sipariş bildirimlerini göster
-                if (isGuestSession || (!cleanEmail && cleanOrderId)) {
-                  if (cleanOrderId && o.id === cleanOrderId) return true;
-                  if (guestStartMs) {
-                    const orderMs = new Date(o.createdAt || 0).getTime();
-                    return !Number.isNaN(orderMs) && orderMs >= guestStartMs - 60000;
-                  }
-                }
-                return true;
-              })
-              .flatMap((o) => {
-                const items = [
-                  {
-                    id: `ord_${o.id}_${o.status}`,
-                    orderId: o.id,
-                    title: `🛵 Sipariş Durumu: ${o.status}`,
-                    message: buildOrderStatusText(o),
-                    type: o.status === 'İptal Edildi' ? 'warning' : 'order',
-                    scope: 'order',
-                    targetPage: 'profile_orders',
-                    createdAt: o.updatedAt || o.createdAt
-                  }
-                ];
+          orderNotifications = recentOrders.flatMap((o) => {
+            const items = [
+              {
+                id: `ord_${o.id}_${o.status}`,
+                orderId: o.id,
+                title: `🛵 Sipariş Durumu: ${o.status}`,
+                message: buildOrderStatusText(o),
+                type: o.status === 'İptal Edildi' ? 'warning' : 'order',
+                scope: 'order',
+                targetPage: 'profile_orders',
+                createdAt: o.updatedAt || o.createdAt
+              }
+            ];
 
-                const latestEtaEntry = Array.isArray(o.statusHistory)
-                  ? o.statusHistory.find((h) => h.note && h.note.includes('Tahmini Varış Süresi:'))
-                  : null;
+            const latestEtaEntry = Array.isArray(o.statusHistory)
+              ? o.statusHistory.find((h) => h.note && h.note.includes('Tahmini Varış Süresi:'))
+              : null;
 
-                if (latestEtaEntry && o.status !== 'Teslim Edildi' && o.status !== 'İptal Edildi') {
-                  const match = latestEtaEntry.note.match(/Tahmini Varış Süresi:\s*(.+?)\s*olarak güncellendi/i);
-                  const etaText = match ? match[1].trim() : latestEtaEntry.note;
-                  const no = o.orderNumber || o.id;
-                  items.push({
-                    id: `eta_${o.id}_${latestEtaEntry.id}`,
-                    orderId: o.id,
-                    title: `⏱️ Tahmini Varış: ${etaText}`,
-                    message: `#${no} numaralı siparişiniz için kuryemiz tahmini varış süresini ${etaText} olarak bildirdi.`,
-                    type: 'order',
-                    scope: 'order',
-                    targetPage: 'profile_orders',
-                    createdAt: latestEtaEntry.timestamp || o.updatedAt || o.createdAt
-                  });
-                }
-
-                return items;
+            if (latestEtaEntry && o.status !== 'Teslim Edildi' && o.status !== 'İptal Edildi') {
+              const match = latestEtaEntry.note.match(/Tahmini Varış Süresi:\s*(.+?)\s*olarak güncellendi/i);
+              const etaText = match ? match[1].trim() : latestEtaEntry.note;
+              const no = o.orderNumber || o.id;
+              items.push({
+                id: `eta_${o.id}_${latestEtaEntry.id}`,
+                orderId: o.id,
+                title: `⏱️ Tahmini Varış: ${etaText}`,
+                message: `#${no} numaralı siparişiniz için kuryemiz tahmini varış süresini ${etaText} olarak bildirdi.`,
+                type: 'order',
+                scope: 'order',
+                targetPage: 'profile_orders',
+                createdAt: latestEtaEntry.timestamp || o.updatedAt || o.createdAt
               });
-          }
-        } catch (e) { }
-      }
+            }
+
+            return items;
+          });
+        }
+      } catch (e) { }
     }
 
     // Misafir oturumlarında gereksiz genel kampanya bildirimleri yerine sadece sipariş bildirimleri gösterilir
-    const broadcastNotifications = isGuestSession || (!cleanEmail && cleanOrderId)
+    const broadcastNotifications = isGuestSession
       ? []
       : (settings.broadcasts || []).map((b) => ({
-        ...b,
-        scope: 'broadcast',
-        type: b.type || 'campaign'
-      }));
+          ...b,
+          scope: 'broadcast',
+          type: b.type || 'campaign'
+        }));
 
     const combined = [
       ...personalNotifications,

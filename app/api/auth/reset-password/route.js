@@ -9,18 +9,20 @@ import {
 import { checkRateLimit, hashPassword } from '@/lib/security/auth';
 import { verifyOtpHash } from '@/lib/security/whatsapp';
 
+const MAX_OTP_ATTEMPTS = 5;
+
 export async function POST(request) {
   try {
-    // 1. IP bazlı Rate Limit kontrolü (1 dakikada maks 10 istek)
+    // 1. Sıkı IP bazlı Rate Limit kontrolü (5 dakikada maks 8 istek)
     checkRateLimit(request, {
       keyPrefix: 'POST:/api/auth/reset-password',
-      maxRequests: 10,
-      windowMs: 60 * 1000
+      maxRequests: 8,
+      windowMs: 5 * 60 * 1000
     });
 
     const body = await parseJsonBody(request);
     const email = String(body.email || body.identifier || '').trim().toLowerCase();
-    const code = String(body.code || '').trim();
+    const code = String(body.code || '').replace(/\D/g, '').trim();
     const newPassword = String(body.newPassword || body.password || '').trim();
 
     if (!email || !email.includes('@')) {
@@ -35,50 +37,100 @@ export async function POST(request) {
       throw new ValidationError('Yeni şifreniz en az 4 karakterden oluşmalıdır.');
     }
 
-    // 2. Doğrulama Kodunu Kontrol Et (Önce PostgreSQL, sonra Yerel DB)
+    // 2. Doğrulama Kodunu Deneme Limiti ile Kontrol Et (PostgreSQL + Yerel DB Fallback)
     let otpValid = false;
+    let pgHandled = false;
 
-    // A) PostgreSQL (Prisma) Kontrolü
     try {
       if (rawPrisma && rawPrisma.phoneOtp) {
-        const pgRecords = await rawPrisma.phoneOtp.findMany({
+        const pgRec = await rawPrisma.phoneOtp.findFirst({
           where: {
             phone: email,
             usedAt: null
           },
-          orderBy: { createdAt: 'desc' },
-          take: 5
+          orderBy: { createdAt: 'desc' }
         });
 
-        for (const rec of pgRecords) {
-          const expiresAtMs = new Date(rec.expiresAt).getTime();
-          // 60 saniyelik tolerans payı ile süre kontrolü
-          if (Date.now() <= expiresAtMs + 60 * 1000) {
-            if (verifyOtpHash(email, code, rec.otpHash)) {
-              otpValid = true;
-              await rawPrisma.phoneOtp.update({
-                where: { id: rec.id },
-                data: { usedAt: new Date() }
-              });
-              break;
-            }
+        if (pgRec) {
+          pgHandled = true;
+          const expiresAtMs = new Date(pgRec.expiresAt).getTime();
+
+          if (Date.now() > expiresAtMs) {
+            await rawPrisma.phoneOtp.update({
+              where: { id: pgRec.id },
+              data: { usedAt: new Date() }
+            });
+            throw new ValidationError('Doğrulama kodunun süresi dolmuş. Lütfen yeni bir şifre sıfırlama kodu isteyiniz.');
+          }
+
+          if ((pgRec.attempts || 0) >= MAX_OTP_ATTEMPTS) {
+            await rawPrisma.phoneOtp.update({
+              where: { id: pgRec.id },
+              data: { usedAt: new Date() }
+            });
+            throw new ValidationError(
+              'Çok fazla hatalı kod denemesi yapıldı. Güvenliğiniz için kod iptal edildi, lütfen yeni kod isteyiniz.'
+            );
+          }
+
+          if (verifyOtpHash(email, code, pgRec.otpHash)) {
+            otpValid = true;
+            await rawPrisma.phoneOtp.updateMany({
+              where: { phone: email, usedAt: null },
+              data: { usedAt: new Date() }
+            });
+          } else {
+            const nextAttempts = (pgRec.attempts || 0) + 1;
+            const lockedOut = nextAttempts >= MAX_OTP_ATTEMPTS;
+            await rawPrisma.phoneOtp.update({
+              where: { id: pgRec.id },
+              data: {
+                attempts: nextAttempts,
+                ...(lockedOut ? { usedAt: new Date() } : {})
+              }
+            });
+            throw new ValidationError(
+              lockedOut
+                ? 'Çok fazla hatalı kod denemesi yapıldı (5 deneme sınırı aşıldı). Güvenliğiniz için kod iptal edildi, lütfen yeni kod isteyiniz.'
+                : `Girdiğiniz doğrulama kodu hatalı! (Kalan deneme hakkınız: ${MAX_OTP_ATTEMPTS - nextAttempts})`
+            );
           }
         }
       }
     } catch (pgOtpErr) {
+      if (pgOtpErr instanceof ValidationError) throw pgOtpErr;
       console.warn('[PostgreSQL PhoneOtp Verify Warning]', pgOtpErr.message);
     }
 
-    // B) Yerel DB Kontrolü
-    if (!otpValid) {
+    // B) Yerel DB Yedeği (yalnızca PG kaydı yok/erişilemezse)
+    if (!otpValid && !pgHandled) {
       const record = db.getLatestPhoneOtp(email);
       if (record && !record.usedAt) {
         const expiresAtMs = new Date(record.expiresAt).getTime();
-        if (Date.now() <= expiresAtMs + 60 * 1000) {
-          if (verifyOtpHash(email, code, record.otpHash)) {
-            otpValid = true;
-            record.usedAt = new Date().toISOString();
-          }
+        if (Date.now() > expiresAtMs) {
+          db.markOtpUsed(record.id);
+          throw new ValidationError('Doğrulama kodunun süresi dolmuş. Lütfen yeni bir şifre sıfırlama kodu isteyiniz.');
+        }
+
+        const currentAttempts = db.incrementOtpAttempts(record.id);
+        if (currentAttempts > MAX_OTP_ATTEMPTS) {
+          db.markOtpUsed(record.id);
+          throw new ValidationError(
+            'Çok fazla hatalı kod denemesi yapıldı. Güvenliğiniz için kod iptal edildi, lütfen yeni kod isteyiniz.'
+          );
+        }
+
+        if (verifyOtpHash(email, code, record.otpHash)) {
+          otpValid = true;
+          db.markOtpUsed(record.id);
+        } else {
+          const remaining = Math.max(0, MAX_OTP_ATTEMPTS - currentAttempts);
+          if (remaining === 0) db.markOtpUsed(record.id);
+          throw new ValidationError(
+            remaining === 0
+              ? 'Çok fazla hatalı kod denemesi yapıldı (5 deneme sınırı aşıldı). Lütfen yeni kod isteyiniz.'
+              : `Girdiğiniz doğrulama kodu hatalı! (Kalan deneme hakkınız: ${remaining})`
+          );
         }
       }
     }
@@ -91,7 +143,6 @@ export async function POST(request) {
     const passHash = hashPassword(newPassword);
     let updated = false;
 
-    // A) PostgreSQL / Prisma Güncelleme
     try {
       if (rawPrisma && rawPrisma.user) {
         const res = await rawPrisma.user.updateMany({
@@ -112,7 +163,6 @@ export async function POST(request) {
       console.warn('Prisma reset-password update warning:', pgErr.message);
     }
 
-    // B) Yerel DB Güncelleme (Her iki ortamla tam senkronize)
     const localUpdated = db.updateUserPassword(email, newPassword);
     if (localUpdated) updated = true;
 
@@ -130,4 +180,3 @@ export async function POST(request) {
     return handleApiError(error, '/api/auth/reset-password', request);
   }
 }
-
