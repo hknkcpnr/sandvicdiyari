@@ -71,6 +71,21 @@ function extractProductIngredients(product) {
     .map((p) => p.charAt(0).toLocaleUpperCase('tr-TR') + p.slice(1));
 }
 
+function isMenuDrinkIngredientLabel(label) {
+  const lower = String(label || '').toLocaleLowerCase('tr-TR').trim();
+  if (!lower) return false;
+  if (
+    /(sandviç|sandvic|patates|burger|tost|dürüm|durum|kumru|köfte|kofte|sosis|sucuk|salam|kaşar|kasar|ekmek|sos|turşu|tursu|domates|ketçap|ketcap|mayonez)/i.test(
+      lower
+    )
+  ) {
+    return false;
+  }
+  return /(içecek|icecek|kola|cola|pepsi|fanta|sprite|ayran|şalgam|salgam|soda|gazoz|meyve suyu|limonata|soğuk çay|ice tea|\bsu\b|\blt\b|\blitre\b)/i.test(
+    lower
+  );
+}
+
 export default function OptionsModal() {
   const dispatch = useDispatch();
   const { isOptionsModalOpen, selectedProductForOptions, sauceCounts } = useSelector(
@@ -245,7 +260,21 @@ export default function OptionsModal() {
   const selectedMenuDrinkObj = isMenu
     ? activeMenuDrinkItems.find((d) => d.name === selectedDrink) || activeMenuDrinkItems[0] || null
     : null;
-  const drinkExtraCost = isMenu ? Math.max(0, Number(selectedMenuDrinkObj?.price) || 0) : 0;
+  const activeMenuDrinkLabel = isMenu
+    ? String(selectedMenuDrinkObj?.name || selectedDrink || '').trim()
+    : '';
+  const isMenuDrinkRemoved = Boolean(
+    isMenu && activeMenuDrinkLabel && removedIngredients.includes(activeMenuDrinkLabel)
+  );
+  const drinkExtraCost =
+    isMenu && !isMenuDrinkRemoved ? Math.max(0, Number(selectedMenuDrinkObj?.price) || 0) : 0;
+
+  const handleSelectMenuDrink = (drinkName) => {
+    setSelectedDrink(drinkName);
+    setRemovedIngredients((prev) =>
+      prev.filter((item) => !isMenuDrinkIngredientLabel(item) && item !== selectedDrink)
+    );
+  };
 
   // İçecek harici tüm ürünlerde (tekli veya menü) yanına birden fazla soğuk içecek eklenebilir
   const suggestedDrinks = !isDrink
@@ -308,7 +337,27 @@ export default function OptionsModal() {
     );
   };
 
-  const productIngredients = extractProductIngredients(selectedProductForOptions);
+  const rawProductIngredients = extractProductIngredients(selectedProductForOptions);
+  const productIngredients = (() => {
+    if (!isMenu || !activeMenuDrinkLabel) return rawProductIngredients;
+
+    let replacedDrink = false;
+    const next = [];
+    for (const item of rawProductIngredients) {
+      if (isMenuDrinkIngredientLabel(item)) {
+        if (!replacedDrink) {
+          next.push(activeMenuDrinkLabel);
+          replacedDrink = true;
+        }
+      } else {
+        next.push(item);
+      }
+    }
+    if (!replacedDrink && next.length > 0) {
+      next.push(activeMenuDrinkLabel);
+    }
+    return next;
+  })();
 
   const handleToggleIngredient = (ingredient) => {
     setRemovedIngredients((prev) =>
@@ -347,7 +396,7 @@ export default function OptionsModal() {
         freeSauceLimit,
         extraSaucePrice,
         extras: selectedExtras,
-        drink: isMenu ? selectedDrink : null,
+        drink: isMenu && !isMenuDrinkRemoved ? activeMenuDrinkLabel : null,
         drinkPrice: drinkExtraCost,
         note,
         removedIngredients,
@@ -554,6 +603,7 @@ export default function OptionsModal() {
                         <div className="flex flex-wrap gap-1">
                           {productIngredients.map((ing) => {
                             const isRemoved = removedIngredients.includes(ing);
+                            const isSyncedDrinkChip = isMenu && ing === activeMenuDrinkLabel;
                             return (
                               <button
                                 key={ing}
@@ -562,14 +612,24 @@ export default function OptionsModal() {
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                                   isRemoved
                                     ? 'bg-rose-50 border-rose-200 text-rose-600 line-through opacity-80 hover:opacity-100'
+                                    : isSyncedDrinkChip
+                                    ? 'bg-sky-50/70 border-sky-200 text-sky-900 hover:border-rose-300 hover:bg-rose-50/40'
                                     : 'bg-white border-stone-200 text-stone-800 hover:border-rose-300 hover:bg-rose-50/40'
                                 }`}
-                                title={isRemoved ? 'Tekrar eklemek için tıklayın' : 'Çıkarmak için tıklayın'}
+                                title={
+                                  isRemoved
+                                    ? 'Tekrar eklemek için tıklayın'
+                                    : isSyncedDrinkChip
+                                    ? 'Seçili menü içeceği (çıkarmak için tıklayın)'
+                                    : 'Çıkarmak için tıklayın'
+                                }
                               >
                                 <i
                                   className={`fa-solid ${
                                     isRemoved
                                       ? 'fa-rotate-left text-[9px] text-rose-500'
+                                      : isSyncedDrinkChip
+                                      ? 'fa-check text-[9px] text-sky-600'
                                       : 'fa-check text-[9px] text-emerald-600'
                                   }`}
                                 ></i>
@@ -784,7 +844,7 @@ export default function OptionsModal() {
                               <button
                                 key={dr.id || dr.name}
                                 type="button"
-                                onClick={() => setSelectedDrink(dr.name)}
+                                onClick={() => handleSelectMenuDrink(dr.name)}
                                 className={`px-2.5 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                                   isSelected
                                     ? 'bg-brand-500 border-brand-600 text-white shadow-xs'
@@ -815,7 +875,7 @@ export default function OptionsModal() {
                       ) : (
                         <select
                           value={selectedDrink}
-                          onChange={(e) => setSelectedDrink(e.target.value)}
+                          onChange={(e) => handleSelectMenuDrink(e.target.value)}
                           className="app-select w-full bg-white border border-stone-200 hover:border-brand-400 rounded-xl px-3 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-brand-500 font-bold cursor-pointer transition-all"
                         >
                           {activeMenuDrinkItems.map((dr) => {
