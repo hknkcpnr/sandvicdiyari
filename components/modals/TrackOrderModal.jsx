@@ -47,7 +47,7 @@ export default function TrackOrderModal() {
     const cleanPhone = phone.replace(/\D/g, '');
 
     if (!cleanOrderNo) {
-      setErrorMsg('Lütfen sipariş numaranızı girin (Örn: SD-1042 veya 1042).');
+      setErrorMsg('Lütfen sipariş numaranızı girin (Örn: HK-1).');
       return;
     }
 
@@ -140,7 +140,7 @@ export default function TrackOrderModal() {
                     type="text"
                     value={orderNo}
                     onChange={(e) => setOrderNo(e.target.value)}
-                    placeholder="Örn: SD-1042"
+                    placeholder="Örn: HK-1"
                     className="w-full bg-stone-50 border border-stone-200 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-stone-800 uppercase placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 focus:bg-white transition-all"
                   />
                 </div>

@@ -9,6 +9,7 @@
 
 import { PrismaClient, Prisma } from '@prisma/client';
 import { db, normalizeProduct } from '@/lib/db';
+import { formatOrderNumber } from '@/lib/orderNumber';
 import { orm } from '@/lib/orm/postgresEngine';
 
 const globalForPrisma = globalThis as unknown as {
@@ -588,160 +589,202 @@ export const prisma = {
     },
 
     create: async (args: { data: Record<string, unknown> }) => {
-      let createdLocal: Record<string, unknown> | null = null;
-      try {
-        createdLocal = db.createOrder(args.data) as Record<string, unknown>;
-      } catch {
-        // If local in-memory stock is out of sync with Supabase, generate order metadata directly
-        const fallbackOrderNo = 'SD-' + Math.floor(1000 + Math.random() * 9000);
-        createdLocal = {
-          id: fallbackOrderNo,
-          orderNumber: fallbackOrderNo,
-          ...args.data,
-          status: 'Yeni',
-          isViewed: false,
-          paymentStatus: 'Bekleniyor',
-          date: new Date().toLocaleDateString('tr-TR'),
-          createdAt: new Date().toISOString()
-        };
+      const ORDER_SEQ_SETTING_KEY = 'order_number_sequence';
+      const orderInput = args.data || {};
+      const itemsArr = Array.isArray(orderInput.items) ? orderInput.items : [];
+
+      // Sadece siparişteki benzersiz ürün ID'lerini topla (tüm tabloyu tarama yerine WHERE id IN (...))
+      const qtyByProductId = new Map<number, number>();
+      for (const it of itemsArr as Record<string, unknown>[]) {
+        const candidateId = Number(it.id);
+        if (Number.isInteger(candidateId) && candidateId > 0) {
+          const qty = Math.max(1, Number(it.quantity || 1));
+          qtyByProductId.set(candidateId, (qtyByProductId.get(candidateId) || 0) + qty);
+        }
       }
+      const orderedProductIds = Array.from(qtyByProductId.keys());
 
       try {
-        const orderId = String(createdLocal.id);
-        const orderNo = String(createdLocal.orderNumber || createdLocal.id);
-        const itemsArr = Array.isArray(createdLocal.items) ? createdLocal.items : [];
+        let txResult: { createdPg: unknown; orderNo: string; nextSeq: number } | null = null;
 
-        // Sadece siparişteki benzersiz ürün ID'lerini topla (tüm tabloyu tarama yerine WHERE id IN (...))
-        const qtyByProductId = new Map<number, number>();
-        for (const it of itemsArr as Record<string, unknown>[]) {
-          const candidateId = Number(it.id);
-          if (Number.isInteger(candidateId) && candidateId > 0) {
-            const qty = Math.max(1, Number(it.quantity || 1));
-            qtyByProductId.set(candidateId, (qtyByProductId.get(candidateId) || 0) + qty);
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            txResult = await rawPrisma.$transaction(async (tx) => {
+              const existingProducts =
+                orderedProductIds.length > 0
+                  ? await tx.product.findMany({
+                    where: { id: { in: orderedProductIds } },
+                    select: {
+                      id: true,
+                      name: true,
+                      stock: true,
+                      trackStock: true,
+                      isAvailable: true
+                    }
+                  })
+                  : [];
+              const productMap = new Map(existingProducts.map((p) => [p.id, p]));
+
+              // Toplam adede göre stok kontrolü ve toplu stok düşümü (N+1 önleme)
+              const stockUpdates: Promise<unknown>[] = [];
+              for (const [prodId, totalQty] of qtyByProductId.entries()) {
+                const pgProd = productMap.get(prodId);
+                if (!pgProd) continue;
+                if (!pgProd.isAvailable) {
+                  throw new Error(`"${pgProd.name}" şu anda tükendiği için sipariş verilemez.`);
+                }
+                if (pgProd.trackStock) {
+                  const curStock = typeof pgProd.stock === 'number' ? pgProd.stock : 25;
+                  if (curStock < totalQty) {
+                    throw new Error(
+                      `"${pgProd.name}" için yeterli stok bulunmuyor (Mevcut: ${curStock}, İstenen: ${totalQty}).`
+                    );
+                  }
+                  const newStock = Math.max(0, curStock - totalQty);
+                  stockUpdates.push(
+                    tx.product.update({
+                      where: { id: pgProd.id },
+                      data: {
+                        stock: newStock,
+                        ...(newStock === 0 ? { isAvailable: false } : {})
+                      }
+                    })
+                  );
+                }
+              }
+              if (stockUpdates.length > 0) {
+                await Promise.all(stockUpdates);
+              }
+
+              let linkedUserId: string | null = null;
+              if (orderInput.userEmail) {
+                const matchedUser = await tx.user.findUnique({
+                  where: { email: String(orderInput.userEmail).toLowerCase() },
+                  select: { id: true }
+                });
+                if (matchedUser) {
+                  linkedUserId = matchedUser.id;
+                }
+              }
+
+              // Müşteri ad-soyad baş harfleri + 1'den başlayan sıralı sipariş numarası (Örn: HK-1, AY-2)
+              const seqRec = await tx.systemSetting.findUnique({
+                where: { key: ORDER_SEQ_SETTING_KEY }
+              });
+              const prevSeq = Number(
+                (seqRec?.value as Record<string, unknown> | null)?.lastSeq || 0
+              );
+              let nextSeq = Math.max(0, Number.isFinite(prevSeq) ? Math.floor(prevSeq) : 0) + 1;
+              let orderNo = formatOrderNumber(String(orderInput.customerName || ''), nextSeq);
+
+              while (
+                await tx.order.findFirst({
+                  where: { OR: [{ id: orderNo }, { orderNumber: orderNo }] },
+                  select: { id: true }
+                })
+              ) {
+                nextSeq += 1;
+                orderNo = formatOrderNumber(String(orderInput.customerName || ''), nextSeq);
+              }
+
+              await tx.systemSetting.upsert({
+                where: { key: ORDER_SEQ_SETTING_KEY },
+                update: { value: { lastSeq: nextSeq } },
+                create: { key: ORDER_SEQ_SETTING_KEY, value: { lastSeq: nextSeq } }
+              });
+
+              const createdPg = await tx.order.create({
+                data: {
+                  id: orderNo,
+                  orderNumber: orderNo,
+                  customerName: String(orderInput.customerName),
+                  customerPhone: String(orderInput.customerPhone || orderInput.phone || ''),
+                  customerAddress: String(orderInput.customerAddress || orderInput.address || ''),
+                  orderNote: orderInput.orderNote ? String(orderInput.orderNote) : null,
+                  paymentMethod: String(orderInput.paymentMethod || 'Kapıda Nakit'),
+                  paymentStatus: String(orderInput.paymentStatus || 'Bekleniyor'),
+                  subtotal: new Prisma.Decimal(Number(orderInput.subtotal || orderInput.total || 0)),
+                  deliveryFee: new Prisma.Decimal(Number(orderInput.deliveryFee || 0)),
+                  total: new Prisma.Decimal(Number(orderInput.total || 0)),
+                  userEmail: orderInput.userEmail ? String(orderInput.userEmail) : null,
+                  userId: linkedUserId,
+                  status: String(orderInput.status || 'Yeni'),
+                  dateLabel: String(orderInput.date || new Date().toLocaleDateString('tr-TR')),
+                  items: {
+                    create: itemsArr.map((it: Record<string, unknown>) => {
+                      const candidateId = Number(it.id);
+                      const safeProductId =
+                        Number.isInteger(candidateId) && productMap.has(candidateId)
+                          ? candidateId
+                          : null;
+                      const opts = Array.isArray(it.selectedOptions)
+                        ? it.selectedOptions
+                        : typeof it.details === 'string' && it.details
+                          ? [it.details]
+                          : [];
+                      return {
+                        productId: safeProductId,
+                        name: String(it.name || 'Ürün'),
+                        price: new Prisma.Decimal(Number(it.price || 0)),
+                        quantity: Number(it.quantity || 1),
+                        selectedOptions: opts as Prisma.InputJsonValue
+                      };
+                    })
+                  },
+                  statusHistory: {
+                    create: [
+                      {
+                        status: 'Yeni',
+                        user: 'Müşteri',
+                        note: 'Sipariş Prisma ORM üzerinden oluşturuldu.'
+                      }
+                    ]
+                  }
+                },
+                include: {
+                  items: {
+                    include: {
+                      product: {
+                        select: { id: true, name: true }
+                      }
+                    }
+                  },
+                  statusHistory: true
+                }
+              });
+
+              return { createdPg, orderNo, nextSeq };
+            });
+            break;
+          } catch (txErr: unknown) {
+            const code = (txErr as { code?: string } | null)?.code;
+            if (code === 'P2002' && attempt < 2) {
+              continue;
+            }
+            throw txErr;
           }
         }
-        const orderedProductIds = Array.from(qtyByProductId.keys());
 
-        const createdPg = await rawPrisma.$transaction(async (tx) => {
-          const existingProducts =
-            orderedProductIds.length > 0
-              ? await tx.product.findMany({
-                where: { id: { in: orderedProductIds } },
-                select: {
-                  id: true,
-                  name: true,
-                  stock: true,
-                  trackStock: true,
-                  isAvailable: true
-                }
-              })
-              : [];
-          const productMap = new Map(existingProducts.map((p) => [p.id, p]));
-
-          // Toplam adede göre stok kontrolü ve toplu stok düşümü (N+1 önleme)
-          const stockUpdates: Promise<unknown>[] = [];
-          for (const [prodId, totalQty] of qtyByProductId.entries()) {
-            const pgProd = productMap.get(prodId);
-            if (!pgProd) continue;
-            if (!pgProd.isAvailable) {
-              throw new Error(`"${pgProd.name}" şu anda tükendiği için sipariş verilemez.`);
-            }
-            if (pgProd.trackStock) {
-              const curStock = typeof pgProd.stock === 'number' ? pgProd.stock : 25;
-              if (curStock < totalQty) {
-                throw new Error(
-                  `"${pgProd.name}" için yeterli stok bulunmuyor (Mevcut: ${curStock}, İstenen: ${totalQty}).`
-                );
-              }
-              const newStock = Math.max(0, curStock - totalQty);
-              stockUpdates.push(
-                tx.product.update({
-                  where: { id: pgProd.id },
-                  data: {
-                    stock: newStock,
-                    ...(newStock === 0 ? { isAvailable: false } : {})
-                  }
-                })
-              );
-            }
-          }
-          if (stockUpdates.length > 0) {
-            await Promise.all(stockUpdates);
-          }
-
-          let linkedUserId: string | null = null;
-          if (createdLocal.userEmail) {
-            const matchedUser = await tx.user.findUnique({
-              where: { email: String(createdLocal.userEmail).toLowerCase() },
-              select: { id: true }
+        if (txResult) {
+          try {
+            db.createOrder({
+              ...orderInput,
+              id: txResult.orderNo,
+              orderNumber: txResult.orderNo,
+              orderSequence: txResult.nextSeq
             });
-            if (matchedUser) {
-              linkedUserId = matchedUser.id;
-            }
+          } catch {
+            // Yerel stok/dosya senkronizasyon hatası Supabase kaydını etkilemez
           }
-
-          return await tx.order.create({
-            data: {
-              id: orderId,
-              orderNumber: orderNo,
-              customerName: String(createdLocal.customerName),
-              customerPhone: String(createdLocal.customerPhone || createdLocal.phone || ''),
-              customerAddress: String(createdLocal.customerAddress || createdLocal.address || ''),
-              orderNote: createdLocal.orderNote ? String(createdLocal.orderNote) : null,
-              paymentMethod: String(createdLocal.paymentMethod || 'Kapıda Nakit'),
-              paymentStatus: String(createdLocal.paymentStatus || 'Bekleniyor'),
-              subtotal: new Prisma.Decimal(Number(createdLocal.subtotal || createdLocal.total || 0)),
-              deliveryFee: new Prisma.Decimal(Number(createdLocal.deliveryFee || 0)),
-              total: new Prisma.Decimal(Number(createdLocal.total || 0)),
-              userEmail: createdLocal.userEmail ? String(createdLocal.userEmail) : null,
-              userId: linkedUserId,
-              status: String(createdLocal.status || 'Yeni'),
-              dateLabel: String(createdLocal.date || new Date().toLocaleDateString('tr-TR')),
-              items: {
-                create: itemsArr.map((it: Record<string, unknown>) => {
-                  const candidateId = Number(it.id);
-                  const safeProductId =
-                    Number.isInteger(candidateId) && productMap.has(candidateId)
-                      ? candidateId
-                      : null;
-                  const opts = Array.isArray(it.selectedOptions)
-                    ? it.selectedOptions
-                    : typeof it.details === 'string' && it.details
-                      ? [it.details]
-                      : [];
-                  return {
-                    productId: safeProductId,
-                    name: String(it.name || 'Ürün'),
-                    price: new Prisma.Decimal(Number(it.price || 0)),
-                    quantity: Number(it.quantity || 1),
-                    selectedOptions: opts as Prisma.InputJsonValue
-                  };
-                })
-              },
-              statusHistory: {
-                create: [
-                  {
-                    status: 'Yeni',
-                    user: 'Müşteri',
-                    note: 'Sipariş Prisma ORM üzerinden oluşturuldu.'
-                  }
-                ]
-              }
-            },
-            include: {
-              items: {
-                include: {
-                  product: {
-                    select: { id: true, name: true }
-                  }
-                }
-              },
-              statusHistory: true
-            }
-          });
-        });
-        orm.executePrepared('Order', 'TRANSACTION', 'prisma.$transaction([prisma.order.create($1)])', [orderNo], () => orderNo);
-        return formatPrismaOrder(createdPg as unknown as Record<string, unknown>);
+          orm.executePrepared(
+            'Order',
+            'TRANSACTION',
+            'prisma.$transaction([prisma.order.create($1)])',
+            [txResult.orderNo],
+            () => txResult!.orderNo
+          );
+          return formatPrismaOrder(txResult.createdPg as unknown as Record<string, unknown>);
+        }
       } catch (err) {
         if (err instanceof Error && err.message.includes('sipariş verilemez')) {
           throw err;
@@ -751,7 +794,23 @@ export const prisma = {
         }
         console.error('Supabase Order Create Fallback:', err);
       }
-      return createdLocal;
+
+      // Yalnızca PostgreSQL erişilemezse yerel DB sırasıyla oluştur
+      try {
+        return db.createOrder(orderInput);
+      } catch {
+        const fallbackOrderNo = formatOrderNumber(String(orderInput.customerName || ''), 1);
+        return {
+          id: fallbackOrderNo,
+          orderNumber: fallbackOrderNo,
+          ...orderInput,
+          status: 'Yeni',
+          isViewed: false,
+          paymentStatus: 'Bekleniyor',
+          date: new Date().toLocaleDateString('tr-TR'),
+          createdAt: new Date().toISOString()
+        };
+      }
     }
   },
 

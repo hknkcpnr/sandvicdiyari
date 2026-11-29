@@ -9,6 +9,7 @@ import {
 } from '@/lib/security/errors';
 import { checkRateLimit } from '@/lib/security/auth';
 import { sanitizeText } from '@/lib/security/validation';
+import { normalizeOrderNumberInput } from '@/lib/orderNumber';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,20 +35,30 @@ export async function POST(request) {
     });
 
     const body = await parseJsonBody(request);
-    const rawOrderNo = sanitizeText(body.orderNo || '', 32, 'orderNo', '/api/orders/track')
+    const sanitizedRaw = sanitizeText(body.orderNo || '', 32, 'orderNo', '/api/orders/track')
       .replace(/^#/, '')
-      .trim()
-      .toUpperCase();
+      .trim();
+    const rawOrderNo = normalizeOrderNumberInput(sanitizedRaw);
     const inputPhone = phoneKey(body.phone);
 
-    if (!rawOrderNo || rawOrderNo.length < 3) {
-      throw new ValidationError('Lütfen geçerli bir sipariş numarası girin (Örn: SD-1234).');
+    if (!rawOrderNo || rawOrderNo.length < 2) {
+      throw new ValidationError('Lütfen geçerli bir sipariş numarası girin (Örn: HK-1).');
     }
     if (inputPhone.length !== 10) {
       throw new ValidationError('Lütfen siparişte kullandığınız telefon numarasını eksiksiz girin.');
     }
 
-    const candidates = Array.from(new Set([rawOrderNo, rawOrderNo.startsWith('SD-') ? rawOrderNo : `SD-${rawOrderNo}`]));
+    const candidateSet = new Set([rawOrderNo]);
+    if (sanitizedRaw) {
+      candidateSet.add(sanitizedRaw.toUpperCase());
+    }
+    if (/^[A-Z]{2}\d+$/.test(rawOrderNo)) {
+      candidateSet.add(`${rawOrderNo.slice(0, 2)}-${rawOrderNo.slice(2)}`);
+    }
+    if (/^\d+$/.test(rawOrderNo)) {
+      candidateSet.add(`SD-${rawOrderNo}`);
+    }
+    const candidates = Array.from(candidateSet);
 
     let order = null;
     try {
