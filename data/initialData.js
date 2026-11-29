@@ -537,7 +537,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Şekersiz",
     description: "1 Litre soğuk şişe şekersiz Pepsi Zero.",
-    image: "https://images.unsplash.com/photo-1629203851122-3726ecdf080e?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_pepsi_zero_1l.jpg"
   },
   {
     id: 43,
@@ -549,7 +549,7 @@ export const initialProducts = [
     trackStock: true,
     criticalThreshold: 6,
     description: "1 Litre soğuk portakallı şişe Yedigün.",
-    image: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_yedigun_1l.jpg"
   },
   {
     id: 44,
@@ -562,7 +562,7 @@ export const initialProducts = [
     criticalThreshold: 5,
     badge: "Aile Boyu",
     description: "2.5 Litre aile boyu soğuk portakallı Yedigün.",
-    image: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_yedigun_25l.jpg"
   },
   {
     id: 45,
@@ -575,7 +575,7 @@ export const initialProducts = [
     criticalThreshold: 8,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu Lipton Ice Tea Mango Egzotik.",
-    image: "https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_lipton_mango.jpg"
   },
   {
     id: 46,
@@ -588,7 +588,7 @@ export const initialProducts = [
     criticalThreshold: 8,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu Lipton Ice Tea Limon.",
-    image: "https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_lipton_limon.jpg"
   },
   {
     id: 47,
@@ -601,7 +601,7 @@ export const initialProducts = [
     criticalThreshold: 8,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu Lipton Ice Tea Şeftali.",
-    image: "https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_lipton_seftali.jpg"
   },
   {
     id: 48,
@@ -614,7 +614,7 @@ export const initialProducts = [
     criticalThreshold: 8,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu portakallı Yedigün içecek.",
-    image: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_yedigun_kutu.jpg"
   },
   {
     id: 49,
@@ -627,7 +627,7 @@ export const initialProducts = [
     criticalThreshold: 8,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu limon aromalı ferahlatıcı 7UP gazoz.",
-    image: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_7up_kutu.jpg"
   },
   {
     id: 50,
@@ -640,7 +640,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu Tropicana vişne meyve nektarı.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_tropicana_visne.jpg"
   },
   {
     id: 51,
@@ -653,7 +653,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu Tropicana karışık meyve nektarı.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_tropicana_karisik.jpg"
   },
   {
     id: 52,
@@ -666,7 +666,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Kutu 330ml",
     description: "330ml soğuk kutu Tropicana şeftali meyve nektarı.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_tropicana_seftali.jpg"
   },
   {
     id: 53,
@@ -679,7 +679,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Soda",
     description: "200ml soğuk ananas aromalı meyveli maden suyu.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_soda_ananas.jpg"
   },
   {
     id: 54,
@@ -692,7 +692,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Soda",
     description: "200ml soğuk karpuz ve çilek aromalı meyveli maden suyu.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_soda_karpuz_cilek.jpg"
   },
   {
     id: 55,
@@ -705,7 +705,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Soda",
     description: "200ml soğuk orman meyveli maden suyu.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_soda_orman_meyveli.jpg"
   },
   {
     id: 56,
@@ -718,7 +718,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Soda",
     description: "200ml soğuk ferahlatıcı limonlu maden suyu.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_soda_limon.jpg"
   },
   {
     id: 57,
@@ -731,7 +731,7 @@ export const initialProducts = [
     criticalThreshold: 6,
     badge: "Soda",
     description: "200ml soğuk yeşil elma aromalı maden suyu.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=800"
+    image: "/images/drink_soda_elma.jpg"
   }
 ];
 
