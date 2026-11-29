@@ -1130,10 +1130,8 @@ export default function YoneticiPage() {
         <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Brand Header */}
           <div
-            className={`border-b border-stone-100 bg-stone-50/50 flex items-center ${
-              sidebarCollapsed
-                ? 'md:flex-col md:justify-center md:gap-2 md:px-2 md:py-3 p-3.5 justify-between'
-                : 'p-3.5 sm:p-4 justify-between gap-2'
+            className={`h-16 px-4 border-b border-stone-100 bg-stone-50/50 flex items-center ${
+              sidebarCollapsed ? 'md:justify-center md:px-2 justify-between' : 'justify-between gap-2'
             }`}
           >
             <button
@@ -1153,18 +1151,6 @@ export default function YoneticiPage() {
                 <h1 className="font-extrabold text-stone-900 text-sm leading-tight truncate">Sandviç Diyarı</h1>
                 <span className="text-[10px] text-indigo-600 font-bold block truncate">Yönetici Merkezi</span>
               </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((prev) => !prev)}
-              className={`hidden md:flex items-center justify-center rounded-lg bg-stone-100 hover:bg-stone-200 border border-stone-200/70 text-stone-600 hover:text-stone-900 text-xs transition-colors cursor-pointer shrink-0 ${
-                sidebarCollapsed ? 'w-9 h-7' : 'w-7 h-7'
-              }`}
-              title={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
-              aria-label={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
-            >
-              <i className={`fa-solid ${sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'}`}></i>
             </button>
 
             <button
@@ -1452,7 +1438,7 @@ export default function YoneticiPage() {
 
       {/* MAIN CONTENT AREA (/panel ile aynı topbar & container) */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-stone-200 px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2.5">
+        <header className="sticky top-0 z-30 min-h-14 sm:h-16 bg-white/95 backdrop-blur-xs border-b border-stone-200 px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1461,6 +1447,15 @@ export default function YoneticiPage() {
             >
               <i className="fa-solid fa-bars"></i>
               <span>Menü</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              className="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200/80 text-stone-700 hover:text-stone-950 text-xs transition-all cursor-pointer shrink-0 active:scale-95 shadow-2xs"
+              title={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
+              aria-label={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
+            >
+              <i className={`fa-solid ${sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'}`}></i>
             </button>
             <h2 className="font-bold text-stone-800 text-sm sm:text-base truncate">
               {activeTab === 'overview' && 'Yönetim Genel Bakış'}
