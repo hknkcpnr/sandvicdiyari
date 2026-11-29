@@ -70,6 +70,7 @@ export default function YoneticiPage() {
   const [chartPeriod, setChartPeriod] = useState('daily'); // 'daily' | 'weekly' | 'monthly'
   const [chartMetric, setChartMetric] = useState('count'); // 'count' | 'revenue'
   const [hoveredBar, setHoveredBar] = useState(null);
+  const [hoveredTopProductId, setHoveredTopProductId] = useState(null);
 
   // New transaction form
   const [txType, setTxType] = useState('out');
@@ -1804,20 +1805,20 @@ export default function YoneticiPage() {
               </div>
             </div>
 
-            {/* 3. Üye Tercihleri ve Akıllı Stok Bitiş Tahmini Bilgi Panelleri */}
+            {/* 3. Üye Tercihleri ve Akıllı Stok Bitiş Tahmini Bilgi Panelleri (Yuvarlak Donut & Halka Grafikler) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              {/* Sol Panel: Üyelerin En Çok Tercih Ettiği Ürünler */}
-              <div className="lg:col-span-6 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs">
-                <div className="px-4 py-3.5 border-b border-stone-100 flex items-center justify-between">
+              {/* Sol Panel: Üyelerin En Çok Tercih Ettiği Ürünler (İnteraktif Donut Grafik) */}
+              <div className="lg:col-span-6 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs flex flex-col">
+                <div className="px-4 py-3.5 border-b border-stone-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center text-xs">
+                    <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center text-xs shrink-0">
                       <i className="fa-solid fa-fire"></i>
                     </span>
                     <div>
                       <h3 className="font-extrabold text-xs sm:text-sm text-stone-900 leading-tight">
                         Üyelerin En Çok Tercih Ettiği Ürünler
                       </h3>
-                      <p className="text-[10px] text-stone-400">En çok satan lezzetler ve üye sipariş oranı</p>
+                      <p className="text-[10px] text-stone-400">En çok satan lezzetler ve satış payı dağılımı</p>
                     </div>
                   </div>
                   <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-xl shrink-0">
@@ -1829,84 +1830,197 @@ export default function YoneticiPage() {
                   <div className="p-8 text-center text-stone-400 text-xs">
                     Henüz analiz edilecek sipariş verisi bulunmuyor.
                   </div>
-                ) : (
-                  <div className="divide-y divide-stone-100">
-                    {productInsights.topProducts.map((p) => {
-                      const maxQty = productInsights.topProducts[0]?.totalQuantity || 1;
-                      const progressPct = Math.min(100, Math.round((p.totalQuantity / maxQty) * 100));
+                ) : (() => {
+                  const donutPalette = [
+                    { stroke: '#f59e0b', dot: 'bg-amber-500', ring: 'ring-amber-200', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+                    { stroke: '#10b981', dot: 'bg-emerald-500', ring: 'ring-emerald-200', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+                    { stroke: '#6366f1', dot: 'bg-indigo-500', ring: 'ring-indigo-200', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+                    { stroke: '#f43f5e', dot: 'bg-rose-500', ring: 'ring-rose-200', badge: 'bg-rose-50 text-rose-800 border-rose-200' },
+                    { stroke: '#0ea5e9', dot: 'bg-sky-500', ring: 'ring-sky-200', badge: 'bg-sky-50 text-sky-800 border-sky-200' },
+                    { stroke: '#8b5cf6', dot: 'bg-violet-500', ring: 'ring-violet-200', badge: 'bg-violet-50 text-violet-800 border-violet-200' },
+                  ];
+                  const totalTopQty = productInsights.topProducts.reduce((s, x) => s + (Number(x.totalQuantity) || 0), 0) || 1;
+                  const totalTopRevenue = productInsights.topProducts.reduce((s, x) => s + (Number(x.totalRevenue) || 0), 0);
+                  const radius = 64;
+                  const circumference = 2 * Math.PI * radius;
+                  const segmentGap = productInsights.topProducts.length > 1 ? 4 : 0;
+                  let accumulatedLen = 0;
 
-                      return (
-                        <div key={p.id} className="p-3.5 hover:bg-stone-50/60 transition-colors space-y-2">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="relative shrink-0">
-                                <span className={`absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shadow-xs ${
-                                  p.rank === 1 ? 'bg-amber-400 text-stone-950 ring-2 ring-white' :
-                                  p.rank === 2 ? 'bg-stone-300 text-stone-800 ring-2 ring-white' :
-                                  p.rank === 3 ? 'bg-amber-700 text-white ring-2 ring-white' :
-                                  'bg-stone-100 text-stone-600'
-                                }`}>
-                                  #{p.rank}
+                  const segments = productInsights.topProducts.map((p, idx) => {
+                    const color = donutPalette[idx % donutPalette.length];
+                    const fraction = (Number(p.totalQuantity) || 0) / totalTopQty;
+                    const sharePct = Math.round(fraction * 100);
+                    const rawArc = fraction * circumference;
+                    const dashLen = Math.max(4, rawArc - segmentGap);
+                    const dashOffset = -(accumulatedLen + segmentGap / 2);
+                    accumulatedLen += rawArc;
+                    return { ...p, color, sharePct, dashLen, dashOffset };
+                  });
+
+                  const activeSegment = segments.find((s) => s.id === hoveredTopProductId) || null;
+
+                  return (
+                    <div className="p-4 flex-1 flex flex-col gap-4">
+                      {/* Üst Bölüm: Yuvarlak Donut Grafik + Hızlı Özet */}
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-5 bg-stone-50/70 border border-stone-100 rounded-2xl p-4">
+                        <div className="relative w-44 h-44 shrink-0 flex items-center justify-center">
+                          <svg viewBox="0 0 164 164" className="w-full h-full -rotate-90 drop-shadow-2xs">
+                            <circle
+                              cx="82"
+                              cy="82"
+                              r={radius}
+                              fill="none"
+                              stroke="#f5f5f4"
+                              strokeWidth="16"
+                            />
+                            {segments.map((seg) => {
+                              const isHovered = hoveredTopProductId === seg.id;
+                              const isDimmed = hoveredTopProductId && !isHovered;
+                              return (
+                                <circle
+                                  key={seg.id}
+                                  cx="82"
+                                  cy="82"
+                                  r={radius}
+                                  fill="none"
+                                  stroke={seg.color.stroke}
+                                  strokeWidth={isHovered ? 20 : 16}
+                                  strokeDasharray={`${seg.dashLen} ${circumference}`}
+                                  strokeDashoffset={seg.dashOffset}
+                                  strokeLinecap={segments.length === 1 ? 'round' : 'butt'}
+                                  opacity={isDimmed ? 0.3 : 1}
+                                  className="transition-all duration-300 cursor-pointer"
+                                  onMouseEnter={() => setHoveredTopProductId(seg.id)}
+                                  onMouseLeave={() => setHoveredTopProductId(null)}
+                                />
+                              );
+                            })}
+                          </svg>
+
+                          {/* Donut Orta Bilgi Alanı */}
+                          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+                            {activeSegment ? (
+                              <>
+                                <span
+                                  className="text-2xl font-black leading-none"
+                                  style={{ color: activeSegment.color.stroke }}
+                                >
+                                  %{activeSegment.sharePct}
                                 </span>
-                                <div className="w-11 h-11 rounded-xl overflow-hidden bg-stone-100 border border-stone-200">
-                                  <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
-                                </div>
-                              </div>
-
-                              <div className="min-w-0">
-                                <span className="font-extrabold text-xs text-stone-900 block truncate">
-                                  {p.name}
+                                <span className="text-[10px] font-bold text-stone-700 mt-1 max-w-[96px] truncate">
+                                  {activeSegment.name}
                                 </span>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <span className="text-[10px] font-bold text-stone-500">
-                                    ₺{p.price.toFixed(2)}
-                                  </span>
-                                  <span className="text-stone-300 text-[10px]">&bull;</span>
-                                  <span className="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded">
-                                    %{p.memberRatio} Üye Tercihi
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="text-right shrink-0">
-                              <span className="text-xs font-black text-stone-900 block">
-                                {p.totalQuantity} Adet
-                              </span>
-                              <span className="text-[10px] font-bold text-emerald-600 block">
-                                ₺{p.totalRevenue.toFixed(2)}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* İlerleme Çubuğu */}
-                          <div className="w-full bg-stone-100 h-1.5 rounded-full overflow-hidden">
-                            <div
-                              style={{ width: `${progressPct}%` }}
-                              className={`h-full rounded-full transition-all ${
-                                p.rank === 1 ? 'bg-gradient-to-r from-amber-500 to-amber-400' : 'bg-stone-700'
-                              }`}
-                            ></div>
+                                <span className="text-[10px] font-extrabold text-emerald-600 mt-0.5">
+                                  {activeSegment.totalQuantity} Adet &bull; ₺{activeSegment.totalRevenue.toFixed(0)}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-2xl font-black text-stone-900 leading-none">
+                                  {totalTopQty}
+                                </span>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mt-1">
+                                  Satılan Adet
+                                </span>
+                                <span className="text-[11px] font-extrabold text-amber-600 mt-0.5">
+                                  ₺{totalTopRevenue.toFixed(2)}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+
+                        {/* Dilim Açıklama Özeti */}
+                        <div className="flex-1 w-full space-y-2 min-w-0">
+                          {segments.map((seg) => {
+                            const isHovered = hoveredTopProductId === seg.id;
+                            const miniR = 13;
+                            const miniC = 2 * Math.PI * miniR;
+                            const miniDash = (Math.min(100, Math.max(4, seg.sharePct)) / 100) * miniC;
+
+                            return (
+                              <div
+                                key={seg.id}
+                                onMouseEnter={() => setHoveredTopProductId(seg.id)}
+                                onMouseLeave={() => setHoveredTopProductId(null)}
+                                className={`flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border transition-all cursor-pointer ${
+                                  isHovered
+                                    ? 'bg-white border-stone-300 shadow-xs scale-[1.01]'
+                                    : 'bg-white/70 border-stone-200/70 hover:bg-white'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="relative shrink-0">
+                                    <span
+                                      className={`absolute -top-1 -left-1 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black text-white shadow-2xs ring-2 ring-white ${seg.color.dot}`}
+                                    >
+                                      {seg.rank}
+                                    </span>
+                                    <div className={`w-9 h-9 rounded-full overflow-hidden bg-stone-100 ring-2 ${seg.color.ring}`}>
+                                      <img src={seg.image} alt={seg.name} className="w-full h-full object-cover" />
+                                    </div>
+                                  </div>
+
+                                  <div className="min-w-0">
+                                    <span className="font-extrabold text-xs text-stone-900 block truncate">
+                                      {seg.name}
+                                    </span>
+                                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                      <span className="text-[10px] font-bold text-stone-500">
+                                        {seg.totalQuantity} Adet
+                                      </span>
+                                      <span className="text-stone-300 text-[10px]">&bull;</span>
+                                      <span className="text-[10px] font-bold text-emerald-600">
+                                        ₺{seg.totalRevenue.toFixed(2)}
+                                      </span>
+                                      <span className="text-[9px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded-full">
+                                        %{seg.memberRatio} Üye
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Mini Yuvarlak Pay Halkası */}
+                                <div className="relative w-9 h-9 shrink-0 flex items-center justify-center">
+                                  <svg viewBox="0 0 34 34" className="w-full h-full -rotate-90">
+                                    <circle cx="17" cy="17" r={miniR} fill="none" stroke="#f5f5f4" strokeWidth="3.5" />
+                                    <circle
+                                      cx="17"
+                                      cy="17"
+                                      r={miniR}
+                                      fill="none"
+                                      stroke={seg.color.stroke}
+                                      strokeWidth="3.5"
+                                      strokeDasharray={`${miniDash} ${miniC}`}
+                                      strokeLinecap="round"
+                                    />
+                                  </svg>
+                                  <span className="absolute text-[9px] font-black text-stone-800">
+                                    %{seg.sharePct}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
-              {/* Sağ Panel: Satış Hızına Göre Tahmini Stok Bitişi */}
-              <div className="lg:col-span-6 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs">
-                <div className="px-4 py-3.5 border-b border-stone-100 flex items-center justify-between">
+              {/* Sağ Panel: Satış Hızına Göre Tahmini Stok Bitişi (Yuvarlak Halka Göstergeler) */}
+              <div className="lg:col-span-6 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs flex flex-col">
+                <div className="px-4 py-3.5 border-b border-stone-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center text-xs">
+                    <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center text-xs shrink-0">
                       <i className="fa-solid fa-hourglass-half"></i>
                     </span>
                     <div>
                       <h3 className="font-extrabold text-xs sm:text-sm text-stone-900 leading-tight">
                         Satış Hızına Göre Tahmini Stok Bitişi
                       </h3>
-                      <p className="text-[10px] text-stone-400">Tüketim hızına göre otomatik stok tükenme öngörüsü</p>
+                      <p className="text-[10px] text-stone-400">Tüketim hızına göre yuvarlak stok doluluk ve tükenme öngörüsü</p>
                     </div>
                   </div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full shrink-0">
@@ -1919,49 +2033,88 @@ export default function YoneticiPage() {
                     Stok takip verisi bulunmuyor.
                   </div>
                 ) : (
-                  <div className="divide-y divide-stone-100">
+                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 content-start">
                     {productInsights.stockRunouts.map((item) => {
                       const maxCap = 50;
-                      const fillPct = Math.min(100, Math.max(5, Math.round((item.currentStock / maxCap) * 100)));
+                      const fillPct = item.currentStock <= 0
+                        ? 0
+                        : Math.min(100, Math.max(6, Math.round((item.currentStock / maxCap) * 100)));
+                      const gaugeR = 25;
+                      const gaugeC = 2 * Math.PI * gaugeR;
+                      const gaugeDash = (fillPct / 100) * gaugeC;
+
+                      const gaugeColors =
+                        item.statusKey === 'critical'
+                          ? { stroke: '#e11d48', track: '#ffe4e6', text: 'text-rose-700' }
+                          : item.statusKey === 'warning'
+                          ? { stroke: '#f59e0b', track: '#fef3c7', text: 'text-amber-700' }
+                          : item.statusKey === 'moderate'
+                          ? { stroke: '#0ea5e9', track: '#e0f2fe', text: 'text-sky-700' }
+                          : item.statusKey === 'out_of_stock'
+                          ? { stroke: '#a8a29e', track: '#e7e5e4', text: 'text-stone-500' }
+                          : { stroke: '#10b981', track: '#d1fae5', text: 'text-emerald-700' };
 
                       return (
-                        <div key={item.id} className="p-3.5 hover:bg-stone-50/60 transition-colors space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-extrabold text-xs text-stone-900 truncate">
-                                  {item.name}
-                                </span>
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${item.statusBadge}`}>
-                                  {item.statusLabel}
-                                </span>
-                              </div>
-                              <span className="text-[11px] text-stone-400 block mt-0.5">
-                                Günlük Hız: <strong className="text-stone-700">~{item.dailyRunRate} adet/gün</strong>
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-2xl border border-stone-200/80 bg-stone-50/60 hover:bg-white hover:border-stone-300 hover:shadow-xs transition-all flex items-center gap-3"
+                        >
+                          {/* Yuvarlak Stok Doluluk Halkası */}
+                          <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                            <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90">
+                              <circle
+                                cx="32"
+                                cy="32"
+                                r={gaugeR}
+                                fill="none"
+                                stroke={gaugeColors.track}
+                                strokeWidth="6"
+                              />
+                              {fillPct > 0 && (
+                                <circle
+                                  cx="32"
+                                  cy="32"
+                                  r={gaugeR}
+                                  fill="none"
+                                  stroke={gaugeColors.stroke}
+                                  strokeWidth="6"
+                                  strokeDasharray={`${gaugeDash} ${gaugeC}`}
+                                  strokeLinecap="round"
+                                  className="transition-all duration-500"
+                                />
+                              )}
+                            </svg>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                              <span className={`text-sm font-black ${gaugeColors.text}`}>
+                                {item.currentStock}
                               </span>
-                            </div>
-
-                            <div className="text-right shrink-0">
-                              <span className="text-xs font-black text-stone-900 block">
-                                {item.currentStock} Adet Stok
-                              </span>
-                              <span className={`text-[10px] font-bold block ${
-                                item.statusKey === 'critical' ? 'text-rose-600' :
-                                item.statusKey === 'warning' ? 'text-amber-700' :
-                                item.statusKey === 'out_of_stock' ? 'text-stone-400' :
-                                'text-emerald-600'
-                              }`}>
-                                {item.estimatedText}
+                              <span className="text-[9px] font-bold text-stone-400 mt-0.5">
+                                adet
                               </span>
                             </div>
                           </div>
 
-                          {/* Stok Düzeyi Barı */}
-                          <div className="w-full bg-stone-100 h-1.5 rounded-full overflow-hidden">
-                            <div
-                              style={{ width: `${fillPct}%` }}
-                              className={`h-full rounded-full transition-all ${item.barColor}`}
-                            ></div>
+                          {/* Ürün & Tüketim Detayı */}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <span
+                              className="font-extrabold text-xs text-stone-900 block truncate"
+                              title={item.name}
+                            >
+                              {item.name}
+                            </span>
+
+                            <span className={`inline-block text-[9px] font-bold px-2 py-0.5 rounded-full border ${item.statusBadge}`}>
+                              {item.statusLabel}
+                            </span>
+
+                            <div className="flex items-center justify-between gap-1 text-[10px] pt-0.5">
+                              <span className="text-stone-400 truncate">
+                                ~<strong className="text-stone-600">{item.dailyRunRate}</strong>/gün
+                              </span>
+                              <span className={`font-extrabold shrink-0 ${gaugeColors.text}`}>
+                                {item.estimatedText}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       );
