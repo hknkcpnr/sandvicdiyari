@@ -2513,6 +2513,8 @@ export default function AdminDashboardPage() {
                     id: 'overview',
                     label: 'Genel Bakış',
                     icon: 'fa-solid fa-chart-pie',
+                    iconColor: 'text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100/80',
+                    activeIconColor: 'text-emerald-300 bg-white/15',
                     badge: 'Canlı',
                     badgeColor: 'bg-emerald-50 text-emerald-700 font-bold',
                   },
@@ -2520,6 +2522,8 @@ export default function AdminDashboardPage() {
                     id: 'orders',
                     label: 'Sipariş Yönetimi',
                     icon: 'fa-solid fa-list-check',
+                    iconColor: 'text-orange-600 bg-orange-50 group-hover:bg-orange-100/80',
+                    activeIconColor: 'text-orange-300 bg-white/15',
                     badge: newOrdersCount > 0 ? `${newOrdersCount} Yeni` : orders.length,
                     badgeColor: newOrdersCount > 0 ? 'bg-red-500 text-white animate-pulse' : 'bg-stone-100 text-stone-600',
                   },
@@ -2529,11 +2533,14 @@ export default function AdminDashboardPage() {
                 category: 'Menü & Mutfak',
                 collapsible: true,
                 icon: 'fa-solid fa-utensils',
+                sectionIconColor: 'text-amber-600 bg-amber-50',
                 items: [
                   {
                     id: 'products',
                     label: 'Menü & Ürünler',
                     icon: 'fa-solid fa-burger',
+                    iconColor: 'text-amber-600 bg-amber-50 group-hover:bg-amber-100/80',
+                    activeIconColor: 'text-amber-300 bg-white/15',
                     badge: products.length,
                     badgeColor: 'bg-stone-100 text-stone-600',
                   },
@@ -2541,6 +2548,8 @@ export default function AdminDashboardPage() {
                     id: 'options',
                     label: 'Soslar & Ekstralar',
                     icon: 'fa-solid fa-bottle-droplet',
+                    iconColor: 'text-rose-600 bg-rose-50 group-hover:bg-rose-100/80',
+                    activeIconColor: 'text-rose-300 bg-white/15',
                     badge: 'Özelleştirme',
                     badgeColor: 'bg-amber-50 text-amber-700 font-bold',
                   },
@@ -2548,6 +2557,8 @@ export default function AdminDashboardPage() {
                     id: 'inventory',
                     label: 'Stok Yönetimi',
                     icon: 'fa-solid fa-boxes-stacked',
+                    iconColor: 'text-teal-600 bg-teal-50 group-hover:bg-teal-100/80',
+                    activeIconColor: 'text-teal-300 bg-white/15',
                     badge: products.filter(p => p.isAvailable === false).length > 0
                       ? `${products.filter(p => p.isAvailable === false).length} Kapalı`
                       : null,
@@ -2559,18 +2570,23 @@ export default function AdminDashboardPage() {
                 category: 'Müşteri & İletişim',
                 collapsible: true,
                 icon: 'fa-solid fa-comments',
+                sectionIconColor: 'text-sky-600 bg-sky-50',
                 items: [
                   {
                     id: 'members',
                     label: 'Üye Yönetimi',
                     icon: 'fa-solid fa-users',
+                    iconColor: 'text-blue-600 bg-blue-50 group-hover:bg-blue-100/80',
+                    activeIconColor: 'text-sky-300 bg-white/15',
                     badge: 'Müşteriler',
                     badgeColor: 'bg-indigo-50 text-indigo-700 font-bold',
                   },
                   {
                     id: 'reviews',
                     label: 'Geri Bildirimler',
-                    icon: 'fa-regular fa-star',
+                    icon: 'fa-solid fa-star',
+                    iconColor: 'text-yellow-500 bg-yellow-50 group-hover:bg-yellow-100/80',
+                    activeIconColor: 'text-yellow-300 bg-white/15',
                     badge: adminReviews.filter(r => r.isApproved !== true).length > 0
                       ? `${adminReviews.filter(r => r.isApproved !== true).length} Yeni`
                       : adminFeedbacks.length > 0
@@ -2588,16 +2604,21 @@ export default function AdminDashboardPage() {
                 category: 'Yönetim & Sistem',
                 collapsible: true,
                 icon: 'fa-solid fa-gear',
+                sectionIconColor: 'text-violet-600 bg-violet-50',
                 items: [
                   {
                     id: 'users',
                     label: 'Kullanıcılar & Roller',
                     icon: 'fa-solid fa-user-shield',
+                    iconColor: 'text-indigo-600 bg-indigo-50 group-hover:bg-indigo-100/80',
+                    activeIconColor: 'text-indigo-300 bg-white/15',
                   },
                   {
                     id: 'logs',
                     label: 'İşlem Logları',
                     icon: 'fa-solid fa-clock-rotate-left',
+                    iconColor: 'text-violet-600 bg-violet-50 group-hover:bg-violet-100/80',
+                    activeIconColor: 'text-violet-300 bg-white/15',
                     badge: 'Canlı',
                     badgeColor: 'bg-indigo-50 text-indigo-700 font-bold',
                   },
@@ -2605,11 +2626,15 @@ export default function AdminDashboardPage() {
                     id: 'site_content',
                     label: 'Vitrin & Sayfa Düzeni',
                     icon: 'fa-solid fa-paintbrush',
+                    iconColor: 'text-pink-600 bg-pink-50 group-hover:bg-pink-100/80',
+                    activeIconColor: 'text-pink-300 bg-white/15',
                   },
                   {
                     id: 'settings',
                     label: 'Sistem Ayarları',
                     icon: 'fa-solid fa-sliders',
+                    iconColor: 'text-cyan-600 bg-cyan-50 group-hover:bg-cyan-100/80',
+                    activeIconColor: 'text-cyan-300 bg-white/15',
                   },
                 ],
               },
@@ -2654,11 +2679,13 @@ export default function AdminDashboardPage() {
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {section.icon && (
-                          <i
-                            className={`${section.icon} text-[11px] w-3.5 text-center shrink-0 ${
-                              hasActiveChild && !isSectionOpen ? 'text-brand-600' : 'text-stone-400'
+                          <span
+                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                              section.sectionIconColor || 'text-stone-500 bg-stone-100'
                             }`}
-                          ></i>
+                          >
+                            <i className={`${section.icon} text-[11px]`}></i>
+                          </span>
                         )}
                         <span className="text-[11px] font-extrabold uppercase tracking-wider truncate">
                           {section.category}
@@ -2724,9 +2751,15 @@ export default function AdminDashboardPage() {
                             }`}
                           >
                             <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
-                              <i className={`${item.icon} ${sidebarCollapsed ? 'md:text-base text-sm w-4 text-center' : 'text-sm w-4 text-center'} ${
-                                active ? 'text-white/95' : 'text-stone-500 group-hover:text-stone-800'
-                              }`}></i>
+                              <span
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                  active
+                                    ? item.activeIconColor || 'text-white bg-white/15'
+                                    : item.iconColor || 'text-stone-600 bg-stone-100'
+                                }`}
+                              >
+                                <i className={`${item.icon} ${sidebarCollapsed ? 'md:text-sm text-xs' : 'text-xs'}`}></i>
+                              </span>
                               <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                             </div>
 

@@ -1169,6 +1169,8 @@ export default function YoneticiPage() {
                     id: 'overview',
                     label: 'Genel Bakış & Ciro',
                     icon: 'fa-solid fa-chart-pie',
+                    iconColor: 'text-emerald-600 bg-emerald-50',
+                    activeIconColor: 'text-emerald-300 bg-white/15',
                     badge: overviewData.onRoadOrdersCount > 0 ? `${overviewData.onRoadOrdersCount} Yolda` : null,
                     badgeColor: 'bg-amber-100 text-amber-800',
                   },
@@ -1176,6 +1178,8 @@ export default function YoneticiPage() {
                     id: 'finance',
                     label: 'Kasa & Giren-Çıkan',
                     icon: 'fa-solid fa-wallet',
+                    iconColor: 'text-amber-600 bg-amber-50',
+                    activeIconColor: 'text-amber-300 bg-white/15',
                     badge: 'Nakit Akışı',
                     badgeColor: 'bg-emerald-50 text-emerald-700',
                   },
@@ -1188,6 +1192,8 @@ export default function YoneticiPage() {
                     id: 'site_content',
                     label: 'Vitrin & Sayfa Düzeni',
                     icon: 'fa-solid fa-paintbrush',
+                    iconColor: 'text-pink-600 bg-pink-50',
+                    activeIconColor: 'text-pink-300 bg-white/15',
                     badge: 'Stüdyo',
                     badgeColor: 'bg-brand-50 text-brand-700',
                   },
@@ -1200,6 +1206,8 @@ export default function YoneticiPage() {
                     id: 'users',
                     label: 'Kullanıcılar & Roller',
                     icon: 'fa-solid fa-user-shield',
+                    iconColor: 'text-indigo-600 bg-indigo-50',
+                    activeIconColor: 'text-indigo-300 bg-white/15',
                     badge: staffUsers.length > 0 ? `${staffUsers.length} Personel` : null,
                     badgeColor: 'bg-stone-100 text-stone-600',
                   },
@@ -1207,6 +1215,8 @@ export default function YoneticiPage() {
                     id: 'logs',
                     label: 'İşlem Logları',
                     icon: 'fa-solid fa-clock-rotate-left',
+                    iconColor: 'text-violet-600 bg-violet-50',
+                    activeIconColor: 'text-violet-300 bg-white/15',
                     badge: 'Canlı',
                     badgeColor: 'bg-indigo-50 text-indigo-700 font-bold',
                   },
@@ -1214,6 +1224,8 @@ export default function YoneticiPage() {
                     id: 'settings',
                     label: 'Sistem Ayarları',
                     icon: 'fa-solid fa-sliders',
+                    iconColor: 'text-cyan-600 bg-cyan-50',
+                    activeIconColor: 'text-cyan-300 bg-white/15',
                     hasSubmenu: true,
                   },
                 ],
@@ -1256,7 +1268,15 @@ export default function YoneticiPage() {
                             }`}
                           >
                             <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
-                              <i className={`${item.icon} text-sm w-4 text-center ${active ? 'text-amber-400' : 'text-stone-500'}`}></i>
+                              <span
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                  active
+                                    ? item.activeIconColor || 'text-amber-300 bg-white/15'
+                                    : item.iconColor || 'text-stone-600 bg-stone-100'
+                                }`}
+                              >
+                                <i className={`${item.icon} text-xs`}></i>
+                              </span>
                               <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                             </div>
                             <i
@@ -1318,7 +1338,15 @@ export default function YoneticiPage() {
                         }`}
                       >
                         <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
-                          <i className={`${item.icon} text-sm w-4 text-center ${active ? 'text-amber-400' : 'text-stone-500'}`}></i>
+                          <span
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                              active
+                                ? item.activeIconColor || 'text-amber-300 bg-white/15'
+                                : item.iconColor || 'text-stone-600 bg-stone-100'
+                            }`}
+                          >
+                            <i className={`${item.icon} text-xs`}></i>
+                          </span>
                           <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                         </div>
                         {item.badge && (
