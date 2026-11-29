@@ -396,13 +396,27 @@ export default function YoneticiPage() {
     }
   };
 
+  const toLocalDateKey = (isoOrDate) => {
+    if (!isoOrDate) return '';
+    if (typeof isoOrDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(isoOrDate.trim())) {
+      return isoOrDate.trim();
+    }
+    const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+    if (Number.isNaN(d.getTime())) {
+      return String(isoOrDate).slice(0, 10);
+    }
+    const yr = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, '0');
+    const da = String(d.getDate()).padStart(2, '0');
+    return `${yr}-${mo}-${da}`;
+  };
+
   const matchesDateRange = (isoOrDateStr) => {
     if (dateFilter === 'all') return true;
-    const raw = String(isoOrDateStr || '').slice(0, 10);
-    if (!raw) return false;
+    const raw = toLocalDateKey(isoOrDateStr);
+    if (!raw || raw.length < 10) return false;
     const target = new Date(`${raw}T00:00:00`);
-    const now = new Date();
-    const todayStr = now.toISOString().slice(0, 10);
+    const todayStr = toLocalDateKey(new Date());
     if (dateFilter === 'today') return raw === todayStr;
     const diffDays = (new Date(`${todayStr}T00:00:00`) - target) / (1000 * 60 * 60 * 24);
     if (dateFilter === 'week') return diffDays >= 0 && diffDays <= 7;
@@ -425,6 +439,119 @@ export default function YoneticiPage() {
       })
       .reduce((s, o) => s + (Number(o.total) || 0), 0);
 
+    // Katalog ürün haritası (görsel & kategori eşleştirmesi için)
+    const catalogById = new Map();
+    const catalogByName = new Map();
+    if (Array.isArray(products)) {
+      products.forEach((p) => {
+        if (p?.id != null) catalogById.set(String(p.id), p);
+        if (p?.name) catalogByName.set(String(p.name).trim().toLowerCase(), p);
+      });
+    }
+
+    const parseOrderItems = (rawItems) => {
+      if (Array.isArray(rawItems)) return rawItems;
+      if (typeof rawItems === 'string') {
+        try {
+          const parsed = JSON.parse(rawItems);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      return [];
+    };
+
+    const getCategoryLabel = (cat) => {
+      switch (cat) {
+        case 'menu':
+          return 'Menü';
+        case 'sandwich':
+          return 'Sandviç';
+        case 'snack':
+          return 'Atıştırmalık';
+        case 'drink':
+          return 'İçecek';
+        default:
+          return 'Ürün';
+      }
+    };
+
+    // Teslim edilen siparişlerde satılan ürünleri grupla
+    const soldMap = new Map();
+    const orderSaleMovements = [];
+
+    deliveredOrders.forEach((o) => {
+      const orderItems = parseOrderItems(o.items);
+      const seenKeysInOrder = new Set();
+
+      orderItems.forEach((item) => {
+        const rawName = String(item?.name || 'Ürün').trim();
+        const rawPid = item?.productId != null ? String(item.productId) : item?.id != null ? String(item.id) : '';
+        const catalogMatch =
+          (rawPid && catalogById.get(rawPid)) ||
+          catalogByName.get(rawName.toLowerCase()) ||
+          null;
+        const mapKey = catalogMatch ? `p_${catalogMatch.id}` : `n_${rawName.toLowerCase()}`;
+        const qty = Math.max(1, Number(item?.quantity || item?.qty || 1));
+        const unitPrice = Number(item?.price || item?.unitPrice || catalogMatch?.price || 0);
+        const lineRevenue = unitPrice * qty;
+
+        if (!soldMap.has(mapKey)) {
+          soldMap.set(mapKey, {
+            key: mapKey,
+            name: catalogMatch?.name || rawName,
+            category: getCategoryLabel(catalogMatch?.category || item?.category),
+            image: catalogMatch?.image || item?.image || '/images/hero_banner.jpg',
+            quantity: 0,
+            orderCount: 0,
+            revenue: 0
+          });
+        }
+        const stat = soldMap.get(mapKey);
+        stat.quantity += qty;
+        stat.revenue += lineRevenue;
+        if (!seenKeysInOrder.has(mapKey)) {
+          stat.orderCount += 1;
+          seenKeysInOrder.add(mapKey);
+        }
+      });
+
+      const orderTsRaw = o.deliveredAt || o.createdAt;
+      const sortTs = new Date(orderTsRaw || 0).getTime() || 0;
+      const pmLower = String(o.paymentMethod || '').toLowerCase();
+      const isCard = pmLower.includes('kart') || pmLower.includes('pos');
+      const itemsSummary = orderItems
+        .map((it) => `${Math.max(1, Number(it?.quantity || it?.qty || 1))}x ${String(it?.name || 'Ürün').trim()}`)
+        .join(', ');
+
+      orderSaleMovements.push({
+        id: `ord_${o.id || o.orderNumber}`,
+        isOrderSale: true,
+        orderNumber: o.orderNumber || o.id,
+        customerName: o.customerName || 'Müşteri',
+        type: 'in',
+        amount: Number(o.total) || 0,
+        category: 'Sipariş Satışı',
+        description: itemsSummary || `Sipariş #${o.orderNumber || o.id}`,
+        itemsList: orderItems.map((it) => ({
+          name: String(it?.name || 'Ürün').trim(),
+          quantity: Math.max(1, Number(it?.quantity || it?.qty || 1)),
+          price: Number(it?.price || it?.unitPrice || 0)
+        })),
+        paymentSource: isCard ? 'Banka / POS' : 'Nakit Kasa',
+        paymentMethod: o.paymentMethod || 'Kapıda Nakit',
+        date: toLocalDateKey(orderTsRaw),
+        sortTs
+      });
+    });
+
+    const soldProducts = Array.from(soldMap.values()).sort(
+      (a, b) => b.revenue - a.revenue || b.quantity - a.quantity
+    );
+    const totalSoldUnits = soldProducts.reduce((s, p) => s + p.quantity, 0);
+    const soldProductsRevenue = soldProducts.reduce((s, p) => s + p.revenue, 0);
+
     const rangeTx = transactions.filter((t) => matchesDateRange(t.date || t.createdAt));
     const manualIn = rangeTx
       .filter((t) => t.type === 'in')
@@ -432,11 +559,27 @@ export default function YoneticiPage() {
     const manualOut = rangeTx
       .filter((t) => t.type === 'out')
       .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const expenseCount = rangeTx.filter((t) => t.type === 'out').length;
 
     const totalIn = orderRevenueTotal + manualIn;
     const totalOut = manualOut;
     const netCash = totalIn - totalOut;
-    const filteredTx = rangeTx.filter((t) => (typeFilter === 'all' ? true : t.type === typeFilter));
+
+    const normalizedManualTx = rangeTx.map((t) => ({
+      ...t,
+      isOrderSale: false,
+      sortTs: new Date(t.createdAt || (t.date ? `${t.date}T12:00:00` : 0)).getTime() || 0
+    }));
+
+    const combinedLedger = [...orderSaleMovements, ...normalizedManualTx].sort(
+      (a, b) => b.sortTs - a.sortTs
+    );
+
+    const filteredTx = combinedLedger.filter((t) => {
+      if (typeFilter === 'all') return true;
+      if (typeFilter === 'sales') return t.isOrderSale === true;
+      return t.type === typeFilter;
+    });
 
     return {
       deliveredCount: deliveredOrders.length,
@@ -445,12 +588,16 @@ export default function YoneticiPage() {
       cardOrdersRevenue,
       manualIn,
       manualOut,
+      expenseCount,
       totalIn,
       totalOut,
       netCash,
+      soldProducts,
+      totalSoldUnits,
+      soldProductsRevenue,
       filteredTx
     };
-  }, [orders, transactions, dateFilter, typeFilter]);
+  }, [orders, products, transactions, dateFilter, typeFilter]);
 
   const overviewData = useMemo(() => {
     const now = new Date();
@@ -1983,7 +2130,7 @@ export default function YoneticiPage() {
                     ₺{financeSummary.totalOut.toFixed(2)}
                   </p>
                   <span className="text-[11px] text-stone-400">
-                    {financeSummary.filteredTx.filter((t) => t.type === 'out').length} gider kaydı
+                    {financeSummary.expenseCount} gider kaydı
                   </span>
                 </div>
                 <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
@@ -2000,7 +2147,7 @@ export default function YoneticiPage() {
                     ₺{financeSummary.netCash.toFixed(2)}
                   </p>
                   <span className="text-[11px] text-stone-400">
-                    {financeSummary.deliveredCount} teslim sipariş dahil
+                    {financeSummary.deliveredCount} teslim sipariş &bull; {financeSummary.totalSoldUnits} adet ürün
                   </span>
                 </div>
                 <span
@@ -2009,6 +2156,112 @@ export default function YoneticiPage() {
                   }`}
                 ></span>
               </div>
+            </div>
+
+            {/* Satılan Ürünler Özeti (Teslim Edilen Siparişlere Göre) */}
+            <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+              <div className="px-4 py-3 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center text-xs">
+                    <i className="fa-solid fa-burger"></i>
+                  </span>
+                  <div>
+                    <h3 className="font-bold text-sm text-stone-900 leading-tight">
+                      Satılan Ürünler
+                    </h3>
+                    <span className="text-[11px] text-stone-400">
+                      Seçili tarih aralığında teslim edilen siparişlerin ürün bazlı satış dökümü
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                  <span className="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700">
+                    {financeSummary.soldProducts.length} Çeşit
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/70">
+                    {financeSummary.totalSoldUnits} Adet Satıldı
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                    +₺{financeSummary.orderRevenueTotal.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+
+              {financeSummary.soldProducts.length === 0 ? (
+                <div className="py-8 text-center text-stone-400 text-xs space-y-1.5">
+                  <i className="fa-solid fa-box-open text-xl text-stone-300"></i>
+                  <p>Seçili aralıkta teslim edilen sipariş ürünü bulunmuyor.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="divide-y divide-stone-100 max-h-[340px] overflow-y-auto">
+                    {financeSummary.soldProducts.map((prod) => {
+                      const sharePct =
+                        financeSummary.soldProductsRevenue > 0
+                          ? Math.round((prod.revenue / financeSummary.soldProductsRevenue) * 100)
+                          : 0;
+                      return (
+                        <div
+                          key={prod.key}
+                          className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-stone-50/70 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <img
+                              src={prod.image}
+                              alt={prod.name}
+                              className="w-9 h-9 rounded-xl object-cover bg-stone-100 border border-stone-200/80 shrink-0"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = '/images/hero_banner.jpg';
+                              }}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <p className="text-xs sm:text-sm font-bold text-stone-900 truncate">
+                                  {prod.name}
+                                </p>
+                                <span className="hidden sm:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 shrink-0">
+                                  {prod.category}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 mt-1">
+                                <div className="w-24 sm:w-32 h-1.5 rounded-full bg-stone-100 overflow-hidden shrink-0">
+                                  <div
+                                    className="h-full rounded-full bg-emerald-500"
+                                    style={{ width: `${Math.max(4, Math.min(100, sharePct))}%` }}
+                                  />
+                                </div>
+                                <span className="text-[11px] text-stone-400">
+                                  {prod.orderCount} sipariş &bull; %{sharePct} pay
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0 text-right">
+                            <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-extrabold">
+                              {prod.quantity} adet
+                            </span>
+                            <span className="font-extrabold text-xs sm:text-sm text-emerald-600 min-w-[78px]">
+                              +₺{prod.revenue.toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {Math.abs(financeSummary.soldProductsRevenue - financeSummary.orderRevenueTotal) >= 0.01 && (
+                    <div className="px-4 py-2 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-500">
+                      <span>Kupon / indirim sonrası tahsil edilen net sipariş geliri</span>
+                      <span className="font-bold text-stone-800">
+                        ₺{financeSummary.orderRevenueTotal.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             {/* Form + Liste */}
@@ -2147,9 +2400,10 @@ export default function YoneticiPage() {
                     Hareketler ({financeSummary.filteredTx.length})
                   </h3>
 
-                  <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg">
+                  <div className="flex flex-wrap items-center gap-1 bg-stone-100 p-0.5 rounded-lg">
                     {[
                       { id: 'all', label: 'Tümü' },
+                      { id: 'sales', label: 'Satışlar' },
                       { id: 'in', label: 'Giren' },
                       { id: 'out', label: 'Çıkan' }
                     ].map((t) => (
@@ -2181,20 +2435,40 @@ export default function YoneticiPage() {
                         key={tx.id}
                         className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-stone-50/70 transition-colors"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-start gap-2.5 min-w-0">
                           <span
-                            className={`w-2 h-2 rounded-full shrink-0 ${
-                              tx.type === 'in' ? 'bg-emerald-500' : 'bg-rose-500'
+                            className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${
+                              tx.isOrderSale
+                                ? 'bg-amber-500'
+                                : tx.type === 'in'
+                                ? 'bg-emerald-500'
+                                : 'bg-rose-500'
                             }`}
                           ></span>
                           <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-stone-900 truncate">
-                              {tx.description}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-400">
+                            {tx.isOrderSale ? (
+                              <>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-stone-900 text-white">
+                                    #{tx.orderNumber}
+                                  </span>
+                                  <span className="text-xs sm:text-sm font-bold text-stone-900">
+                                    {tx.customerName}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-stone-600 font-medium mt-0.5 leading-snug">
+                                  {tx.description}
+                                </p>
+                              </>
+                            ) : (
+                              <p className="text-xs sm:text-sm font-semibold text-stone-900 truncate">
+                                {tx.description}
+                              </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-400 mt-0.5">
                               <span>{tx.category}</span>
                               <span>&bull;</span>
-                              <span>{tx.paymentSource}</span>
+                              <span>{tx.isOrderSale ? tx.paymentMethod : tx.paymentSource}</span>
                               <span>&bull;</span>
                               <span>{tx.date}</span>
                             </div>
@@ -2209,14 +2483,23 @@ export default function YoneticiPage() {
                           >
                             {tx.type === 'in' ? '+' : '-'}₺{Number(tx.amount).toFixed(2)}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTransaction(tx.id)}
-                            className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Kaydı Sil"
-                          >
-                            <i className="fa-solid fa-trash-can text-xs"></i>
-                          </button>
+                          {tx.isOrderSale ? (
+                            <span
+                              className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold"
+                              title="Teslim edilen sipariş geliri"
+                            >
+                              Sipariş
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTransaction(tx.id)}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              title="Kaydı Sil"
+                            >
+                              <i className="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))}
