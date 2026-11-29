@@ -270,6 +270,38 @@ export default function AdminDashboardPage() {
   const [selectedSiteContentSubTab, setSelectedSiteContentSubTab] = useState('hero');
   const [settingsExpanded, setSettingsExpanded] = useState(false);
   const [selectedSettingsSubTab, setSelectedSettingsSubTab] = useState('appearance');
+  // Canlı Operasyon haricindeki sol menü gruplarının açılır/kapanır durumu
+  const [openMenuSections, setOpenMenuSections] = useState({
+    'Menü & Mutfak': false,
+    'Müşteri & İletişim': false,
+    'Yönetim & Sistem': false,
+  });
+
+  const toggleMenuSection = useCallback((sectionKey) => {
+    setOpenMenuSections((prev) => ({
+      ...prev,
+      [sectionKey]: !prev[sectionKey],
+    }));
+  }, []);
+
+  // Aktif sekme açılır-kapanır bir grubun içindeyse o grubu otomatik aç
+  useEffect(() => {
+    const tabToSection = {
+      products: 'Menü & Mutfak',
+      options: 'Menü & Mutfak',
+      inventory: 'Menü & Mutfak',
+      members: 'Müşteri & İletişim',
+      reviews: 'Müşteri & İletişim',
+      users: 'Yönetim & Sistem',
+      logs: 'Yönetim & Sistem',
+      site_content: 'Yönetim & Sistem',
+      settings: 'Yönetim & Sistem',
+    };
+    const targetSection = tabToSection[currentTab];
+    if (targetSection) {
+      setOpenMenuSections((prev) => (prev[targetSection] ? prev : { ...prev, [targetSection]: true }));
+    }
+  }, [currentTab]);
 
   // Sayfa yenilendiğinde aktif sekme & alt sekmeyi URL + sessionStorage üzerinden koru
   useEffect(() => {
@@ -2471,10 +2503,11 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Navigation Items (Kategorize Edilmiş Mantıksal Gruplar) */}
-          <nav className={`p-3 space-y-3 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
+          <nav className={`p-3 space-y-2.5 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
             {[
               {
                 category: 'Canlı Operasyon',
+                collapsible: false,
                 items: [
                   {
                     id: 'overview',
@@ -2494,6 +2527,8 @@ export default function AdminDashboardPage() {
               },
               {
                 category: 'Menü & Mutfak',
+                collapsible: true,
+                icon: 'fa-solid fa-utensils',
                 items: [
                   {
                     id: 'products',
@@ -2522,6 +2557,8 @@ export default function AdminDashboardPage() {
               },
               {
                 category: 'Müşteri & İletişim',
+                collapsible: true,
+                icon: 'fa-solid fa-comments',
                 items: [
                   {
                     id: 'members',
@@ -2549,6 +2586,8 @@ export default function AdminDashboardPage() {
               },
               {
                 category: 'Yönetim & Sistem',
+                collapsible: true,
+                icon: 'fa-solid fa-gear',
                 items: [
                   {
                     id: 'users',
@@ -2590,64 +2629,123 @@ export default function AdminDashboardPage() {
 
               if (filteredItems.length === 0) return null;
 
+              const isCollapsible = section.collapsible === true;
+              const isSectionOpen = !isCollapsible || Boolean(openMenuSections[section.category]);
+              const hasActiveChild = filteredItems.some((item) => currentTab === item.id);
+              const urgentBadgeItem = isCollapsible
+                ? filteredItems.find((item) => item.badge && String(item.badgeColor || '').includes('animate-pulse'))
+                : null;
+
               return (
                 <div key={section.category || sIdx} className="space-y-1">
-                  {/* Kategori Başlığı */}
-                  <div className={`px-2.5 pt-1.5 pb-1 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400 select-none">
-                      {section.category}
-                    </span>
-                  </div>
+                  {/* Kategori Başlığı: Canlı Operasyon sabit açık, diğerleri açılır-kapanır */}
+                  {isCollapsible ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleMenuSection(section.category)}
+                      aria-expanded={isSectionOpen}
+                      className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors cursor-pointer select-none ${
+                        sidebarCollapsed ? 'md:hidden' : ''
+                      } ${
+                        hasActiveChild && !isSectionOpen
+                          ? 'bg-brand-50/80 text-brand-700 hover:bg-brand-100/70'
+                          : 'text-stone-500 hover:text-stone-800 hover:bg-stone-100/90'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        {section.icon && (
+                          <i
+                            className={`${section.icon} text-[11px] w-3.5 text-center shrink-0 ${
+                              hasActiveChild && !isSectionOpen ? 'text-brand-600' : 'text-stone-400'
+                            }`}
+                          ></i>
+                        )}
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider truncate">
+                          {section.category}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {!isSectionOpen && urgentBadgeItem && (
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${urgentBadgeItem.badgeColor}`}>
+                            {urgentBadgeItem.badge}
+                          </span>
+                        )}
+                        <i
+                          className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-200 ${
+                            isSectionOpen ? 'rotate-180 text-stone-600' : 'text-stone-400'
+                          }`}
+                        ></i>
+                      </span>
+                    </button>
+                  ) : (
+                    <div className={`px-2.5 pt-1.5 pb-1 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400 select-none">
+                        {section.category}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Daraltılmış Sidebar İnce Ayrım Çizgisi */}
                   {sIdx > 0 && sidebarCollapsed && (
                     <div className="hidden md:block my-1.5 mx-2 border-t border-stone-200/70" />
                   )}
 
-                  {/* Menü Elemanları */}
-                  <div className="space-y-1">
-                    {filteredItems.map((item) => {
-                      const active = currentTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            setCurrentTab(item.id);
-                            setMobileSidebarOpen(false);
-                          }}
-                          title={item.label}
-                          className={`w-full flex items-center ${
-                            sidebarCollapsed
-                              ? 'md:justify-center md:h-11 md:px-0 justify-between px-3 py-2.5'
-                              : 'justify-between px-3 py-2.5'
-                          } rounded-xl font-medium transition-all duration-150 cursor-pointer relative group ${
-                            active
-                              ? 'bg-brand-600 text-white font-semibold shadow-xs'
-                              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-                          }`}
-                        >
-                          <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
-                            <i className={`${item.icon} ${sidebarCollapsed ? 'md:text-base text-sm w-4 text-center' : 'text-sm w-4 text-center'} ${
-                              active ? 'text-white/95' : 'text-stone-500 group-hover:text-stone-800'
-                            }`}></i>
-                            <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
-                          </div>
+                  {/* Menü Elemanları (Açılır/Kapanır Yumuşak Geçişli) */}
+                  <div
+                    className={
+                      isCollapsible
+                        ? `grid transition-all duration-200 ease-in-out ${
+                            isSectionOpen
+                              ? 'grid-rows-[1fr] opacity-100'
+                              : `grid-rows-[0fr] opacity-0 ${sidebarCollapsed ? 'md:grid-rows-[1fr] md:opacity-100' : ''}`
+                          }`
+                        : ''
+                    }
+                  >
+                    <div className={`${isCollapsible ? 'overflow-hidden' : ''} space-y-1`}>
+                      {filteredItems.map((item) => {
+                        const active = currentTab === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => {
+                              setCurrentTab(item.id);
+                              setMobileSidebarOpen(false);
+                            }}
+                            title={item.label}
+                            className={`w-full flex items-center ${
+                              sidebarCollapsed
+                                ? 'md:justify-center md:h-11 md:px-0 justify-between px-3 py-2.5'
+                                : 'justify-between px-3 py-2.5'
+                            } rounded-xl font-medium transition-all duration-150 cursor-pointer relative group ${
+                              active
+                                ? 'bg-brand-600 text-white font-semibold shadow-xs'
+                                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                            }`}
+                          >
+                            <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
+                              <i className={`${item.icon} ${sidebarCollapsed ? 'md:text-base text-sm w-4 text-center' : 'text-sm w-4 text-center'} ${
+                                active ? 'text-white/95' : 'text-stone-500 group-hover:text-stone-800'
+                              }`}></i>
+                              <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
+                            </div>
 
-                          {item.badge && (
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
-                              {item.badge}
-                            </span>
-                          )}
+                            {item.badge && (
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
+                                {item.badge}
+                              </span>
+                            )}
 
-                          {sidebarCollapsed && item.badge && (
-                            <span
-                              className="hidden md:block absolute top-2 right-3 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"
-                              title={String(item.badge)}
-                            ></span>
-                          )}
-                        </button>
-                      );
-                    })}
+                            {sidebarCollapsed && item.badge && (
+                              <span
+                                className="hidden md:block absolute top-2 right-3 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"
+                                title={String(item.badge)}
+                              ></span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               );
