@@ -63,7 +63,10 @@ export default function YoneticiPage() {
   const [loadingFinance, setLoadingFinance] = useState(false);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [dateFilter, setDateFilter] = useState('today'); // 'today' | 'week' | 'month' | 'all'
-  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'in' | 'out'
+  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'sales' | 'in' | 'out'
+  const [ledgerSearch, setLedgerSearch] = useState('');
+  const [ledgerPage, setLedgerPage] = useState(1);
+  const LEDGER_PAGE_SIZE = 10;
   const [chartPeriod, setChartPeriod] = useState('daily'); // 'daily' | 'weekly' | 'monthly'
   const [chartMetric, setChartMetric] = useState('count'); // 'count' | 'revenue'
   const [hoveredBar, setHoveredBar] = useState(null);
@@ -575,11 +578,37 @@ export default function YoneticiPage() {
       (a, b) => b.sortTs - a.sortTs
     );
 
+    const cleanSearch = String(ledgerSearch || '').trim().toLocaleLowerCase('tr-TR');
+
     const filteredTx = combinedLedger.filter((t) => {
-      if (typeFilter === 'all') return true;
-      if (typeFilter === 'sales') return t.isOrderSale === true;
-      return t.type === typeFilter;
+      if (typeFilter === 'sales' && t.isOrderSale !== true) return false;
+      if (typeFilter === 'in' && t.type !== 'in') return false;
+      if (typeFilter === 'out' && t.type !== 'out') return false;
+
+      if (cleanSearch) {
+        const haystack = [
+          t.description,
+          t.customerName,
+          t.orderNumber ? `#${t.orderNumber}` : '',
+          t.orderNumber,
+          t.category,
+          t.paymentMethod,
+          t.paymentSource,
+          t.date,
+          t.amount != null ? String(t.amount) : ''
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLocaleLowerCase('tr-TR');
+        if (!haystack.includes(cleanSearch)) return false;
+      }
+      return true;
     });
+
+    const ledgerTotalPages = Math.max(1, Math.ceil(filteredTx.length / LEDGER_PAGE_SIZE));
+    const safeLedgerPage = Math.min(Math.max(1, ledgerPage), ledgerTotalPages);
+    const ledgerStartIdx = (safeLedgerPage - 1) * LEDGER_PAGE_SIZE;
+    const paginatedTx = filteredTx.slice(ledgerStartIdx, ledgerStartIdx + LEDGER_PAGE_SIZE);
 
     return {
       deliveredCount: deliveredOrders.length,
@@ -595,9 +624,17 @@ export default function YoneticiPage() {
       soldProducts,
       totalSoldUnits,
       soldProductsRevenue,
-      filteredTx
+      filteredTx,
+      paginatedTx,
+      ledgerTotalPages,
+      safeLedgerPage,
+      ledgerStartIdx
     };
-  }, [orders, products, transactions, dateFilter, typeFilter]);
+  }, [orders, products, transactions, dateFilter, typeFilter, ledgerSearch, ledgerPage]);
+
+  useEffect(() => {
+    setLedgerPage(1);
+  }, [dateFilter, typeFilter, ledgerSearch]);
 
   const overviewData = useMemo(() => {
     const now = new Date();
@@ -2395,115 +2432,225 @@ export default function YoneticiPage() {
               </div>
 
               <div className="lg:col-span-8 bg-white rounded-2xl border border-stone-200 overflow-hidden">
-                <div className="px-4 py-3 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold text-sm text-stone-900">
-                    Hareketler ({financeSummary.filteredTx.length})
-                  </h3>
+                <div className="px-4 py-3 border-b border-stone-100 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold text-sm text-stone-900">
+                      Hareketler ({financeSummary.filteredTx.length})
+                    </h3>
 
-                  <div className="flex flex-wrap items-center gap-1 bg-stone-100 p-0.5 rounded-lg">
-                    {[
-                      { id: 'all', label: 'Tümü' },
-                      { id: 'sales', label: 'Satışlar' },
-                      { id: 'in', label: 'Giren' },
-                      { id: 'out', label: 'Çıkan' }
-                    ].map((t) => (
+                    <div className="flex flex-wrap items-center gap-1 bg-stone-100 p-0.5 rounded-lg">
+                      {[
+                        { id: 'all', label: 'Tümü' },
+                        { id: 'sales', label: 'Satışlar' },
+                        { id: 'in', label: 'Giren' },
+                        { id: 'out', label: 'Çıkan' }
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setTypeFilter(t.id)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                            typeFilter === t.id
+                              ? 'bg-white text-stone-900 shadow-2xs'
+                              : 'text-stone-600 hover:text-stone-900'
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Hareket Arama Çubuğu */}
+                  <div className="relative">
+                    <i className="fa-solid fa-magnifying-glass text-stone-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                      type="text"
+                      value={ledgerSearch}
+                      onChange={(e) => setLedgerSearch(e.target.value)}
+                      placeholder="Sipariş no (#HK-1), müşteri adı, ürün, kategori veya açıklama ara..."
+                      className="w-full bg-stone-50 focus:bg-white border border-stone-200 focus:border-stone-400 rounded-xl pl-8 pr-8 py-2 text-xs font-medium text-stone-800 placeholder:text-stone-400 focus:outline-none transition-colors"
+                    />
+                    {ledgerSearch && (
                       <button
-                        key={t.id}
                         type="button"
-                        onClick={() => setTypeFilter(t.id)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
-                          typeFilter === t.id
-                            ? 'bg-white text-stone-900 shadow-2xs'
-                            : 'text-stone-600 hover:text-stone-900'
-                        }`}
+                        onClick={() => setLedgerSearch('')}
+                        aria-label="Aramayı temizle"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-600 flex items-center justify-center text-[10px] cursor-pointer transition-colors"
                       >
-                        {t.label}
+                        <i className="fa-solid fa-xmark"></i>
                       </button>
-                    ))}
+                    )}
                   </div>
                 </div>
 
                 {financeSummary.filteredTx.length === 0 ? (
-                  <div className="py-10 text-center text-stone-400 text-xs space-y-1.5">
+                  <div className="py-10 text-center text-stone-400 text-xs space-y-2">
                     <i className="fa-solid fa-receipt text-xl text-stone-300"></i>
-                    <p>Seçili aralıkta kasa hareketi bulunmuyor.</p>
+                    <p>
+                      {ledgerSearch.trim()
+                        ? `"${ledgerSearch.trim()}" aramasıyla eşleşen hareket bulunamadı.`
+                        : 'Seçili aralıkta kasa hareketi bulunmuyor.'}
+                    </p>
+                    {ledgerSearch.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setLedgerSearch('')}
+                        className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-[11px] cursor-pointer transition-colors"
+                      >
+                        Aramayı Temizle
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <div className="divide-y divide-stone-100">
-                    {financeSummary.filteredTx.map((tx) => (
-                      <div
-                        key={tx.id}
-                        className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-stone-50/70 transition-colors"
-                      >
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <span
-                            className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${
-                              tx.isOrderSale
-                                ? 'bg-amber-500'
-                                : tx.type === 'in'
-                                ? 'bg-emerald-500'
-                                : 'bg-rose-500'
-                            }`}
-                          ></span>
-                          <div className="min-w-0">
-                            {tx.isOrderSale ? (
-                              <>
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-stone-900 text-white">
-                                    #{tx.orderNumber}
-                                  </span>
-                                  <span className="text-xs sm:text-sm font-bold text-stone-900">
-                                    {tx.customerName}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-stone-600 font-medium mt-0.5 leading-snug">
+                  <>
+                    <div className="divide-y divide-stone-100">
+                      {financeSummary.paginatedTx.map((tx) => (
+                        <div
+                          key={tx.id}
+                          className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-stone-50/70 transition-colors"
+                        >
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${
+                                tx.isOrderSale
+                                  ? 'bg-amber-500'
+                                  : tx.type === 'in'
+                                  ? 'bg-emerald-500'
+                                  : 'bg-rose-500'
+                              }`}
+                            ></span>
+                            <div className="min-w-0">
+                              {tx.isOrderSale ? (
+                                <>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-stone-900 text-white">
+                                      #{tx.orderNumber}
+                                    </span>
+                                    <span className="text-xs sm:text-sm font-bold text-stone-900">
+                                      {tx.customerName}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-stone-600 font-medium mt-0.5 leading-snug">
+                                    {tx.description}
+                                  </p>
+                                </>
+                              ) : (
+                                <p className="text-xs sm:text-sm font-semibold text-stone-900 truncate">
                                   {tx.description}
                                 </p>
-                              </>
-                            ) : (
-                              <p className="text-xs sm:text-sm font-semibold text-stone-900 truncate">
-                                {tx.description}
-                              </p>
-                            )}
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-400 mt-0.5">
-                              <span>{tx.category}</span>
-                              <span>&bull;</span>
-                              <span>{tx.isOrderSale ? tx.paymentMethod : tx.paymentSource}</span>
-                              <span>&bull;</span>
-                              <span>{tx.date}</span>
+                              )}
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-400 mt-0.5">
+                                <span>{tx.category}</span>
+                                <span>&bull;</span>
+                                <span>{tx.isOrderSale ? tx.paymentMethod : tx.paymentSource}</span>
+                                <span>&bull;</span>
+                                <span>{tx.date}</span>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <span
-                            className={`font-bold text-xs sm:text-sm ${
-                              tx.type === 'in' ? 'text-emerald-600' : 'text-rose-600'
-                            }`}
-                          >
-                            {tx.type === 'in' ? '+' : '-'}₺{Number(tx.amount).toFixed(2)}
-                          </span>
-                          {tx.isOrderSale ? (
+                          <div className="flex items-center gap-2.5 shrink-0">
                             <span
-                              className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold"
-                              title="Teslim edilen sipariş geliri"
+                              className={`font-bold text-xs sm:text-sm ${
+                                tx.type === 'in' ? 'text-emerald-600' : 'text-rose-600'
+                              }`}
                             >
-                              Sipariş
+                              {tx.type === 'in' ? '+' : '-'}₺{Number(tx.amount).toFixed(2)}
                             </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteTransaction(tx.id)}
-                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Kaydı Sil"
-                            >
-                              <i className="fa-solid fa-trash-can text-xs"></i>
-                            </button>
-                          )}
+                            {tx.isOrderSale ? (
+                              <span
+                                className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold"
+                                title="Teslim edilen sipariş geliri"
+                              >
+                                Sipariş
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTransaction(tx.id)}
+                                className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                title="Kaydı Sil"
+                              >
+                                <i className="fa-solid fa-trash-can text-xs"></i>
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+
+                    {/* Sayfalama Alt Barı */}
+                    <div className="px-4 py-2.5 bg-stone-50/70 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="text-stone-500 font-medium">
+                        {financeSummary.ledgerStartIdx + 1}–
+                        {Math.min(
+                          financeSummary.ledgerStartIdx + financeSummary.paginatedTx.length,
+                          financeSummary.filteredTx.length
+                        )}{' '}
+                        / {financeSummary.filteredTx.length} kayıt gösteriliyor
+                      </span>
+
+                      {financeSummary.ledgerTotalPages > 1 && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={financeSummary.safeLedgerPage <= 1}
+                            onClick={() => setLedgerPage((p) => Math.max(1, p - 1))}
+                            className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed font-semibold cursor-pointer transition-colors"
+                          >
+                            <i className="fa-solid fa-chevron-left text-[10px] mr-1"></i>
+                            Önceki
+                          </button>
+
+                          {(() => {
+                            const totalP = financeSummary.ledgerTotalPages;
+                            const cur = financeSummary.safeLedgerPage;
+                            const pages = [];
+                            for (let i = 1; i <= totalP; i += 1) {
+                              if (i === 1 || i === totalP || (i >= cur - 1 && i <= cur + 1)) {
+                                pages.push(i);
+                              } else if (pages[pages.length - 1] !== '...') {
+                                pages.push('...');
+                              }
+                            }
+                            return pages.map((p, idx) =>
+                              p === '...' ? (
+                                <span key={`dots-${idx}`} className="px-1.5 text-stone-400 font-bold">
+                                  ...
+                                </span>
+                              ) : (
+                                <button
+                                  key={p}
+                                  type="button"
+                                  onClick={() => setLedgerPage(p)}
+                                  className={`min-w-[28px] h-7 px-2 rounded-lg font-bold transition-colors cursor-pointer ${
+                                    p === cur
+                                      ? 'bg-stone-900 text-white'
+                                      : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
+                                  }`}
+                                >
+                                  {p}
+                                </button>
+                              )
+                            );
+                          })()}
+
+                          <button
+                            type="button"
+                            disabled={financeSummary.safeLedgerPage >= financeSummary.ledgerTotalPages}
+                            onClick={() =>
+                              setLedgerPage((p) => Math.min(financeSummary.ledgerTotalPages, p + 1))
+                            }
+                            className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed font-semibold cursor-pointer transition-colors"
+                          >
+                            Sonraki
+                            <i className="fa-solid fa-chevron-right text-[10px] ml-1"></i>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
             </div>
