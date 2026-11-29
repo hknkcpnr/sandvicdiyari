@@ -1128,8 +1128,21 @@ export default function YoneticiPage() {
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Brand Header */}
-          <div className={`p-3.5 sm:p-4 border-b border-stone-100 flex items-center ${sidebarCollapsed ? 'md:justify-center md:px-2 justify-between' : 'justify-between'}`}>
-            <div className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? 'md:justify-center' : ''}`}>
+          <div
+            className={`border-b border-stone-100 bg-stone-50/50 flex items-center ${
+              sidebarCollapsed
+                ? 'md:flex-col md:justify-center md:gap-2 md:px-2 md:py-3 p-3.5 justify-between'
+                : 'p-3.5 sm:p-4 justify-between gap-2'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={sidebarCollapsed ? () => setSidebarCollapsed(false) : undefined}
+              className={`flex items-center gap-2.5 min-w-0 text-left ${
+                sidebarCollapsed ? 'md:justify-center md:cursor-pointer md:hover:scale-105 transition-transform' : 'cursor-default'
+              }`}
+              title={sidebarCollapsed ? 'Menüyü Genişlet' : 'Sandviç Diyarı Yönetici Merkezi'}
+            >
               <img
                 src="/logo.png?v=2"
                 alt="Sandviç Diyarı Logo"
@@ -1139,13 +1152,16 @@ export default function YoneticiPage() {
                 <h1 className="font-extrabold text-stone-900 text-sm leading-tight truncate">Sandviç Diyarı</h1>
                 <span className="text-[10px] text-indigo-600 font-bold block truncate">Yönetici Merkezi</span>
               </div>
-            </div>
+            </button>
 
             <button
               type="button"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
-              className="hidden md:flex w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 items-center justify-center text-xs transition-colors cursor-pointer shrink-0"
+              className={`hidden md:flex items-center justify-center rounded-lg bg-stone-100 hover:bg-stone-200 border border-stone-200/70 text-stone-600 hover:text-stone-900 text-xs transition-colors cursor-pointer shrink-0 ${
+                sidebarCollapsed ? 'w-9 h-7' : 'w-7 h-7'
+              }`}
               title={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
+              aria-label={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
             >
               <i className={`fa-solid ${sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'}`}></i>
             </button>
@@ -1153,7 +1169,8 @@ export default function YoneticiPage() {
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(false)}
-              className="md:hidden w-8 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm cursor-pointer"
+              className="md:hidden w-8 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm cursor-pointer shrink-0"
+              aria-label="Menüyü Kapat"
             >
               <i className="fa-solid fa-xmark"></i>
             </button>
@@ -1364,8 +1381,8 @@ export default function YoneticiPage() {
         </div>
 
         {/* Footer Controls */}
-        <div className={`p-2.5 pb-4 border-t border-stone-100 space-y-1 ${sidebarCollapsed ? 'md:px-2 md:flex md:flex-col md:items-center' : ''}`}>
-          <div className="space-y-1 w-full">
+        <div className={`p-2.5 pb-4 border-t border-stone-100 space-y-1 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
+          <div className={`space-y-1 w-full ${sidebarCollapsed ? 'md:flex md:flex-col md:items-center' : ''}`}>
             <div className={`px-2.5 py-1 text-[11px] text-stone-400 truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>
               <div>
                 Yetkili: <strong className="text-stone-700">{adminUser?.name || 'Yönetici'}</strong>
