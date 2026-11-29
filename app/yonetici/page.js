@@ -844,10 +844,15 @@ export default function YoneticiPage() {
 
     // Siparişleri analiz et
     validOrders.forEach((o) => {
+      const noteText = String(o.orderNote || o.notes || '');
+      const hasGuestMarker =
+        Boolean(o.isGuest) ||
+        noteText.includes('[MİSAFİR') ||
+        noteText.includes('[ONAY TERCİHİ:') ||
+        String(o.userEmail || '').toLowerCase().startsWith('guest_') ||
+        String(o.userEmail || '').toLowerCase().startsWith('misafir_');
       const isMemberOrder = Boolean(
-        o.isMember ||
-        o.userId ||
-        (o.userEmail && !String(o.userEmail).toLowerCase().startsWith('guest_') && !String(o.userEmail).toLowerCase().startsWith('misafir_'))
+        !hasGuestMarker && (o.isMember || o.userId || o.userEmail)
       );
       const orderTotal = Number(o.total) || 0;
 

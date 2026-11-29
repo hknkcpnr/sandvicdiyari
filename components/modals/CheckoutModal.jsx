@@ -21,7 +21,6 @@ export default function CheckoutModal() {
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Kapıda Nakit');
-  const [isGuestCheckout, setIsGuestCheckout] = useState(false);
   const [confirmationMethod, setConfirmationMethod] = useState('whatsapp');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -59,14 +58,19 @@ export default function CheckoutModal() {
       setPhone('');
       setAddress('');
     }
-    setIsGuestCheckout(false);
     setConfirmationMethod('whatsapp');
   }, [currentUser, isCheckoutModalOpen]);
 
   if (!isCheckoutModalOpen) return null;
 
-  // GİRİŞ / MİSAFİR KONTROLÜ: Kullanıcı oturum açmamışsa ve misafir moduna geçmediyse seçim sun
-  if ((!currentUser || !currentUser.email) && !isGuestCheckout) {
+  const isVerifiedCustomer = Boolean(
+    currentUser &&
+    currentUser.email &&
+    (!currentUser.isGuest || currentUser.emailVerified)
+  );
+
+  // GİRİŞ / E-POSTA ONAYLI MİSAFİR KONTROLÜ: Doğrulanmış oturum yoksa seçim ekranını sun
+  if (!isVerifiedCustomer) {
     const totalItemCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
     const previewThumbs = items.filter((item) => item?.image).slice(0, 3);
 
@@ -183,22 +187,25 @@ export default function CheckoutModal() {
 
               {/* Aksiyon Butonları */}
               <div className="space-y-3">
-                {/* 1. Seçenek: Misafir Olarak Devam Et */}
+                {/* 1. Seçenek: Misafir Olarak Devam Et (Tek Kullanımlık E-Posta Onayı) */}
                 <button
                   type="button"
-                  onClick={() => setIsGuestCheckout(true)}
+                  onClick={() => {
+                    dispatch(closeCheckoutModal());
+                    dispatch(openAuthModal('guest'));
+                  }}
                   className="w-full group bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white p-4 rounded-2xl shadow-lg shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-between gap-3 active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3.5 text-left">
                     <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                      <i className="fa-solid fa-bolt text-amber-300 text-lg"></i>
+                      <i className="fa-solid fa-envelope-circle-check text-amber-300 text-lg"></i>
                     </div>
                     <div>
                       <span className="block font-black text-sm sm:text-base leading-tight">
                         Misafir Olarak Devam Et
                       </span>
                       <span className="block text-[11px] font-medium text-emerald-100 mt-0.5">
-                        Üyelik gerekmez • 30 saniyede sipariş
+                        Üyelik gerekmez • Tek kullanımlık e-posta koduyla hızlı sipariş
                       </span>
                     </div>
                   </div>
@@ -278,8 +285,8 @@ export default function CheckoutModal() {
       return;
     }
 
-    if ((!currentUser || !currentUser.email) && !isGuestCheckout) {
-      setErrorMsg('Sipariş verebilmek için üye girişi yapmanız veya misafir olarak devam etmeniz zorunludur.');
+    if (!isVerifiedCustomer) {
+      setErrorMsg('Sipariş verebilmek için üye girişi yapmanız veya tek kullanımlık e-posta koduyla misafir doğrulaması yapmanız zorunludur.');
       return;
     }
 
@@ -311,10 +318,8 @@ export default function CheckoutModal() {
 
     try {
       const fullAddress = `[${neighborhood}] ${address.trim()}`;
-      const isGuestMode = isGuestCheckout || Boolean(currentUser?.isGuest);
-      const cleanDigits = phone.replace(/\D/g, '');
-      const guestEmail = `misafir_${cleanDigits.slice(-10) || Date.now()}@sandwichdiyari.com`;
-      const effectiveEmail = currentUser?.email || guestEmail;
+      const isGuestMode = Boolean(currentUser?.isGuest);
+      const effectiveEmail = String(currentUser?.email || '').trim().toLowerCase();
 
       const orderHeaders = { 'Content-Type': 'application/json' };
       try {
@@ -354,20 +359,23 @@ export default function CheckoutModal() {
       const createdOrder = json.data;
 
       if (isGuestMode) {
-        const nextGuestUser = currentUser && currentUser.isGuest
-          ? { ...currentUser, lastOrderId: createdOrder.id }
-          : {
-            id: `guest_${Date.now()}`,
-            name: name.trim(),
-            phone: formattedPhone,
-            address: fullAddress,
-            email: effectiveEmail,
-            isGuest: true,
-            phoneVerified: true,
-            lastOrderId: createdOrder.id,
-            createdAt: new Date().toISOString(),
-          };
-        dispatch(login({ user: nextGuestUser }));
+        if (json.guestToken) {
+          try {
+            localStorage.setItem('sd_auth_token', json.guestToken);
+          } catch (e) { }
+        }
+        const nextGuestUser = {
+          ...currentUser,
+          name: name.trim(),
+          phone: formattedPhone,
+          address: fullAddress,
+          email: effectiveEmail,
+          isGuest: true,
+          emailVerified: true,
+          phoneVerified: true,
+          lastOrderId: createdOrder.id
+        };
+        dispatch(login({ user: nextGuestUser, preserveExpiry: true }));
       }
 
       try {
@@ -460,17 +468,23 @@ export default function CheckoutModal() {
                 <h3 className="text-xl sm:text-2xl font-black text-stone-900">
                   Sipariş &amp; Teslimat Bilgileri
                 </h3>
-                <span className={`border text-[10px] font-bold px-2 py-0.5 rounded-full ${isGuestCheckout || currentUser?.isGuest
-                  ? 'bg-amber-50 text-amber-800 border-amber-300'
+                <span className={`border text-[10px] font-bold px-2 py-0.5 rounded-full ${currentUser?.isGuest
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                   : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   }`}>
-                  {isGuestCheckout || currentUser?.isGuest
-                    ? `Misafir Siparişi${name ? `: ${name}` : ''}`
+                  {currentUser?.isGuest
+                    ? `Misafir (E-Posta Onaylı)${name ? `: ${name}` : ''}`
                     : `Üye: ${currentUser?.name}`}
                 </span>
               </div>
               <p className="text-stone-500 text-xs sm:text-sm">
-                Teslimat bilgilerinizi kontrol edip kapıda ödeme yönteminizi seçiniz.
+                {currentUser?.isGuest && currentUser?.email ? (
+                  <>
+                    Doğrulanan e-posta: <strong className="text-stone-700">{currentUser.email}</strong> • Teslimat ve ödeme bilgilerinizi onaylayın.
+                  </>
+                ) : (
+                  'Teslimat bilgilerinizi kontrol edip kapıda ödeme yönteminizi seçiniz.'
+                )}
               </p>
             </div>
           </div>
@@ -491,7 +505,7 @@ export default function CheckoutModal() {
         </div>
 
         {/* Misafir Siparişi Onay Tercihi (Aranmak İstiyorum / WhatsApp'tan Onay) */}
-        {(isGuestCheckout || currentUser?.isGuest) && (
+        {currentUser?.isGuest && (
           <div className="space-y-2 bg-stone-50 border border-stone-200/80 p-4 rounded-2xl">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-extrabold text-stone-800 uppercase tracking-wide">

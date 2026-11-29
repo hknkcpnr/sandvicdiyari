@@ -657,7 +657,7 @@ export const prisma = {
               }
 
               let linkedUserId: string | null = null;
-              if (orderInput.userEmail) {
+              if (orderInput.userEmail && !orderInput.isGuest) {
                 const matchedUser = await tx.user.findUnique({
                   where: { email: String(orderInput.userEmail).toLowerCase() },
                   select: { id: true }

@@ -27,7 +27,9 @@ async function handleCheckSession(request) {
 
     const cleanEmail = String(auth.email || '').trim().toLowerCase();
     const cleanId = String(auth.sub || '').trim();
-    const isGuestAuth = cleanId.startsWith('guest:') || cleanEmail.startsWith('misafir_');
+    const isGuestVerifiedSession = cleanId.startsWith('guest_verified:');
+    const isGuestAuth =
+      cleanId.startsWith('guest:') || isGuestVerifiedSession || cleanEmail.startsWith('misafir_');
 
     if (!cleanEmail && !cleanId) {
       return NextResponse.json(
@@ -41,8 +43,36 @@ async function handleCheckSession(request) {
       );
     }
 
-    // 1. Misafir oturumu: yalnızca JWT içindeki doğrulanmış sipariş kimliği / e-postası kontrol edilir
+    // 1. Misafir oturumu: e-posta doğrulanmış ön oturum veya sipariş bağlı oturum kontrol edilir
     if (isGuestAuth) {
+      if (isGuestVerifiedSession) {
+        if (cleanEmail) {
+          try {
+            if (rawPrisma && rawPrisma.user) {
+              const blockedRec = await rawPrisma.user.findFirst({
+                where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+                select: { isBlocked: true, blockReason: true }
+              });
+              if (blockedRec?.isBlocked) {
+                const blockReason = blockedRec.blockReason || 'Yönetici kısıtlaması';
+                return jsonSuccess({
+                  valid: false,
+                  isGuest: true,
+                  reason: 'blocked',
+                  blockReason,
+                  message: `Hesabınız yönetici tarafından engellenmiştir. Sebep: ${blockReason}`
+                });
+              }
+            }
+          } catch {}
+        }
+        return jsonSuccess({
+          valid: true,
+          isGuest: true,
+          emailVerified: true
+        });
+      }
+
       const verifiedOrderId = cleanId.startsWith('guest:') ? cleanId.slice('guest:'.length).trim() : '';
 
       try {

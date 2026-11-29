@@ -115,7 +115,9 @@ export async function GET(request) {
 
     const cleanEmail = String(auth.email || '').trim().toLowerCase();
     const cleanId = String(auth.sub || '').trim();
-    const isGuestSession = cleanId.startsWith('guest:') || cleanEmail.startsWith('misafir_');
+    const isGuestVerifiedSession = cleanId.startsWith('guest_verified:');
+    const isGuestSession =
+      cleanId.startsWith('guest:') || isGuestVerifiedSession || cleanEmail.startsWith('misafir_');
     const guestOrderId = cleanId.startsWith('guest:') ? cleanId.slice('guest:'.length).trim() : '';
 
     let personalNotifications = [];
@@ -172,7 +174,7 @@ export async function GET(request) {
     }
 
     // 2. Sipariş durumu bildirimleri (yalnızca doğrulanmış oturum sahibine ait siparişler)
-    if (settings.orderStatusNotifications !== false) {
+    if (settings.orderStatusNotifications !== false && !isGuestVerifiedSession) {
       try {
         if (rawPrisma && rawPrisma.order) {
           const orderWhere = isGuestSession

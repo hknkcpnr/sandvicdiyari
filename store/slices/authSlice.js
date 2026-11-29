@@ -21,7 +21,10 @@ export const authSlice = createSlice({
           phone: formatTurkishPhoneInput(apiUser.phone || '')
         };
         state.currentUser = normalizedUser;
-        if (!state.usersList.some(u => u.email.toLowerCase() === normalizedUser.email.toLowerCase())) {
+        if (
+          !normalizedUser.isGuest &&
+          !state.usersList.some(u => u.email.toLowerCase() === normalizedUser.email.toLowerCase())
+        ) {
           state.usersList.push(normalizedUser);
         }
         try {

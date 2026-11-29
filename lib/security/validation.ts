@@ -232,10 +232,12 @@ export function validateAndPriceOrderPayload(
   const confMethod = String(body.confirmationMethod || '').trim().toLowerCase();
   const confTag =
     confMethod === 'phone'
-      ? '[ONAY TERCİHİ: 📞 TELEFON İLE ARANMAK İSTİYOR]'
+      ? '[MİSAFİR • E-POSTA ONAYLI • 📞 ARANMAK İSTİYOR]'
       : confMethod === 'whatsapp'
-        ? '[ONAY TERCİHİ: 💬 WHATSAPP İLE ONAY]'
-        : '';
+        ? '[MİSAFİR • E-POSTA ONAYLI • 💬 WHATSAPP ONAY]'
+        : isGuest
+          ? '[MİSAFİR • E-POSTA ONAYLI]'
+          : '';
   const orderNote = confTag
     ? rawNote
       ? `${confTag} ${rawNote}`.slice(0, 350)

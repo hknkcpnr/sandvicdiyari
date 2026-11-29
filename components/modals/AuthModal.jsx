@@ -37,10 +37,21 @@ export default function AuthModal() {
   // --------------------------------------------------------------------------
   // YEREL FORM DURUMLARI (LOCAL STATE)
   // --------------------------------------------------------------------------
-  // Misafir Girişi Formu (Şifresiz Hızlı Sipariş)
+  // Misafir Girişi Formu (Şifresiz Hızlı Sipariş + Tek Kullanımlık E-Posta Onayı)
   const [guestName, setGuestName] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
+  const [guestEmailStatus, setGuestEmailStatus] = useState({
+    state: 'idle', // 'idle' | 'checking' | 'valid' | 'invalid' | 'typo'
+    message: '',
+    suggestion: ''
+  });
   const [guestPhone, setGuestPhone] = useState('');
   const [guestAddress, setGuestAddress] = useState('');
+  const [guestStep, setGuestStep] = useState(1); // 1: bilgi formu, 2: tek kullanımlık 6 haneli kod
+  const [guestOtpCode, setGuestOtpCode] = useState('');
+  const [guestOtpLoading, setGuestOtpLoading] = useState(false);
+  const [guestResendCooldown, setGuestResendCooldown] = useState(0);
+  const [guestOtpInfo, setGuestOtpInfo] = useState('');
 
   // Giriş Yap Formu
   const [loginEmail, setLoginEmail] = useState('');
@@ -109,10 +120,108 @@ export default function AuthModal() {
       setForgotCode('');
       setForgotNewPass('');
       setGuestName('');
+      setGuestEmail('');
+      setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
       setGuestPhone('');
       setGuestAddress('');
+      setGuestStep(1);
+      setGuestOtpCode('');
+      setGuestOtpLoading(false);
+      setGuestResendCooldown(0);
+      setGuestOtpInfo('');
     }
   }, [isAuthModalOpen]);
+
+  // Misafir Girişi sekmesinde canlı e-posta kontrolü (yazım hatası + geçici mail + DNS MX)
+  useEffect(() => {
+    if (!isAuthModalOpen || authModalTab !== 'guest' || guestStep !== 1 || isWaitingApproval) return;
+
+    const trimmed = guestEmail.trim();
+    if (!trimmed || !trimmed.includes('@')) {
+      setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
+      return;
+    }
+
+    const clientCheck = validateEmailClient(trimmed);
+    if (!clientCheck.valid) {
+      if (clientCheck.code === 'TYPO') {
+        setGuestEmailStatus({
+          state: 'typo',
+          message: clientCheck.error,
+          suggestion: clientCheck.suggestion || ''
+        });
+        return;
+      }
+      if (clientCheck.code === 'DISPOSABLE') {
+        setGuestEmailStatus({
+          state: 'invalid',
+          message: clientCheck.error,
+          suggestion: ''
+        });
+        return;
+      }
+      const afterAt = trimmed.split('@')[1] || '';
+      if (!afterAt.includes('.') && trimmed.length <= 12) {
+        setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
+        return;
+      }
+      const timer = setTimeout(() => {
+        setGuestEmailStatus({
+          state: 'invalid',
+          message: clientCheck.error,
+          suggestion: ''
+        });
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setGuestEmailStatus({ state: 'checking', message: 'E-posta kontrol ediliyor...', suggestion: '' });
+      try {
+        const res = await fetch('/api/auth/check-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: trimmed }),
+          signal: controller.signal
+        });
+        const json = await res.json();
+        if (cancelled) return;
+        const data = json?.data;
+        if (data?.valid) {
+          setGuestEmailStatus({ state: 'valid', message: 'Geçerli e-posta sunucusu', suggestion: '' });
+        } else if (data) {
+          setGuestEmailStatus({
+            state: data.code === 'TYPO' ? 'typo' : 'invalid',
+            message: data.error || 'Geçersiz e-posta adresi.',
+            suggestion: data.suggestion || ''
+          });
+        } else {
+          setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
+        }
+      } catch {
+        if (!cancelled) {
+          setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
+        }
+      }
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [guestEmail, authModalTab, guestStep, isAuthModalOpen, isWaitingApproval]);
+
+  // Misafir tekrar kod gönderme bekleme sayacı
+  useEffect(() => {
+    if (guestResendCooldown <= 0) return;
+    const timer = setTimeout(() => {
+      setGuestResendCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [guestResendCooldown]);
 
   // Kayıt Ol sekmesinde canlı e-posta kontrolü (yazım hatası + geçici mail + DNS MX)
   useEffect(() => {
@@ -452,14 +561,32 @@ export default function AuthModal() {
   };
 
   // --------------------------------------------------------------------------
-  // 1. MİSAFİR GİRİŞİ (HIZLI & ŞİFRESİZ SİPARİŞ)
+  // 1. MİSAFİR GİRİŞİ (TEK KULLANIMLIK E-POSTA KODU GÖNDERME VE DOĞRULAMA)
   // --------------------------------------------------------------------------
-  const handleGuestSubmit = (e) => {
-    e.preventDefault();
+  const handleGuestSendCode = async (e, isResend = false) => {
+    if (e && e.preventDefault) e.preventDefault();
     setFormError('');
 
     if (!guestName.trim() || guestName.trim().length < 2) {
       setFormError('Lütfen adınızı ve soyadınızı eksiksiz giriniz.');
+      return;
+    }
+
+    const clientEmailCheck = validateEmailClient(guestEmail);
+    if (!clientEmailCheck.valid) {
+      if (clientEmailCheck.code === 'TYPO' && clientEmailCheck.suggestion) {
+        setGuestEmailStatus({
+          state: 'typo',
+          message: clientEmailCheck.error,
+          suggestion: clientEmailCheck.suggestion
+        });
+      }
+      setFormError(clientEmailCheck.error);
+      return;
+    }
+
+    if (guestEmailStatus.state === 'invalid' && guestEmailStatus.message) {
+      setFormError(guestEmailStatus.message);
       return;
     }
 
@@ -473,35 +600,106 @@ export default function AuthModal() {
       return;
     }
 
-    const cleanDigits = guestPhone.replace(/\D/g, '');
+    if (isResend && guestResendCooldown > 0) return;
+
     const formattedPhone = formatTurkishPhoneInput(guestPhone);
-    const guestUser = {
-      id: `guest_${Date.now()}`,
-      name: guestName.trim(),
-      phone: formattedPhone,
-      address: guestAddress.trim(),
-      email: `misafir_${cleanDigits.slice(-10)}@sandwichdiyari.com`,
-      isGuest: true,
-      phoneVerified: true,
-      createdAt: new Date().toISOString()
-    };
-
-    dispatch(login({ user: guestUser }));
-    setGuestName('');
-    setGuestPhone('');
-    setGuestAddress('');
-    dispatch(closeAuthModal());
-
-    if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
-      dispatch(openCheckoutModal());
-    } else {
-      dispatch(
-        showMessageModal({
-          title: 'Misafir Girişi Başarılı! 🥪',
-          text: `Hoş geldiniz Sayın ${guestUser.name}! Vermiş olduğunuz siparişleriniz WhatsApp üzerinden onaylanacaktır. Not: Siparişiniz teslim edildikten sonra misafir oturumunuz otomatik olarak silinecektir.`,
-          type: 'success'
+    setGuestOtpLoading(true);
+    try {
+      const res = await fetch('/api/auth/guest/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: guestName.trim(),
+          email: guestEmail.trim().toLowerCase(),
+          phone: formattedPhone,
+          address: guestAddress.trim()
         })
+      });
+      const json = await res.json();
+
+      if (!json.success) {
+        setFormError(json.error || 'Doğrulama kodu gönderilemedi. Lütfen tekrar deneyiniz.');
+        return;
+      }
+
+      setGuestOtpCode('');
+      setGuestStep(2);
+      setGuestResendCooldown(Number(json.data?.cooldownSeconds) || 45);
+      setGuestOtpInfo(
+        isResend
+          ? 'Yeni tek kullanımlık 6 haneli doğrulama kodunuz e-posta adresinize gönderildi! Önceki kod iptal edildi.'
+          : 'Tek kullanımlık 6 haneli doğrulama kodunuz e-posta adresinize gönderildi! Gelen kutunuzu ve spam klasörünü kontrol ediniz.'
       );
+    } catch {
+      setFormError('Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyiniz.');
+    } finally {
+      setGuestOtpLoading(false);
+    }
+  };
+
+  const handleGuestVerifyCode = async (e) => {
+    e.preventDefault();
+    setFormError('');
+
+    const cleanCode = guestOtpCode.replace(/\D/g, '').trim();
+    if (cleanCode.length !== 6) {
+      setFormError('Lütfen e-posta adresinize gönderilen 6 haneli tek kullanımlık kodu eksiksiz giriniz.');
+      return;
+    }
+
+    const formattedPhone = formatTurkishPhoneInput(guestPhone);
+    setGuestOtpLoading(true);
+    try {
+      const res = await fetch('/api/auth/guest/verify-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: guestName.trim(),
+          email: guestEmail.trim().toLowerCase(),
+          phone: formattedPhone,
+          address: guestAddress.trim(),
+          code: cleanCode
+        })
+      });
+      const json = await res.json();
+
+      if (!json.success || !json.data?.user) {
+        setFormError(json.error || 'Doğrulama kodu geçersiz, daha önce kullanılmış veya süresi dolmuş.');
+        return;
+      }
+
+      const verifiedGuest = json.data.user;
+      if (json.data.token && typeof window !== 'undefined') {
+        localStorage.setItem('sd_auth_token', json.data.token);
+      }
+
+      dispatch(login({ user: verifiedGuest }));
+      setGuestName('');
+      setGuestEmail('');
+      setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
+      setGuestPhone('');
+      setGuestAddress('');
+      setGuestStep(1);
+      setGuestOtpCode('');
+      setGuestOtpInfo('');
+      setGuestResendCooldown(0);
+      dispatch(closeAuthModal());
+
+      if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
+        dispatch(openCheckoutModal());
+      } else {
+        dispatch(
+          showMessageModal({
+            title: 'Misafir Girişi Doğrulandı! 🥪',
+            text: `Hoş geldiniz Sayın ${verifiedGuest.name}! E-posta adresiniz tek kullanımlık kod ile doğrulandı. Güvenle sipariş verebilirsiniz. Not: Siparişiniz teslim edildikten sonra misafir oturumunuz otomatik olarak silinecektir.`,
+            type: 'success'
+          })
+        );
+      }
+    } catch {
+      setFormError('Doğrulama sırasında bağlantı hatası oluştu. Lütfen tekrar deneyiniz.');
+    } finally {
+      setGuestOtpLoading(false);
     }
   };
 
@@ -783,7 +981,9 @@ export default function AuthModal() {
                   ? 'WhatsApp Güvenlik Onayı'
                   : 'E-Posta Güvenlik Doğrulaması'
                 : authModalTab === 'guest'
-                ? 'Hızlı Misafir Siparişi'
+                ? guestStep === 2
+                  ? 'Tek Kullanımlık E-Posta Kodu'
+                  : 'Hızlı Misafir Siparişi'
                 : isRegister
                 ? 'Aramıza Katıl • Sandviç Diyarı'
                 : 'Torbalı • Sandviç Diyarı'}
@@ -801,7 +1001,9 @@ export default function AuthModal() {
                   ? 'Onayınız WhatsApp ile Tamamlansın'
                   : 'E-Posta Kodunuzla Hemen Aktifleştirin'
                 : authModalTab === 'guest'
-                ? 'Üye Olmadan Hızlı Sipariş Ver'
+                ? guestStep === 2
+                  ? 'Tek Seferlik Kodunuzu Girin'
+                  : 'Üye Olmadan Hızlı Sipariş Ver'
                 : isRegister
                 ? "Torbalı'nın En Lezzetli Ailesine Katıl!"
                 : 'Her Isırıkta Taze & Çıtır Lezzet'}
@@ -812,7 +1014,9 @@ export default function AuthModal() {
                   ? 'WhatsApp onay talebinizin ardından hesabınız yöneticimiz tarafından aktif edildiğinde oturumunuz açılır.'
                   : 'E-posta adresinize gönderilen 6 haneli doğrulama kodunu girerek hesabınızı anında aktifleştirin.'
                 : authModalTab === 'guest'
-                ? 'Şifre belirlemeden sadece iletişim ve teslimat bilgilerinizi girerek siparişinizi oluşturun. Siparişleriniz WhatsApp üzerinden onaylanacaktır.'
+                ? guestStep === 2
+                  ? 'E-posta adresinize gönderilen 6 haneli tek kullanımlık doğrulama kodunu girerek misafir oturumunuzu hemen başlatın.'
+                  : 'Şifre belirlemeden bilgilerinizi girin, e-postanıza gelen tek seferlik onay koduyla hemen sipariş verin.'
                 : isRegister
                 ? 'Kayıt sırasında ister E-Posta Doğrulama Kodu, ister WhatsApp Yönetici Onayı seçerek hemen üye olabilirsiniz.'
                 : 'Özel fırınlanmış sıcacık ekmekler, bol taze malzeme ve gece 03:00\'e kadar kesintisiz gurme keyfi.'}
@@ -1139,7 +1343,9 @@ export default function AuthModal() {
                   <i className="fa-solid fa-shield-halved text-emerald-600 text-sm shrink-0"></i>
                   <span>
                     {authModalTab === 'guest'
-                      ? 'Üye olmadan hızlıca sipariş verebilirsiniz. Siparişiniz WhatsApp üzerinden teyit edilecektir.'
+                      ? guestStep === 2
+                        ? 'Gönderilen 6 haneli doğrulama kodu yalnızca 1 kez çalışır ve 10 dakika geçerlidir.'
+                        : 'Üye olmadan hızlıca sipariş verebilirsiniz. Güvenlik için e-postanıza tek seferlik 6 haneli onay kodu gönderilir.'
                       : isRegister
                       ? 'Kayıt olurken E-Posta Doğrulama Kodu (anında aktif) veya WhatsApp Onayı yöntemlerinden dilediğinizi seçebilirsiniz.'
                       : 'Kayıtlı hesabınızla giriş yapabilir veya Misafir Girişi ile anında sipariş oluşturabilirsiniz.'}
@@ -1147,89 +1353,241 @@ export default function AuthModal() {
                 </div>
 
                 {/* ----------------------------------------------------------- */}
-                {/* 1. MİSAFİR GİRİŞİ FORMU (ŞİFRESİZ HIZLI SİPARİŞ)           */}
+                {/* 1. MİSAFİR GİRİŞİ FORMU (TEK KULLANIMLIK E-POSTA ONAYLI)    */}
                 {/* ----------------------------------------------------------- */}
                 {authModalTab === 'guest' && (
-                  <form onSubmit={handleGuestSubmit} className="space-y-3.5 animate-in fade-in duration-200">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                        Adınız Soyadınız *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={guestName}
-                        onChange={(e) => setGuestName(e.target.value)}
-                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
-                        placeholder="Örn: Ahmet Yılmaz"
-                      />
-                    </div>
+                  guestStep === 1 ? (
+                    <form onSubmit={(e) => handleGuestSendCode(e, false)} className="space-y-3.5 animate-in fade-in duration-200">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                            Adınız Soyadınız *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={guestName}
+                            onChange={(e) => setGuestName(e.target.value)}
+                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white"
+                            placeholder="Örn: Ahmet Yılmaz"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1.5 flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <i className="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
-                          <span>WhatsApp Cep Telefonu Numaranız *</span>
-                        </span>
-                        <span className="text-[10px] text-stone-400 font-normal">
-                          Onay bu numaraya iletilir
-                        </span>
-                      </label>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        maxLength={14}
-                        required
-                        value={guestPhone}
-                        onChange={(e) => setGuestPhone(formatTurkishPhoneInput(e.target.value))}
-                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white font-mono"
-                        placeholder="05XX XXX XX XX"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                        Teslimat Adresi *
-                      </label>
-                      <textarea
-                        required
-                        rows={2}
-                        value={guestAddress}
-                        onChange={(e) => setGuestAddress(e.target.value)}
-                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white resize-none"
-                        placeholder="Torbalı içi açık teslimat adresiniz (Mahalle, Sokak, No, Daire)..."
-                      />
-                    </div>
-
-                    {formError && (
-                      <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
-                        <i className="fa-solid fa-circle-exclamation text-rose-500 shrink-0"></i>
-                        <span>{formError}</span>
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                            E-Posta Adresiniz *
+                          </label>
+                          <input
+                            type="email"
+                            required
+                            value={guestEmail}
+                            onChange={(e) => {
+                              setGuestEmail(e.target.value);
+                              setFormError('');
+                            }}
+                            className={`w-full bg-stone-50 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none text-stone-800 focus:bg-white transition-colors ${
+                              guestEmailStatus.state === 'valid'
+                                ? 'border-emerald-400 focus:border-emerald-500'
+                                : guestEmailStatus.state === 'invalid'
+                                ? 'border-rose-400 focus:border-rose-500'
+                                : guestEmailStatus.state === 'typo'
+                                ? 'border-amber-400 focus:border-amber-500'
+                                : 'border-stone-200 focus:border-emerald-500'
+                            }`}
+                            placeholder="ornek@gmail.com"
+                          />
+                          {guestEmailStatus.state === 'checking' && (
+                            <p className="mt-1 text-[11px] text-stone-500 flex items-center gap-1.5">
+                              <i className="fa-solid fa-spinner fa-spin text-[10px]"></i>
+                              <span>{guestEmailStatus.message}</span>
+                            </p>
+                          )}
+                          {guestEmailStatus.state === 'valid' && (
+                            <p className="mt-1 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                              <i className="fa-solid fa-circle-check text-[10px]"></i>
+                              <span>{guestEmailStatus.message}</span>
+                            </p>
+                          )}
+                          {guestEmailStatus.state === 'typo' && guestEmailStatus.suggestion && (
+                            <div className="mt-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-900">
+                              <span className="truncate">
+                                Bunu mu demek istediniz? <strong>{guestEmailStatus.suggestion}</strong>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setGuestEmail(guestEmailStatus.suggestion);
+                                  setFormError('');
+                                }}
+                                className="shrink-0 bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold px-2 py-0.5 rounded-lg text-[10px] cursor-pointer transition-colors"
+                              >
+                                Düzelt
+                              </button>
+                            </div>
+                          )}
+                          {guestEmailStatus.state === 'invalid' && guestEmailStatus.message && (
+                            <p className="mt-1 text-[11px] text-rose-600 font-semibold flex items-start gap-1 leading-snug">
+                              <i className="fa-solid fa-triangle-exclamation text-[10px] mt-0.5 shrink-0"></i>
+                              <span>{guestEmailStatus.message}</span>
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    )}
 
-                    <button
-                      type="submit"
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 rounded-xl text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-98"
-                    >
-                      <i className="fa-solid fa-cart-shopping text-sm"></i>
-                      <span>Misafir Olarak Siparişe Devam Et</span>
-                    </button>
+                      <div>
+                        <label className="block text-xs font-semibold text-stone-700 mb-1.5 flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <i className="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
+                            <span>WhatsApp Cep Telefonu Numaranız *</span>
+                          </span>
+                          <span className="text-[10px] text-stone-400 font-normal">
+                            Teslimat iletişimi için
+                          </span>
+                        </label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={14}
+                          required
+                          value={guestPhone}
+                          onChange={(e) => setGuestPhone(formatTurkishPhoneInput(e.target.value))}
+                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white font-mono"
+                          placeholder="05XX XXX XX XX"
+                        />
+                      </div>
 
-                    <div className="text-center pt-1 text-[11px] text-stone-400">
-                      Kayıtlı hesabınız var mı?{' '}
+                      <div>
+                        <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                          Teslimat Adresi *
+                        </label>
+                        <textarea
+                          required
+                          rows={2}
+                          value={guestAddress}
+                          onChange={(e) => setGuestAddress(e.target.value)}
+                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white resize-none"
+                          placeholder="Torbalı içi açık teslimat adresiniz (Mahalle, Sokak, No, Daire)..."
+                        />
+                      </div>
+
+                      {formError && (
+                        <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                          <i className="fa-solid fa-circle-exclamation text-rose-500 shrink-0"></i>
+                          <span>{formError}</span>
+                        </div>
+                      )}
+
                       <button
-                        type="button"
-                        onClick={() => {
-                          dispatch(setAuthModalTab('login'));
-                          setFormError('');
-                        }}
-                        className="text-brand-600 hover:text-brand-700 font-bold underline cursor-pointer"
+                        type="submit"
+                        disabled={guestOtpLoading}
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 disabled:text-stone-500 text-white font-black py-3 rounded-xl text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-98"
                       >
-                        Giriş Yapın
+                        <i className={`fa-solid ${guestOtpLoading ? 'fa-spinner fa-spin' : 'fa-envelope-circle-check'} text-sm`}></i>
+                        <span>{guestOtpLoading ? 'Onay Kodu Gönderiliyor...' : 'Tek Kullanımlık E-Posta Kodu Gönder'}</span>
                       </button>
+
+                      <div className="text-center pt-1 text-[11px] text-stone-400">
+                        Kayıtlı hesabınız var mı?{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            dispatch(setAuthModalTab('login'));
+                            setFormError('');
+                          }}
+                          className="text-brand-600 hover:text-brand-700 font-bold underline cursor-pointer"
+                        >
+                          Giriş Yapın
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="space-y-3.5 animate-in fade-in duration-150">
+                      <div className="text-center space-y-1">
+                        <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl mx-auto shadow-md shadow-emerald-600/20">
+                          <i className="fa-solid fa-envelope-circle-check"></i>
+                        </div>
+                        <h3 className="text-lg font-black text-stone-900">Tek Kullanımlık E-Posta Onayı</h3>
+                        <p className="text-xs text-stone-600 max-w-md mx-auto leading-relaxed">
+                          Sayın <strong>{guestName}</strong>,{' '}
+                          <strong className="text-stone-900">{guestEmail.trim().toLowerCase()}</strong> adresine gönderilen{' '}
+                          <strong>tek seferlik</strong> 6 haneli kodu giriniz:
+                        </p>
+                      </div>
+
+                      {guestOtpInfo && (
+                        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2">
+                          <i className="fa-solid fa-circle-info text-emerald-600 mt-0.5 shrink-0"></i>
+                          <span>{guestOtpInfo}</span>
+                        </div>
+                      )}
+
+                      <form onSubmit={handleGuestVerifyCode} className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide mb-1.5 text-center">
+                            Tek Kullanımlık Doğrulama Kodu (6 Hane)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            required
+                            value={guestOtpCode}
+                            onChange={(e) => {
+                              setGuestOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                              setFormError('');
+                            }}
+                            className="w-full bg-stone-50 border-2 border-stone-200 focus:border-emerald-500 focus:bg-white rounded-2xl px-4 py-3 text-center text-2xl font-black tracking-[0.45em] text-stone-900 font-mono focus:outline-none transition-colors"
+                            placeholder="••••••"
+                          />
+                        </div>
+
+                        {formError && (
+                          <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2 rounded-xl flex items-center gap-2">
+                            <i className="fa-solid fa-circle-exclamation text-rose-500 shrink-0"></i>
+                            <span>{formError}</span>
+                          </div>
+                        )}
+
+                        <button
+                          type="submit"
+                          disabled={guestOtpLoading || guestOtpCode.replace(/\D/g, '').length !== 6}
+                          className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 disabled:text-stone-500 text-white font-black py-3 px-4 rounded-xl text-sm transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <i className={`fa-solid ${guestOtpLoading ? 'fa-spinner fa-spin' : 'fa-check-double'}`}></i>
+                          <span>{guestOtpLoading ? 'Doğrulanıyor...' : 'Kodu Doğrula & Misafir Girişi Yap'}</span>
+                        </button>
+                      </form>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={guestResendCooldown > 0 || guestOtpLoading}
+                          onClick={(e) => handleGuestSendCode(e, true)}
+                          className="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 disabled:opacity-60 text-stone-800 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                        >
+                          <i className={`fa-solid ${guestOtpLoading ? 'fa-spinner fa-spin' : 'fa-paper-plane'} text-[11px]`}></i>
+                          <span>
+                            {guestResendCooldown > 0
+                              ? `Yeni Kod Gönder (${guestResendCooldown} sn)`
+                              : 'Yeni Kod Gönder'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGuestStep(1);
+                            setGuestOtpCode('');
+                            setFormError('');
+                          }}
+                          className="px-3 py-2 rounded-xl text-stone-500 hover:text-stone-800 text-xs font-semibold underline cursor-pointer"
+                        >
+                          ← Bilgileri Düzenle
+                        </button>
+                      </div>
                     </div>
-                  </form>
+                  )
                 )}
 
                 {/* ----------------------------------------------------------- */}

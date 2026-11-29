@@ -54,6 +54,19 @@ export async function GET(request) {
     });
 
     const isCustomerActor = auth?.type === 'customer';
+    const authSub = String(auth?.sub || '').trim();
+    const isGuestVerifiedOnly = isCustomerActor && authSub.startsWith('guest_verified:');
+    const isGuestOrderScoped = isCustomerActor && authSub.startsWith('guest:');
+
+    // Sipariş oluşturmamış misafir oturumu, aynı e-postaya ait geçmiş üye siparişlerini göremez
+    if (isGuestVerifiedOnly) {
+      return jsonSuccess({
+        count: 0,
+        data: []
+      });
+    }
+
+    const guestScopedOrderId = isGuestOrderScoped ? authSub.slice('guest:'.length).trim() : '';
     const effectiveUserEmail = isCustomerActor
       ? String(auth.email || '').trim().toLowerCase()
       : userEmail
@@ -61,7 +74,7 @@ export async function GET(request) {
       : '';
     const effectiveStatus = status ? status.trim() : '';
     const effectivePhone = isCustomerActor ? '' : phone || '';
-    const effectiveOrderNo = isCustomerActor ? '' : orderNo || '';
+    const effectiveOrderNo = isGuestOrderScoped ? guestScopedOrderId : isCustomerActor ? '' : orderNo || '';
 
     const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
     const takeLimit = Number.isFinite(parsedLimit)
@@ -186,20 +199,67 @@ export async function POST(request) {
     // Server-side validation, XSS/SQLi sanitization, and authoritative price calculation
     const validatedOrder = validateAndPriceOrderPayload(body, catalogProducts, '/api/orders');
 
-    // ÜYE VEYA MİSAFİR KONTROLÜ
+    // ÜYE VEYA E-POSTA ONAYLI MİSAFİR KONTROLÜ
+    const auth = getOptionalAuthFromRequest(request);
+    const authSub = String(auth?.sub || '').trim();
+    const isVerifiedGuestAuth =
+      auth?.type === 'customer' &&
+      (authSub.startsWith('guest_verified:') || authSub.startsWith('guest:'));
     const isGuestOrder =
       Boolean(body.isGuest) ||
+      isVerifiedGuestAuth ||
       (validatedOrder.userEmail && validatedOrder.userEmail.startsWith('misafir_'));
 
-    if (!isGuestOrder) {
-      const auth = getOptionalAuthFromRequest(request);
+    if (isGuestOrder) {
+      const isAllowedGuestOrder = auth?.type === 'admin' || isVerifiedGuestAuth;
+      if (!isAllowedGuestOrder) {
+        throw new AuthenticationError(
+          'Misafir siparişi oluşturabilmek için önce e-posta adresinize gönderilen tek kullanımlık doğrulama kodunu onaylamanız gerekmektedir.'
+        );
+      }
+
+      if (isVerifiedGuestAuth) {
+        const verifiedGuestEmail = String(auth.email || '').trim().toLowerCase();
+        if (!verifiedGuestEmail || !verifiedGuestEmail.includes('@')) {
+          throw new AuthenticationError(
+            'Misafir e-posta doğrulaması geçersiz. Lütfen tek kullanımlık kod ile tekrar doğrulayınız.'
+          );
+        }
+        validatedOrder.userEmail = verifiedGuestEmail;
+
+        // Engellenmiş hesap kontrolü
+        let pgBlocked = false;
+        let blockReason = '';
+        try {
+          if (rawPrisma && rawPrisma.user) {
+            const existingPg = await rawPrisma.user.findFirst({
+              where: { email: { equals: verifiedGuestEmail, mode: 'insensitive' } },
+              select: { isBlocked: true, blockReason: true }
+            });
+            if (existingPg?.isBlocked) {
+              pgBlocked = true;
+              blockReason = existingPg.blockReason || '';
+            }
+          }
+        } catch {}
+        const localMember = db.findUserByEmail(verifiedGuestEmail);
+        if (pgBlocked || localMember?.isBlocked) {
+          throw new AuthenticationError(
+            `Hesabınız engellendiği için sipariş veremezsiniz! Sebep: ${
+              blockReason || localMember?.blockReason || 'Yönetici kısıtlaması'
+            }`
+          );
+        }
+      }
+    } else {
       const authEmail = String(auth?.email || '').trim().toLowerCase();
       const targetEmail = String(validatedOrder.userEmail || '').trim().toLowerCase();
       const isAuthorizedMember =
         Boolean(auth) &&
         (auth.type === 'admin' ||
           (auth.type === 'customer' &&
-            !String(auth.sub || '').startsWith('guest:') &&
+            !authSub.startsWith('guest:') &&
+            !authSub.startsWith('guest_verified:') &&
             Boolean(authEmail) &&
             authEmail === targetEmail));
 
@@ -227,7 +287,10 @@ export async function POST(request) {
     }
 
     const newOrder = await prisma.order.create({
-      data: validatedOrder
+      data: {
+        ...validatedOrder,
+        isGuest: isGuestOrder
+      }
     });
 
     invalidateOrdersCache();
@@ -238,20 +301,13 @@ export async function POST(request) {
       category: 'ORDER',
       level: 'INFO',
       message: `Yeni sipariş oluşturuldu: #${newOrder.orderNumber || newOrder.id} (${newOrder.userName || 'Müşteri'} - ${newOrder.total} ₺)`,
-      details: { orderId: newOrder.id, orderNumber: newOrder.orderNumber, total: newOrder.total },
+      details: { orderId: newOrder.id, orderNumber: newOrder.orderNumber, total: newOrder.total, isGuest: isGuestOrder },
       req: request
     }).catch(() => {});
 
-    const response = jsonSuccess(
-      {
-        message: 'Siparişiniz başarıyla alındı ve mutfağa iletildi!',
-        data: newOrder
-      },
-      201
-    );
-
+    let guestToken = null;
     if (isGuestOrder) {
-      const guestToken = signJwtToken(
+      guestToken = signJwtToken(
         {
           sub: `guest:${newOrder.id}`,
           email: validatedOrder.userEmail,
@@ -260,6 +316,18 @@ export async function POST(request) {
         },
         6
       );
+    }
+
+    const response = jsonSuccess(
+      {
+        message: 'Siparişiniz başarıyla alındı ve mutfağa iletildi!',
+        data: newOrder,
+        ...(guestToken ? { guestToken } : {})
+      },
+      201
+    );
+
+    if (guestToken) {
       response.headers.append('Set-Cookie', buildAuthCookieHeader(guestToken, 'sd_auth_token', 6 * 3600));
     }
 

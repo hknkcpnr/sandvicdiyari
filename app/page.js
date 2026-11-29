@@ -102,8 +102,11 @@ export default function Home() {
           } catch (e) {}
         }
 
-        // Sipariş vermeden önce yerel misafir modundaysa henüz sunucu oturum çerezi yoktur
-        if (isGuestUser && !lastOrderId) return;
+        // E-posta onayı yapılmamış eski/yerel misafir kaydı varsa sessizce temizle
+        if (isGuestUser && !u.emailVerified && !lastOrderId) {
+          dispatch(logout());
+          return;
+        }
 
         const authHeaders = {};
         try {
