@@ -1,6 +1,7 @@
 import { AuthenticationError, ValidationError, logSecurityEvent } from '@/lib/security/errors';
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { getMinOrderAmountForAddress, MIN_ORDER_AMOUNT } from '@/lib/openingHours';
+import { calculateCouponDiscount } from '@/lib/coupons';
 import type { OrderItem, Product } from '@/types/database';
 
 // ============================================================================
@@ -137,25 +138,55 @@ export interface ValidatedOrderInput {
 }
 
 /**
- * Parses option price additions like "Çedar Peyniri (+25₺)" or "(+₺25)" if present
+ * Parses currency-formatted option price additions like "(+₺20)", "(+₺5.00)", or "(+25 TL)"
+ * while ignoring non-price numbers such as "(+1x Ekstra Sos)" or free-text customer notes.
  */
-function extractOptionExtraPrice(selectedOptions?: string[]): number {
-  if (!Array.isArray(selectedOptions)) return 0;
+function extractOptionExtraPrice(selectedOptions?: string[], selectedExtras?: unknown): number {
   let extra = 0;
-  for (const opt of selectedOptions) {
-    const str = String(opt || '');
-    const regex = /\+\s*(?:₺\s*)?(\d+(?:[.,]\d+)?)\s*(?:₺|TL)?/gi;
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(str)) !== null) {
-      if (match && match[1]) {
-        const val = parseFloat(match[1].replace(',', '.'));
-        if (!Number.isNaN(val) && val > 0 && val <= 500) {
-          extra += val;
+  let hasEkstralarSegment = false;
+  let foundEkstralarCurrency = false;
+
+  if (Array.isArray(selectedOptions)) {
+    for (const opt of selectedOptions) {
+      const str = String(opt || '').trim();
+      if (!str) continue;
+
+      const lower = str.toLocaleLowerCase('tr-TR');
+      if (lower.startsWith('not:') || lower.startsWith('çıkarılanlar:')) {
+        continue;
+      }
+
+      const isEkstralarSeg = lower.startsWith('ekstralar:');
+      if (isEkstralarSeg) hasEkstralarSegment = true;
+
+      const regex = /\+\s*(?:₺\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:₺|TL))/gi;
+      let match: RegExpExecArray | null;
+      while ((match = regex.exec(str)) !== null) {
+        const numStr = match[1] || match[2];
+        if (numStr) {
+          const val = parseFloat(numStr.replace(',', '.'));
+          if (!Number.isNaN(val) && val > 0 && val <= 500) {
+            extra += val;
+            if (isEkstralarSeg) foundEkstralarCurrency = true;
+          }
         }
       }
     }
   }
-  return extra;
+
+  // Backward-compatible fallback: sum structured selectedExtras prices when details string lacked (+₺X)
+  if (hasEkstralarSegment && !foundEkstralarCurrency && Array.isArray(selectedExtras)) {
+    for (const ex of selectedExtras) {
+      if (ex && typeof ex === 'object') {
+        const p = Number((ex as Record<string, unknown>).price);
+        if (!Number.isNaN(p) && p > 0 && p <= 500) {
+          extra += p;
+        }
+      }
+    }
+  }
+
+  return Math.round(extra * 100) / 100;
 }
 
 /**
@@ -203,8 +234,8 @@ export function validateAndPriceOrderPayload(
     confMethod === 'phone'
       ? '[ONAY TERCİHİ: 📞 TELEFON İLE ARANMAK İSTİYOR]'
       : confMethod === 'whatsapp'
-      ? '[ONAY TERCİHİ: 💬 WHATSAPP İLE ONAY]'
-      : '';
+        ? '[ONAY TERCİHİ: 💬 WHATSAPP İLE ONAY]'
+        : '';
   const orderNote = confTag
     ? rawNote
       ? `${confTag} ${rawNote}`.slice(0, 350)
@@ -234,6 +265,7 @@ export function validateAndPriceOrderPayload(
 
   let calculatedSubtotal = 0;
   const validatedItems: OrderItem[] = [];
+  const cumulativeQtyByProductId = new Map<string, { product: Product; totalQty: number }>();
 
   for (const rawItem of rawItems) {
     if (!rawItem || typeof rawItem !== 'object') {
@@ -246,11 +278,17 @@ export function validateAndPriceOrderPayload(
     }
 
     const itemName = sanitizeText(itemObj.name, 191, 'Ürün Adı', endpoint);
-    const dbProduct = catalogProducts.find(
-      p =>
-        (typeof itemObj.id !== 'undefined' && String(p.id) === String(itemObj.id)) ||
-        p.name.toLowerCase() === itemName.toLowerCase()
-    );
+    const byId =
+      typeof itemObj.id !== 'undefined'
+        ? catalogProducts.find((p) => String(p.id) === String(itemObj.id))
+        : undefined;
+    const byName = itemName
+      ? catalogProducts.find((p) => p.name.toLowerCase() === itemName.toLowerCase())
+      : undefined;
+    const dbProduct =
+      byId && (!itemName || byId.name.toLowerCase() === itemName.toLowerCase())
+        ? byId
+        : byName || byId;
 
     const sanitizedOptions: string[] = Array.isArray(itemObj.selectedOptions) && itemObj.selectedOptions.length > 0
       ? itemObj.selectedOptions
@@ -272,23 +310,28 @@ export function validateAndPriceOrderPayload(
       if (dbProduct.isAvailable === false) {
         throw new ValidationError(`"${dbProduct.name}" şu anda satışa kapalıdır.`);
       }
+      const prodKey = String(dbProduct.id);
+      const prevEntry = cumulativeQtyByProductId.get(prodKey);
+      const nextTotalQty = (prevEntry ? prevEntry.totalQty : 0) + rawQty;
+      cumulativeQtyByProductId.set(prodKey, { product: dbProduct, totalQty: nextTotalQty });
+
       if (
         dbProduct.trackStock !== false &&
         typeof dbProduct.stock === 'number' &&
-        dbProduct.stock < rawQty
+        dbProduct.stock < nextTotalQty
       ) {
         throw new ValidationError(
-          `"${dbProduct.name}" için yeterli stok bulunmuyor (Mevcut: ${Math.max(0, dbProduct.stock)}).`
+          `"${dbProduct.name}" için yeterli stok bulunmuyor (Mevcut: ${Math.max(0, dbProduct.stock)}, İstenen: ${nextTotalQty}).`
         );
       }
 
       const basePrice = Number(dbProduct.price) || 0;
-      const optionExtra = extractOptionExtraPrice(sanitizedOptions);
+      const optionExtra = extractOptionExtraPrice(sanitizedOptions, itemObj.selectedExtras);
       const clientSentPrice = Number(itemObj.price) || 0;
 
       // Require basePrice + parsed paid option extras; prevent tampering option prices down
-      const minExpectedPrice = basePrice + optionExtra;
-      const maxExpectedPrice = basePrice + optionExtra + 250;
+      const minExpectedPrice = Number((basePrice + optionExtra).toFixed(2));
+      const maxExpectedPrice = Number((basePrice + optionExtra + 500).toFixed(2));
 
       if (clientSentPrice < minExpectedPrice * 0.95) {
         logSecurityEvent({
@@ -302,11 +345,11 @@ export function validateAndPriceOrderPayload(
             authoritativePrice: minExpectedPrice
           }
         });
-        authoritativeUnitPrice = Number(minExpectedPrice.toFixed(2));
+        authoritativeUnitPrice = minExpectedPrice;
       } else if (clientSentPrice >= minExpectedPrice && clientSentPrice <= maxExpectedPrice) {
         authoritativeUnitPrice = Number(clientSentPrice.toFixed(2));
       } else {
-        authoritativeUnitPrice = Number(minExpectedPrice.toFixed(2));
+        authoritativeUnitPrice = minExpectedPrice;
       }
     } else {
       const fallbackPrice = Number(itemObj.price);
@@ -331,7 +374,17 @@ export function validateAndPriceOrderPayload(
 
   const deliveryFee = Math.max(0, Math.min(250, Number(body.deliveryFee) || 0));
   const subtotal = Number(calculatedSubtotal.toFixed(2));
-  const total = Number((subtotal + deliveryFee).toFixed(2));
+  const rawCouponCode =
+    typeof body.couponCode === 'string'
+      ? sanitizeText(body.couponCode, 32, 'Kupon Kodu', endpoint)
+      : '';
+  const { coupon: appliedCoupon, discountAmount } = calculateCouponDiscount(subtotal, rawCouponCode);
+  const total = Number(Math.max(0, subtotal - discountAmount + deliveryFee).toFixed(2));
+
+  const finalOrderNote =
+    appliedCoupon && discountAmount > 0
+      ? `[KUPON: ${appliedCoupon.code} (-₺${discountAmount.toFixed(2)})]${orderNote ? ` ${orderNote}` : ''}`.slice(0, 350)
+      : orderNote;
 
   const requiredMin =
     getMinOrderAmountForAddress(String(body.neighborhood || ''), customerAddress) || MIN_ORDER_AMOUNT;
@@ -345,7 +398,7 @@ export function validateAndPriceOrderPayload(
     customerName,
     customerPhone,
     customerAddress,
-    orderNote,
+    orderNote: finalOrderNote,
     paymentMethod,
     userEmail,
     items: validatedItems,

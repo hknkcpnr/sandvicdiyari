@@ -67,14 +67,17 @@ function extractCartItemSelections(item) {
       if (!hasStructuredExtras && body) {
         body
           .split(',')
-          .map((name) => name.trim())
+          .map((rawPart) => rawPart.trim())
           .filter(Boolean)
-          .forEach((name) => {
+          .forEach((rawPart) => {
+            const priceMatch = rawPart.match(/\(\+\s*(?:₺\s*)?(\d+(?:[.,]\d+)?)\s*(?:₺|TL)?\s*\)$/i);
+            const parsedPrice = priceMatch ? parseFloat(priceMatch[1].replace(',', '.')) || 0 : 0;
+            const cleanName = priceMatch ? rawPart.slice(0, priceMatch.index).trim() : rawPart;
             extras.push({
-              id: name,
-              name,
-              price: 0,
-              image: resolveExtraImage({ name }) || '',
+              id: cleanName,
+              name: cleanName,
+              price: parsedPrice,
+              image: resolveExtraImage({ name: cleanName }) || '',
             });
           });
       }
@@ -86,10 +89,10 @@ function extractCartItemSelections(item) {
   return { sauces, extras, otherDetails };
 }
 
-const QUICK_CROSS_SELLS = [
+const FALLBACK_CROSS_SELLS = [
   {
     id: 30,
-    name: 'Porsiyon Çıtır Patates',
+    name: 'Porsiyon Patates Kızartması',
     price: 180,
     image: '/images/loaded_cheddar_fries.jpg',
     category: 'snack'
@@ -103,14 +106,14 @@ const QUICK_CROSS_SELLS = [
   },
   {
     id: 34,
-    name: '1 Litre Soğuk Pepsi',
-    price: 70,
+    name: '1 Litre Pepsi',
+    price: 100,
     image: 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?auto=format&fit=crop&q=80&w=300',
     category: 'drink'
   },
   {
     id: 32,
-    name: "8'li Altın Soğan Halkası",
+    name: "8'li Soğan Halkası",
     price: 180,
     image: 'https://images.unsplash.com/photo-1639024471283-03518883512d?auto=format&fit=crop&q=80&w=300',
     category: 'snack'
@@ -122,12 +125,36 @@ export default function CartDrawer() {
   const { isCartOpen } = useSelector((state) => state.ui);
   const { items, totalCount, subtotal, discountAmount, grandTotal, coupon } = useSelector((state) => state.cart);
   const { currentUser } = useSelector((state) => state.auth);
+  const allProducts = useSelector((state) => state.product.items);
 
   const [couponCodeInput, setCouponCodeInput] = useState('');
   const [couponError, setCouponError] = useState('');
   const restaurantStatus = getRestaurantStatus();
 
   if (!isCartOpen) return null;
+
+  const liveCrossSells = (() => {
+    const catalog = Array.isArray(allProducts) ? allProducts : [];
+    if (catalog.length === 0) return FALLBACK_CROSS_SELLS;
+
+    const preferredIds = [30, 36, 34, 32];
+    const matched = preferredIds
+      .map((id) => catalog.find((p) => Number(p.id) === id && p.isAvailable !== false))
+      .filter(Boolean);
+
+    if (matched.length < 4) {
+      const matchedIds = new Set(matched.map((m) => m.id));
+      for (const p of catalog) {
+        if (matched.length >= 4) break;
+        if (!matchedIds.has(p.id) && p.isAvailable !== false && (p.category === 'snack' || p.category === 'drink')) {
+          matched.push(p);
+          matchedIds.add(p.id);
+        }
+      }
+    }
+
+    return matched.length > 0 ? matched : FALLBACK_CROSS_SELLS;
+  })();
 
   const handleApplyCoupon = (e) => {
     e.preventDefault();
@@ -233,7 +260,7 @@ export default function CartDrawer() {
                       <div className="flex-1 min-w-0">
                         <h5 className="font-bold text-sm text-stone-900 truncate">{item.name}</h5>
                         <span className="text-xs font-semibold text-brand-600 block mt-0.5">
-                          ₺{item.price.toFixed(2)}
+                          ₺{Number(item.price || 0).toFixed(2)}
                         </span>
                         {otherDetails.length > 0 && (
                           <p className="text-[10px] text-stone-500 mt-1 leading-relaxed bg-stone-50 p-1.5 rounded-lg border border-stone-100">
@@ -328,7 +355,7 @@ export default function CartDrawer() {
                       </div>
                       <div className="text-right shrink-0">
                         <span className="font-extrabold text-sm text-stone-900 block">
-                          ₺{(item.price * item.quantity).toFixed(2)}
+                          ₺{(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}
                         </span>
                         <button
                           onClick={() => dispatch(removeItem({ cartKey: item.cartKey }))}
@@ -348,7 +375,7 @@ export default function CartDrawer() {
                     <span>Yanına Çok İyi Gider:</span>
                   </span>
                   <div className="grid grid-cols-2 gap-2">
-                    {QUICK_CROSS_SELLS.map((cs) => (
+                    {liveCrossSells.map((cs) => (
                       <div
                         key={cs.id}
                         className="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 flex items-center justify-between gap-2 hover:border-brand-300 transition-colors"
@@ -358,7 +385,7 @@ export default function CartDrawer() {
                             {cs.name}
                           </span>
                           <span className="text-[10px] text-brand-600 font-extrabold">
-                            +₺{cs.price}
+                            +₺{Number(cs.price || 0)}
                           </span>
                         </div>
                         <button

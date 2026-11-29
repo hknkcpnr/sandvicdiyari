@@ -184,6 +184,8 @@ export default function OptionsModal() {
       setRemovedIngredients([]);
       setSuggestedDrinkCounts({});
       setShowMenuExtraDrinks(false);
+      setNote('');
+      setExtras((prev) => (prev || []).map((e) => ({ ...e, checked: false })));
       if (selectedProductForOptions?.category === 'menu') {
         const tierDrinks = getEffectiveMenuDrinks(
           selectedProductForOptions,
@@ -199,7 +201,7 @@ export default function OptionsModal() {
   useEffect(() => {
     let isMounted = true;
 
-    const applyOptionsData = (data) => {
+    const applyOptionsData = (data, { preserveChecked = true } = {}) => {
       if (!isMounted || !data) return;
       if (typeof data.freeSauceLimit === 'number') {
         setFreeSauceLimit(data.freeSauceLimit);
@@ -213,12 +215,14 @@ export default function OptionsModal() {
       if (Array.isArray(data.extras)) {
         setExtras((prev) => {
           const prevCheckedMap = {};
-          (prev || []).forEach((p) => {
-            if (p.checked) prevCheckedMap[p.id || p.name] = true;
-          });
+          if (preserveChecked) {
+            (prev || []).forEach((p) => {
+              if (p.checked) prevCheckedMap[p.id || p.name] = true;
+            });
+          }
           return data.extras.map((e) => ({
             ...e,
-            checked: !!prevCheckedMap[e.id || e.name],
+            checked: preserveChecked ? !!prevCheckedMap[e.id || e.name] : false,
           }));
         });
       }
@@ -241,7 +245,7 @@ export default function OptionsModal() {
     async function fetchDynamicOptions(force = false) {
       const cached = getBrowserCache('options_all');
       if (!force && cached?.data) {
-        applyOptionsData(cached.data);
+        applyOptionsData(cached.data, { preserveChecked: false });
         if (!isBrowserCacheStale('options_all', CACHE_TTL_LONG)) return;
       }
 
@@ -253,7 +257,7 @@ export default function OptionsModal() {
           extract: (json) => json.data
         });
         if (isMounted && res.ok && res.data) {
-          applyOptionsData(res.data);
+          applyOptionsData(res.data, { preserveChecked: false });
         } else if (isMounted && !optionsLoaded && !cached?.data) {
           setSaucesList(DEFAULT_PRODUCT_OPTIONS.sauces);
           setExtras(DEFAULT_PRODUCT_OPTIONS.extras.map((e) => ({ ...e, checked: false })));
@@ -273,7 +277,7 @@ export default function OptionsModal() {
 
     const handleOptionsUpdated = (e) => {
       if (e?.detail) {
-        applyOptionsData(e.detail);
+        applyOptionsData(e.detail, { preserveChecked: true });
       } else {
         invalidateBrowserCache('options_all');
         fetchDynamicOptions(true);

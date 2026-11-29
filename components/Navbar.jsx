@@ -18,7 +18,7 @@ import CustomerNotificationBell from '@/components/CustomerNotificationBell';
 export default function Navbar() {
   const dispatch = useDispatch();
   const { activePage, isMobileMenuOpen } = useSelector((state) => state.ui);
-  const { totalCount, subtotal } = useSelector((state) => state.cart);
+  const { totalCount, grandTotal } = useSelector((state) => state.cart);
   const { currentUser } = useSelector((state) => state.auth);
 
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
@@ -163,7 +163,7 @@ export default function Navbar() {
             >
               <i className="fa-solid fa-bag-shopping text-sm sm:text-lg"></i>
               <span id="cart-total-header" className="hidden sm:inline font-bold text-sm">
-                ₺{subtotal.toFixed(2)}
+                ₺{Number(grandTotal || 0).toFixed(2)}
               </span>
               {totalCount > 0 && (
                 <span

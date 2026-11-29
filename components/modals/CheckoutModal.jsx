@@ -12,7 +12,7 @@ import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
 export default function CheckoutModal() {
   const dispatch = useDispatch();
   const { isCheckoutModalOpen } = useSelector((state) => state.ui);
-  const { items, grandTotal } = useSelector((state) => state.cart);
+  const { items, subtotal, discountAmount, grandTotal, coupon } = useSelector((state) => state.cart);
   const { currentUser } = useSelector((state) => state.auth);
 
   const [name, setName] = useState('');
@@ -38,7 +38,7 @@ export default function CheckoutModal() {
         .then((j) => {
           if (!cancelled && j?.data) setOrderPause(getOrderPauseState(j.data));
         })
-        .catch(() => {});
+        .catch(() => { });
     };
     loadPause();
     const timer = setInterval(loadPause, 30000);
@@ -320,7 +320,7 @@ export default function CheckoutModal() {
       try {
         const token = localStorage.getItem('sd_auth_token');
         if (token) orderHeaders.Authorization = `Bearer ${token}`;
-      } catch (e) {}
+      } catch (e) { }
 
       const res = await fetch('/api/orders', {
         method: 'POST',
@@ -334,6 +334,7 @@ export default function CheckoutModal() {
           neighborhood,
           paymentMethod,
           items,
+          couponCode: coupon?.code || null,
           orderNote: notes.trim(),
           notes: notes.trim(),
           userEmail: effectiveEmail,
@@ -356,16 +357,16 @@ export default function CheckoutModal() {
         const nextGuestUser = currentUser && currentUser.isGuest
           ? { ...currentUser, lastOrderId: createdOrder.id }
           : {
-              id: `guest_${Date.now()}`,
-              name: name.trim(),
-              phone: formattedPhone,
-              address: fullAddress,
-              email: effectiveEmail,
-              isGuest: true,
-              phoneVerified: true,
-              lastOrderId: createdOrder.id,
-              createdAt: new Date().toISOString(),
-            };
+            id: `guest_${Date.now()}`,
+            name: name.trim(),
+            phone: formattedPhone,
+            address: fullAddress,
+            email: effectiveEmail,
+            isGuest: true,
+            phoneVerified: true,
+            lastOrderId: createdOrder.id,
+            createdAt: new Date().toISOString(),
+          };
         dispatch(login({ user: nextGuestUser }));
       }
 
@@ -394,10 +395,11 @@ export default function CheckoutModal() {
 
       // Saat 03:00 - 10:00 arasında WhatsApp bildirim mesajı ASLA tetiklenmez
       if (sendViaWhatsApp && restaurantStatus.isOpen) {
+        const finalOrderTotal = Number(createdOrder.total ?? grandTotal);
         const itemsText = items
           .map(
             (i) =>
-              `• ${i.quantity}x ${i.name} (₺${(i.price * i.quantity).toFixed(2)})${i.details ? `\n   ${i.details}` : ''
+              `• ${i.quantity}x ${i.name} (₺${(Number(i.price || 0) * Number(i.quantity || 1)).toFixed(2)})${i.details ? `\n   ${i.details}` : ''
               }`
           )
           .join('\n');
@@ -410,7 +412,10 @@ export default function CheckoutModal() {
           (notes.trim() ? `📝 *Not:* ${notes.trim()}\n` : '') +
           `💳 *Ödeme:* ${paymentMethod}\n\n` +
           `📦 *Ürünler:*\n${itemsText}\n\n` +
-          `💰 *Toplam:* ₺${grandTotal.toFixed(2)}\n` +
+          (discountAmount > 0 && coupon?.code
+            ? `🎟️ *Kupon (${coupon.code}):* -₺${Number(discountAmount).toFixed(2)}\n`
+            : '') +
+          `💰 *Toplam:* ₺${finalOrderTotal.toFixed(2)}\n` +
           `🛵 *Paket Servis:* Ücretsiz`
         );
         window.open(`https://wa.me/905521045535?text=${waMsg}`, '_blank');
@@ -455,11 +460,10 @@ export default function CheckoutModal() {
                 <h3 className="text-xl sm:text-2xl font-black text-stone-900">
                   Sipariş &amp; Teslimat Bilgileri
                 </h3>
-                <span className={`border text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  isGuestCheckout || currentUser?.isGuest
-                    ? 'bg-amber-50 text-amber-800 border-amber-300'
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                }`}>
+                <span className={`border text-[10px] font-bold px-2 py-0.5 rounded-full ${isGuestCheckout || currentUser?.isGuest
+                  ? 'bg-amber-50 text-amber-800 border-amber-300'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  }`}>
                   {isGuestCheckout || currentUser?.isGuest
                     ? `Misafir Siparişi${name ? `: ${name}` : ''}`
                     : `Üye: ${currentUser?.name}`}
@@ -501,17 +505,15 @@ export default function CheckoutModal() {
               <button
                 type="button"
                 onClick={() => setConfirmationMethod('phone')}
-                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex items-start gap-2.5 ${
-                  confirmationMethod === 'phone'
-                    ? 'border-brand-500 bg-brand-50/90 shadow-xs'
-                    : 'border-stone-200 bg-white hover:border-stone-300'
-                }`}
+                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex items-start gap-2.5 ${confirmationMethod === 'phone'
+                  ? 'border-brand-500 bg-brand-50/90 shadow-xs'
+                  : 'border-stone-200 bg-white hover:border-stone-300'
+                  }`}
               >
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm ${
-                  confirmationMethod === 'phone'
-                    ? 'bg-brand-500 text-white'
-                    : 'bg-stone-100 text-stone-500'
-                }`}>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm ${confirmationMethod === 'phone'
+                  ? 'bg-brand-500 text-white'
+                  : 'bg-stone-100 text-stone-500'
+                  }`}>
                   <i className="fa-solid fa-phone-volume"></i>
                 </div>
                 <div>
@@ -527,17 +529,15 @@ export default function CheckoutModal() {
               <button
                 type="button"
                 onClick={() => setConfirmationMethod('whatsapp')}
-                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex items-start gap-2.5 ${
-                  confirmationMethod === 'whatsapp'
-                    ? 'border-emerald-500 bg-emerald-50/90 shadow-xs'
-                    : 'border-stone-200 bg-white hover:border-stone-300'
-                }`}
+                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex items-start gap-2.5 ${confirmationMethod === 'whatsapp'
+                  ? 'border-emerald-500 bg-emerald-50/90 shadow-xs'
+                  : 'border-stone-200 bg-white hover:border-stone-300'
+                  }`}
               >
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-base ${
-                  confirmationMethod === 'whatsapp'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-stone-100 text-emerald-600'
-                }`}>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-base ${confirmationMethod === 'whatsapp'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-stone-100 text-emerald-600'
+                  }`}>
                   <i className="fa-brands fa-whatsapp"></i>
                 </div>
                 <div>
@@ -710,6 +710,11 @@ export default function CheckoutModal() {
 
             <div className="md:col-span-2 bg-stone-50 rounded-xl px-3 py-2 border border-stone-200 flex md:flex-col justify-between md:justify-center items-center">
               <span className="text-stone-500 font-bold text-[10px] uppercase">Toplam</span>
+              {discountAmount > 0 && (
+                <span className="text-[10px] font-bold text-emerald-600 leading-tight">
+                  İndirim: -₺{Number(discountAmount).toFixed(2)}
+                </span>
+              )}
               <span className="text-base font-black text-brand-600 leading-tight">₺{grandTotal.toFixed(2)}</span>
             </div>
           </div>

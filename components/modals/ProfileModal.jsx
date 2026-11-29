@@ -124,19 +124,30 @@ export default function ProfileModal() {
       const res = await fetch(`/api/orders/${order.id}`);
       const json = await res.json();
       if (json.success && json.data && Array.isArray(json.data.items) && json.data.items.length > 0) {
+        const catalog = Array.isArray(products) ? products : [];
         for (const item of json.data.items) {
+          const liveProduct = catalog.find(
+            (p) =>
+              (typeof item.id !== 'undefined' && String(p.id) === String(item.id)) ||
+              String(p.name || '').toLowerCase() === String(item.name || '').toLowerCase()
+          );
+          const itemQty = Math.max(1, Math.min(99, Number(item.quantity) || 1));
+          const resolvedPrice = liveProduct
+            ? Number(liveProduct.price) || 0
+            : Number(item.price) || 0;
           dispatch(
             addToCart({
-              product: {
+              product: liveProduct || {
                 id: item.id || Date.now(),
                 name: item.name,
-                price: Number(item.price) || json.data.total / json.data.items.length,
+                price: resolvedPrice,
                 image: item.image || '/images/hero_banner.jpg',
                 category: item.category || 'sandwich',
               },
+              quantity: itemQty,
               sauces: {},
               extras: [],
-              note: item.details || '',
+              note: '',
               drink: null,
             })
           );

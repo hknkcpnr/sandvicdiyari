@@ -1,34 +1,29 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { resolveSauceImage, resolveExtraImage } from '@/lib/productOptionsDefaults';
+import { VALID_COUPONS, calculateCouponDiscount } from '@/lib/coupons';
 
 export const CART_STORAGE_KEY = 'sandwich_diyari_cart_v1';
+export { VALID_COUPONS };
 
-export const VALID_COUPONS = {
-  TORBALI10: { code: 'TORBALI10', type: 'percent', value: 10, label: '%10 Torbalı Özel İndirimi', minSubtotal: 0 },
-  GECEIKRAMI: { code: 'GECEIKRAMI', type: 'fixed', value: 50, label: '₺50 Gece Acıkanlara İkram', minSubtotal: 300 },
-  SANDVIC: { code: 'SANDVIC', type: 'percent', value: 15, label: '%15 Sandviç Sever İndirimi', minSubtotal: 200 }
+const roundCurrency = (value) => Math.round((Number(value) || 0) * 100) / 100;
+
+const formatOptionPrice = (value) => {
+  const clean = Math.max(0, roundCurrency(value));
+  return Number.isInteger(clean) ? clean.toFixed(0) : clean.toFixed(2);
 };
 
 const calculateTotals = (items, coupon = null) => {
-  const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  
-  let discountAmount = 0;
-  let activeCoupon = null;
+  const totalCount = items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
+  const subtotal = roundCurrency(
+    items.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(0, Number(item.quantity) || 0),
+      0
+    )
+  );
 
-  if (coupon && subtotal > 0) {
-    const c = VALID_COUPONS[coupon.code?.toUpperCase()];
-    if (c && subtotal >= c.minSubtotal) {
-      if (c.type === 'percent') {
-        discountAmount = (subtotal * c.value) / 100;
-      } else if (c.type === 'fixed') {
-        discountAmount = Math.min(subtotal, c.value);
-      }
-      activeCoupon = { ...c, discountAmount };
-    }
-  }
+  const { coupon: activeCoupon, discountAmount } = calculateCouponDiscount(subtotal, coupon?.code);
+  const grandTotal = roundCurrency(Math.max(0, subtotal - discountAmount));
 
-  const grandTotal = Math.max(0, subtotal - discountAmount);
   return { totalCount, subtotal, discountAmount, grandTotal, coupon: activeCoupon };
 };
 
@@ -52,21 +47,24 @@ export const cartSlice = createSlice({
       if (Array.isArray(removedIngredients) && removedIngredients.length > 0) {
         descriptionDetails.push(`Çıkarılanlar: ${removedIngredients.join(', ')}`);
       }
-      const drinkExtraPrice = Math.max(0, Number(drinkPrice) || 0);
-      const formattedDrinkPrice = Number.isInteger(drinkExtraPrice)
-        ? drinkExtraPrice.toFixed(0)
-        : drinkExtraPrice.toFixed(2);
+      const drinkExtraPrice = Math.max(0, roundCurrency(drinkPrice));
       if (drink) {
         descriptionDetails.push(
-          drinkExtraPrice > 0 ? `İçecek: ${drink} (+₺${formattedDrinkPrice})` : `İçecek: ${drink}`
+          drinkExtraPrice > 0
+            ? `İçecek: ${drink} (+₺${formatOptionPrice(drinkExtraPrice)})`
+            : `İçecek: ${drink}`
         );
       }
-      const sauceEntries = Object.entries(sauces || {}).filter(([_, count]) => count > 0);
-      const totalSauceCount = sauceEntries.reduce((sum, [_, count]) => sum + (Number(count) || 0), 0);
+      const sauceEntries = Object.entries(sauces || {})
+        .map(([k, count]) => [String(k), Math.max(0, Number(count) || 0)])
+        .filter(([, count]) => count > 0)
+        .sort(([a], [b]) => a.localeCompare(b));
+
+      const totalSauceCount = sauceEntries.reduce((sum, [, count]) => sum + count, 0);
       const freeLimit = typeof action.payload.freeSauceLimit === 'number' ? action.payload.freeSauceLimit : 2;
       const extraPricePerSauce = typeof action.payload.extraSaucePrice === 'number' ? action.payload.extraSaucePrice : 5;
       const chargeableSauceCount = Math.max(0, totalSauceCount - freeLimit);
-      const extraSauceFee = chargeableSauceCount * extraPricePerSauce;
+      const extraSauceFee = roundCurrency(chargeableSauceCount * Math.max(0, extraPricePerSauce));
 
       let selectedSaucesList = [];
       if (sauceEntries.length > 0) {
@@ -85,7 +83,7 @@ export const cartSlice = createSlice({
           return {
             id: k,
             name: sauceName,
-            count: Number(count) || 1,
+            count,
             image: resolveSauceImage({
               id: k,
               name: sauceName,
@@ -103,29 +101,47 @@ export const cartSlice = createSlice({
 
       let extraPrice = 0;
       let selectedExtrasList = [];
-      if (extras && extras.length > 0) {
-        descriptionDetails.push(`Ekstralar: ${extras.map(e => e.name).join(', ')}`);
-        extraPrice = extras.reduce((sum, e) => sum + e.price, 0);
-        selectedExtrasList = extras.map((e) => ({
-          id: e.id || e.name,
-          name: e.name,
-          price: Number(e.price) || 0,
-          image: resolveExtraImage(e) || '',
-        }));
+      if (Array.isArray(extras) && extras.length > 0) {
+        selectedExtrasList = extras.map((e) => {
+          const itemExtraPrice = Math.max(0, roundCurrency(e?.price));
+          return {
+            id: e.id || e.name,
+            name: e.name,
+            price: itemExtraPrice,
+            image: resolveExtraImage(e) || '',
+          };
+        });
+        extraPrice = roundCurrency(selectedExtrasList.reduce((sum, e) => sum + e.price, 0));
+        descriptionDetails.push(
+          `Ekstralar: ${selectedExtrasList
+            .map((e) => (e.price > 0 ? `${e.name} (+₺${formatOptionPrice(e.price)})` : e.name))
+            .join(', ')}`
+        );
       }
 
-      if (note && note.trim()) {
-        descriptionDetails.push(`Not: "${note.trim()}"`);
+      const trimmedNote = typeof note === 'string' ? note.trim() : '';
+      if (trimmedNote) {
+        descriptionDetails.push(`Not: "${trimmedNote}"`);
       }
 
-      const removedKey = Array.isArray(removedIngredients) ? [...removedIngredients].sort().join(',') : '';
-      const finalPrice = product.price + extraPrice + extraSauceFee + drinkExtraPrice;
-      const cartKey = `${product.id}-${drink || ''}-${drinkExtraPrice}-${JSON.stringify(sauces || {})}-${(extras || []).map(e => e.name).sort().join()}-${removedKey}-${note || ''}`;
+      const basePrice = Math.max(0, roundCurrency(product?.price));
+      const finalPrice = roundCurrency(basePrice + extraPrice + extraSauceFee + drinkExtraPrice);
 
-      const qtyToAdd = Math.max(1, Math.min(99, Number(action.payload.quantity) || 1));
+      const normalizedSauceKey = sauceEntries.map(([k, count]) => `${k}:${count}`).join(',');
+      const normalizedExtrasKey = [...selectedExtrasList]
+        .map((e) => `${String(e.name || '')}:${e.price}`)
+        .sort()
+        .join(',');
+      const removedKey = Array.isArray(removedIngredients)
+        ? [...removedIngredients].map((r) => String(r).trim()).sort().join(',')
+        : '';
+
+      const cartKey = `${product.id}-${drink || ''}-${drinkExtraPrice}-${normalizedSauceKey}-${normalizedExtrasKey}-${removedKey}-${trimmedNote}`;
+
+      const qtyToAdd = Math.max(1, Math.min(99, Math.floor(Number(action.payload.quantity) || 1)));
       const existingIndex = state.items.findIndex(item => item.cartKey === cartKey);
       if (existingIndex >= 0) {
-        state.items[existingIndex].quantity += qtyToAdd;
+        state.items[existingIndex].quantity = Math.min(99, (Number(state.items[existingIndex].quantity) || 0) + qtyToAdd);
         if (!Array.isArray(state.items[existingIndex].selectedSauces) && selectedSaucesList.length > 0) {
           state.items[existingIndex].selectedSauces = selectedSaucesList;
         }
@@ -140,6 +156,9 @@ export const cartSlice = createSlice({
           price: finalPrice,
           image: product.image,
           details: descriptionDetails.join(' | '),
+          drink: drink || null,
+          drinkPrice: drinkExtraPrice,
+          extraSauceFee,
           selectedSauces: selectedSaucesList,
           selectedExtras: selectedExtrasList,
           removedIngredients: Array.isArray(removedIngredients) ? removedIngredients : [],
@@ -159,9 +178,11 @@ export const cartSlice = createSlice({
       const { cartKey, delta } = action.payload;
       const index = state.items.findIndex(item => item.cartKey === cartKey);
       if (index >= 0) {
-        state.items[index].quantity += delta;
-        if (state.items[index].quantity <= 0) {
+        const nextQty = (Number(state.items[index].quantity) || 0) + (Number(delta) || 0);
+        if (nextQty <= 0) {
           state.items.splice(index, 1);
+        } else {
+          state.items[index].quantity = Math.min(99, Math.floor(nextQty));
         }
       }
       const totals = calculateTotals(state.items, state.coupon);
@@ -212,7 +233,18 @@ export const cartSlice = createSlice({
     hydrateCart: (state, action) => {
       const payload = action.payload || {};
       const safeItems = Array.isArray(payload.items)
-        ? payload.items.filter((it) => it && typeof it === 'object' && it.name && Number(it.quantity) > 0)
+        ? payload.items
+            .filter((it) => {
+              if (!it || typeof it !== 'object' || !it.name) return false;
+              const p = Number(it.price);
+              const q = Number(it.quantity);
+              return Number.isFinite(p) && p >= 0 && Number.isFinite(q) && q > 0;
+            })
+            .map((it) => ({
+              ...it,
+              price: roundCurrency(Number(it.price)),
+              quantity: Math.max(1, Math.min(99, Math.floor(Number(it.quantity)))),
+            }))
         : [];
       const couponObj = payload.coupon?.code ? VALID_COUPONS[String(payload.coupon.code).toUpperCase()] || null : null;
       state.items = safeItems;
