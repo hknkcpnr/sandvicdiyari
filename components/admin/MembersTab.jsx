@@ -4,8 +4,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { showMessageModal } from '@/store/slices/uiSlice';
 import { formatTurkishPhoneInput, toWhatsAppPhone } from '@/lib/phoneUtils';
-import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
-import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
 import AdminPagination from './AdminPagination';
 import {
   fetchAdminUsersCached,
@@ -51,8 +49,6 @@ export default function MembersTab({ onCustomerUpdated }) {
   const [custEmail, setCustEmail] = useState('');
   const [custPhone, setCustPhone] = useState('');
   const [custAddress, setCustAddress] = useState('');
-  const [custPass, setCustPass] = useState('');
-  const [custPassConfirm, setCustPassConfirm] = useState('');
   const [custVerified, setCustVerified] = useState(true);
   const [custFormError, setCustFormError] = useState('');
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
@@ -263,8 +259,6 @@ export default function MembersTab({ onCustomerUpdated }) {
     setCustEmail('');
     setCustPhone('');
     setCustAddress('');
-    setCustPass('');
-    setCustPassConfirm('');
     setCustVerified(true);
     setCustFormError('');
     setIsCustomerModalOpen(true);
@@ -277,8 +271,6 @@ export default function MembersTab({ onCustomerUpdated }) {
     setCustEmail(member.email || '');
     setCustPhone(member.phone || '');
     setCustAddress(member.address || '');
-    setCustPass('');
-    setCustPassConfirm('');
     setCustVerified(member.phoneVerified === true);
     setCustFormError('');
     setIsCustomerModalOpen(true);
@@ -299,19 +291,6 @@ export default function MembersTab({ onCustomerUpdated }) {
       return;
     }
 
-    if (!editingMember || custPass.trim()) {
-      const passCheck = validatePasswordStrength(custPass.trim(), { email: custEmail, name: custName });
-      if (!passCheck.valid) {
-        setCustFormError(`${editingMember ? 'Yeni şifre' : 'Müşteri giriş şifresi'}: ${passCheck.error}`);
-        return;
-      }
-      const matchCheck = validatePasswordMatch(custPass.trim(), custPassConfirm.trim());
-      if (!matchCheck.valid) {
-        setCustFormError(matchCheck.error);
-        return;
-      }
-    }
-
     setIsSavingCustomer(true);
     try {
       const payload = {
@@ -322,8 +301,7 @@ export default function MembersTab({ onCustomerUpdated }) {
         email: custEmail.trim(),
         phone: custPhone.trim(),
         address: custAddress.trim(),
-        phoneVerified: custVerified,
-        ...(custPass.trim() ? { pass: custPass.trim() } : {})
+        phoneVerified: custVerified
       };
 
       const res = await fetch('/api/admin/users', {
@@ -1308,38 +1286,12 @@ export default function MembersTab({ onCustomerUpdated }) {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">
-                  Giriş Şifresi {editingMember ? '(Opsiyonel)' : '*'}
-                </label>
-                <input
-                  type="text"
-                  required={!editingMember}
-                  value={custPass}
-                  onChange={(e) => setCustPass(e.target.value)}
-                  placeholder={
-                    editingMember
-                      ? 'Şifreyi değiştirmek istemiyorsanız boş bırakın'
-                      : 'Örn: Lezzet.2026! (büyük/küçük harf, rakam, noktalama)'
-                  }
-                  className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-stone-400"
-                />
-                <PasswordStrengthMeter password={custPass} />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">
-                  Giriş Şifresi (Tekrar) {editingMember ? '(Şifre değiştiriyorsanız zorunlu)' : '*'}
-                </label>
-                <input
-                  type="text"
-                  required={!editingMember || Boolean(custPass.trim())}
-                  value={custPassConfirm}
-                  onChange={(e) => setCustPassConfirm(e.target.value)}
-                  placeholder="Şifreyi doğrulamak için tekrar giriniz"
-                  className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-stone-400"
-                />
-                <PasswordMatchIndicator password={custPass.trim()} confirmPassword={custPassConfirm.trim()} />
+              <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 flex items-start gap-2.5 text-[11px] text-stone-600">
+                <i className="fa-solid fa-lock text-stone-500 mt-0.5 shrink-0"></i>
+                <span>
+                  <strong className="text-stone-800 block">Şifre Gizliliği Koruması</strong>
+                  Yönetici dahil hiçbir personel üye şifrelerini göremez veya değiştiremez. Üyeler şifrelerini yalnızca kendi profillerinden veya &ldquo;Şifremi Unuttum&rdquo; üzerinden kendileri belirleyip değiştirebilir.
+                </span>
               </div>
 
               <label className="flex items-center gap-2.5 bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 cursor-pointer">

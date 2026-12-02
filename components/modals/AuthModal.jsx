@@ -1738,7 +1738,7 @@ export default function AuthModal() {
                             />
                           </div>
 
-                          <div>
+                          <div className="relative">
                             <div className="flex items-center justify-between mb-1">
                               <label className="block text-xs font-semibold text-stone-700">
                                 Yeni Şifreniz *
@@ -1762,10 +1762,10 @@ export default function AuthModal() {
                               className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-900"
                               placeholder="Örn: Lezzet.2026!"
                             />
-                            <PasswordStrengthMeter password={forgotNewPass} />
+                            <PasswordStrengthMeter password={forgotNewPass} context={{ email: forgotInput }} />
                           </div>
 
-                          <div>
+                          <div className="relative">
                             <label className="block text-xs font-semibold text-stone-700 mb-1">
                               Yeni Şifreniz (Tekrar) *
                             </label>
@@ -1986,7 +1986,7 @@ export default function AuthModal() {
 
                     <div className="space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                        <div>
+                        <div className="relative">
                           <div className="flex items-center justify-between mb-1.5">
                             <label className="block text-xs font-semibold text-stone-700">
                               Şifre *
@@ -2010,10 +2010,10 @@ export default function AuthModal() {
                             className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
                             placeholder="Örn: Lezzet.2026!"
                           />
-                          <PasswordStrengthMeter password={regPass} />
+                          <PasswordStrengthMeter password={regPass} context={{ email: regEmail, name: regName }} />
                         </div>
 
-                        <div>
+                        <div className="relative">
                           <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                             Şifre (Tekrar) *
                           </label>

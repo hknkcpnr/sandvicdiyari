@@ -157,6 +157,14 @@ export async function GET(request) {
     // FORMAT: JSON YEDEK
     // =========================================================================
     if (format === 'json') {
+      const sanitizedUsers = (users || []).map((u) => {
+        const { pass: _p, passHash: _ph, password: _pw, ...safeUser } = u || {};
+        return safeUser;
+      });
+      const sanitizedAdminUsers = (adminUsers || []).map((a) => {
+        const { pass: _p, passHash: _ph, password: _pw, ...safeAdmin } = a || {};
+        return safeAdmin;
+      });
       const fullBackup = {
         meta: {
           system: 'Sandviç Diyarı - Sistem Yedekleme',
@@ -167,15 +175,15 @@ export async function GET(request) {
         stats: {
           orderCount: orders.length,
           productCount: products.length,
-          userCount: users.length,
-          adminCount: adminUsers.length,
+          userCount: sanitizedUsers.length,
+          adminCount: sanitizedAdminUsers.length,
           ingredientCount: ingredients.length,
           reviewCount: reviews.length
         },
         orders,
         products,
-        users,
-        adminUsers,
+        users: sanitizedUsers,
+        adminUsers: sanitizedAdminUsers,
         roles,
         ingredients,
         reviews,

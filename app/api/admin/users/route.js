@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { db } from '@/lib/db';
 import { orm } from '@/lib/orm/postgresEngine';
 import { rawPrisma } from '@/lib/prisma';
@@ -195,7 +196,12 @@ async function getSyncedRolesAndAdmins() {
   }
 
   if (!roles) roles = db.getRoles();
-  if (!adminUsers) adminUsers = db.getAdminUsers();
+  if (!adminUsers) {
+    adminUsers = (db.getAdminUsers() || []).map((a) => {
+      const { pass: _p, passHash: _ph, password: _pw, ...safeAdmin } = a || {};
+      return safeAdmin;
+    });
+  }
 
   return { roles, adminUsers };
 }
@@ -276,10 +282,10 @@ export async function POST(request) {
         }
 
         const address = sanitizeText(body.address || '', 400, 'Adres', '/api/admin/users');
-        const rawPass = String(body.pass || body.password || '').trim();
-        const createPassCheck = validatePasswordStrength(rawPass, { email });
-        if (!createPassCheck.valid) {
-          throw new ValidationError(`Müşteri giriş şifresi: ${createPassCheck.error}`);
+        if (String(body.pass || body.password || '').trim()) {
+          throw new AuthorizationError(
+            'Üye şifreleri yönetici veya personel tarafından belirlenemez. Üyeler şifrelerini yalnızca kendileri "Şifremi Unuttum" üzerinden belirleyebilir.'
+          );
         }
 
         const phoneVerified = typeof body.phoneVerified === 'boolean' ? body.phoneVerified : true;
@@ -297,7 +303,10 @@ export async function POST(request) {
         }
 
         const newId = `u_${Date.now()}`;
-        const passHash = hashPassword(rawPass);
+        // Üye şifresi hiçbir yönetici/personel tarafından bilinmez; rastgele kriptografik hash atanır.
+        // Üye kendi e-posta doğrulamasıyla ("Şifremi Unuttum") yalnızca kendisinin bileceği şifreyi belirler.
+        const randomInternalSecret = crypto.randomBytes(32).toString('hex');
+        const passHash = hashPassword(randomInternalSecret);
         let createdCustomer = null;
 
         // 1. Supabase PostgreSQL'e kaydet
@@ -328,7 +337,7 @@ export async function POST(request) {
               email,
               phone: phone || '',
               address: address || '',
-              pass: rawPass,
+              pass: passHash,
               phoneVerified
             });
           }
@@ -632,14 +641,11 @@ export async function POST(request) {
           localUpdates.phoneVerified = body.phoneVerified;
         }
 
-        const rawPass = body.pass ? String(body.pass).trim() : '';
+        const rawPass = String(body.pass || body.password || '').trim();
         if (rawPass) {
-          const updatePassCheck = validatePasswordStrength(rawPass);
-          if (!updatePassCheck.valid) {
-            throw new ValidationError(`Yeni şifre: ${updatePassCheck.error}`);
-          }
-          pgUpdates.passHash = hashPassword(rawPass);
-          localUpdates.pass = hashPassword(rawPass);
+          throw new AuthorizationError(
+            'Üye şifreleri yönetici veya personel tarafından değiştirilemez. Üyeler şifrelerini yalnızca kendi hesaplarından değiştirebilir.'
+          );
         }
 
         let updatedPg = null;

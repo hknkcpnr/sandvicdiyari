@@ -501,7 +501,7 @@ export default function ProfileModal() {
               />
             </div>
 
-            <div>
+            <div className="relative">
               <label className="block text-xs font-bold text-stone-700 mb-1">Yeni Şifreniz *</label>
               <input
                 type={showPasswords ? 'text' : 'password'}
@@ -513,10 +513,13 @@ export default function ProfileModal() {
                 placeholder="Örn: Lezzet.2026!"
                 className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-900"
               />
-              <PasswordStrengthMeter password={newPassword} />
+              <PasswordStrengthMeter
+                password={newPassword}
+                context={{ email: currentUser.email, name: currentUser.name }}
+              />
             </div>
 
-            <div>
+            <div className="relative">
               <label className="block text-xs font-bold text-stone-700 mb-1">Yeni Şifreniz (Tekrar) *</label>
               <input
                 type={showPasswords ? 'text' : 'password'}
