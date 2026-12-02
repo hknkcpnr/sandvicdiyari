@@ -30,6 +30,7 @@ import {
   sanitizeText,
   validateAndPriceOrderPayload
 } from '@/lib/security/validation';
+import { getDeliveryQuote, loadDeliverySettings } from '@/lib/deliveryDistance';
 
 export const dynamic = 'force-dynamic';
 
@@ -196,8 +197,42 @@ export async function POST(request) {
     }
     const catalogProducts = Array.isArray(pgProducts) && pgProducts.length > 0 ? pgProducts : db.getProducts();
 
+    // MESAFEYE DAYALI TESLİMAT ÜCRETİ: İstemcinin gönderdiği ücrete güvenilmez,
+    // dükkan ↔ adres arası araç yolu mesafesi sunucuda hesaplanır.
+    const rawAddressForQuote = String(body.customerAddress || body.address || '').slice(0, 400);
+    let deliveryQuote = null;
+    try {
+      deliveryQuote = await getDeliveryQuote({
+        address: rawAddressForQuote,
+        neighborhood: String(body.neighborhood || '').slice(0, 120),
+        orderAmount: 0
+      });
+    } catch (quoteErr) {
+      console.warn('Delivery quote warning:', quoteErr?.message);
+    }
+    if (deliveryQuote?.outOfRange) {
+      throw new ValidationError(
+        `Adresiniz dükkanımıza yaklaşık ${deliveryQuote.distanceKm} km uzaklıkta. Paket servis yalnızca ${deliveryQuote.maxKm} km'ye kadar yapılmaktadır.`
+      );
+    }
+    body.deliveryFee = deliveryQuote ? deliveryQuote.fee : 0;
+
     // Server-side validation, XSS/SQLi sanitization, and authoritative price calculation
     const validatedOrder = validateAndPriceOrderPayload(body, catalogProducts, '/api/orders');
+
+    // "Belirli tutar üzeri ücretsiz teslimat" kuralı (indirim sonrası ürün tutarına göre)
+    if (deliveryQuote && deliveryQuote.fee > 0) {
+      const { delivery } = await loadDeliverySettings();
+      const productAmount = Number((validatedOrder.total - validatedOrder.deliveryFee).toFixed(2));
+      if (delivery.deliveryFreeOverAmount > 0 && productAmount >= delivery.deliveryFreeOverAmount) {
+        validatedOrder.total = productAmount;
+        validatedOrder.deliveryFee = 0;
+      }
+    }
+    if (deliveryQuote?.enabled && deliveryQuote.distanceKm !== null) {
+      const distanceTag = `[TESLİMAT: ${deliveryQuote.distanceKm} km • ₺${Number(validatedOrder.deliveryFee).toFixed(2)}]`;
+      validatedOrder.orderNote = `${distanceTag}${validatedOrder.orderNote ? ` ${validatedOrder.orderNote}` : ''}`.slice(0, 350);
+    }
 
     // ÜYE VEYA E-POSTA ONAYLI MİSAFİR KONTROLÜ
     const auth = getOptionalAuthFromRequest(request);

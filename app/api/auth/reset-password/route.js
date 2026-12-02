@@ -7,6 +7,7 @@ import {
   parseJsonBody
 } from '@/lib/security/errors';
 import { checkRateLimit, hashPassword } from '@/lib/security/auth';
+import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
 import { verifyOtpHash } from '@/lib/security/whatsapp';
 
 const MAX_OTP_ATTEMPTS = 5;
@@ -23,7 +24,8 @@ export async function POST(request) {
     const body = await parseJsonBody(request);
     const email = String(body.email || body.identifier || '').trim().toLowerCase();
     const code = String(body.code || '').replace(/\D/g, '').trim();
-    const newPassword = String(body.newPassword || body.password || '').trim();
+    const newPassword = String(body.newPassword || body.password || '');
+    const confirmPassword = String(body.confirmPassword ?? body.newPasswordConfirm ?? body.confirmPass ?? '');
 
     if (!email || !email.includes('@')) {
       throw new ValidationError('Lütfen geçerli bir e-posta adresi giriniz.');
@@ -33,8 +35,14 @@ export async function POST(request) {
       throw new ValidationError('Lütfen 6 haneli doğrulama kodunu eksiksiz giriniz.');
     }
 
-    if (!newPassword || newPassword.length < 4) {
-      throw new ValidationError('Yeni şifreniz en az 4 karakterden oluşmalıdır.');
+    const passwordCheck = validatePasswordStrength(newPassword, { email });
+    if (!passwordCheck.valid) {
+      throw new ValidationError(passwordCheck.error);
+    }
+
+    const matchCheck = validatePasswordMatch(newPassword, confirmPassword);
+    if (!matchCheck.valid) {
+      throw new ValidationError(matchCheck.error);
     }
 
     // 2. Doğrulama Kodunu Deneme Limiti ile Kontrol Et (PostgreSQL + Yerel DB Fallback)

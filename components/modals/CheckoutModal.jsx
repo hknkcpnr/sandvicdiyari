@@ -8,6 +8,8 @@ import { addOrderToUser, login } from '@/store/slices/authSlice';
 import { getRestaurantStatus, TORBALI_NEIGHBORHOODS, MIN_ORDER_AMOUNT } from '@/lib/openingHours';
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
+import useDeliveryQuote from '@/lib/useDeliveryQuote';
+import { DeliveryQuoteBadge } from '@/components/DeliveryQuotePreview';
 
 export default function CheckoutModal() {
   const dispatch = useDispatch();
@@ -60,6 +62,16 @@ export default function CheckoutModal() {
     }
     setConfirmationMethod('whatsapp');
   }, [currentUser, isCheckoutModalOpen]);
+
+  // Dükkan ↔ teslimat adresi arası araç yolu mesafesine göre otomatik teslimat ücreti
+  const quoteAddress = address.trim() ? `[${neighborhood}] ${address.trim()}` : '';
+  const deliveryState = useDeliveryQuote(quoteAddress, neighborhood, grandTotal, {
+    enabled: Boolean(isCheckoutModalOpen && currentUser)
+  });
+  const deliveryQuote = deliveryState.quote;
+  const isOutOfRange = Boolean(deliveryQuote?.outOfRange);
+  const deliveryFee = deliveryQuote && !isOutOfRange ? Number(deliveryQuote.fee) || 0 : 0;
+  const totalWithDelivery = Number((grandTotal + deliveryFee).toFixed(2));
 
   if (!isCheckoutModalOpen) return null;
 
@@ -311,6 +323,13 @@ export default function CheckoutModal() {
       return;
     }
 
+    if (isOutOfRange) {
+      setErrorMsg(
+        `Adresiniz dükkanımıza yaklaşık ${deliveryQuote.distanceKm} km uzaklıkta. Paket servis yalnızca ${deliveryQuote.maxKm} km'ye kadar yapılmaktadır.`
+      );
+      return;
+    }
+
     const formattedPhone = formatTurkishPhoneInput(phone);
 
     setIsSubmitting(true);
@@ -391,7 +410,7 @@ export default function CheckoutModal() {
           id: createdOrder.orderNumber || createdOrder.id,
           orderNumber: createdOrder.orderNumber,
           date: createdOrder.date || new Date().toLocaleDateString('tr-TR'),
-          total: createdOrder.total || grandTotal,
+          total: createdOrder.total || totalWithDelivery,
           items: items.map((i) => `${i.name} (${i.quantity}x)`).join(', ') + ` [${paymentMethod}]`,
           paymentMethod,
           customerName: name.trim(),
@@ -403,7 +422,8 @@ export default function CheckoutModal() {
 
       // Saat 03:00 - 10:00 arasında WhatsApp bildirim mesajı ASLA tetiklenmez
       if (sendViaWhatsApp && restaurantStatus.isOpen) {
-        const finalOrderTotal = Number(createdOrder.total ?? grandTotal);
+        const finalOrderTotal = Number(createdOrder.total ?? totalWithDelivery);
+        const finalDeliveryFee = Number(createdOrder.deliveryFee ?? deliveryFee) || 0;
         const itemsText = items
           .map(
             (i) =>
@@ -424,7 +444,8 @@ export default function CheckoutModal() {
             ? `🎟️ *Kupon (${coupon.code}):* -₺${Number(discountAmount).toFixed(2)}\n`
             : '') +
           `💰 *Toplam:* ₺${finalOrderTotal.toFixed(2)}\n` +
-          `🛵 *Paket Servis:* Ücretsiz`
+          `🛵 *Paket Servis:* ${finalDeliveryFee > 0 ? `₺${finalDeliveryFee.toFixed(2)}` : 'Ücretsiz'}` +
+          (deliveryQuote?.distanceKm ? ` (${deliveryQuote.distanceKm} km)` : '')
         );
         window.open(`https://wa.me/905521045535?text=${waMsg}`, '_blank');
       }
@@ -675,6 +696,7 @@ export default function CheckoutModal() {
                 className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
                 placeholder="Örn: Hüseyin Kurtuldu Sok. No:32..."
               />
+              <DeliveryQuoteBadge state={deliveryState} className="mt-1.5" />
             </div>
 
             <div className="md:col-span-5">
@@ -729,7 +751,12 @@ export default function CheckoutModal() {
                   İndirim: -₺{Number(discountAmount).toFixed(2)}
                 </span>
               )}
-              <span className="text-base font-black text-brand-600 leading-tight">₺{grandTotal.toFixed(2)}</span>
+              {deliveryQuote?.enabled && !isOutOfRange && (
+                <span className="text-[10px] font-bold text-stone-500 leading-tight">
+                  Teslimat: {deliveryFee > 0 ? `+₺${deliveryFee.toFixed(2)}` : 'Ücretsiz'}
+                </span>
+              )}
+              <span className="text-base font-black text-brand-600 leading-tight">₺{totalWithDelivery.toFixed(2)}</span>
             </div>
           </div>
 
@@ -750,7 +777,7 @@ export default function CheckoutModal() {
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || orderPause.paused}
+              disabled={isSubmitting || orderPause.paused || isOutOfRange}
               className="bg-brand-500 hover:bg-brand-600 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-brand-500/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
@@ -768,7 +795,7 @@ export default function CheckoutModal() {
             {restaurantStatus.isOpen && (
               <button
                 type="button"
-                disabled={isSubmitting || orderPause.paused}
+                disabled={isSubmitting || orderPause.paused || isOutOfRange}
                 onClick={(e) => handleSubmitOrder(e, true)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 active:scale-98"
               >

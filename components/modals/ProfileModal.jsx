@@ -5,6 +5,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { closeProfileModal, showMessageModal, toggleCart } from '@/store/slices/uiSlice';
 import { logout } from '@/store/slices/authSlice';
 import { addToCart } from '@/store/slices/cartSlice';
+import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
+import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
 
 export default function ProfileModal() {
   const dispatch = useDispatch();
@@ -12,11 +14,20 @@ export default function ProfileModal() {
   const { currentUser } = useSelector((state) => state.auth);
   const { items: products } = useSelector((state) => state.product);
 
-  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'notifications'
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'notifications' | 'password'
   const [notifications, setNotifications] = useState([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [liveOrders, setLiveOrders] = useState(null);
   const [loadingOrders, setLoadingOrders] = useState(false);
+
+  // Şifre Değiştirme Formu
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [passLoading, setPassLoading] = useState(false);
+  const [passError, setPassError] = useState('');
+  const [passSuccess, setPassSuccess] = useState('');
 
   useEffect(() => {
     if (!isProfileModalOpen || !currentUser) return;
@@ -79,7 +90,95 @@ export default function ProfileModal() {
     return () => clearInterval(timer);
   }, [isProfileModalOpen, currentUser]);
 
+  useEffect(() => {
+    if (!isProfileModalOpen) {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowPasswords(false);
+      setPassError('');
+      setPassSuccess('');
+    }
+  }, [isProfileModalOpen]);
+
   if (!isProfileModalOpen || !currentUser) return null;
+
+  const isGuestAccount =
+    Boolean(currentUser.isGuest) ||
+    String(currentUser.id || '').startsWith('guest') ||
+    String(currentUser.email || '').toLowerCase().startsWith('misafir_');
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPassError('');
+    setPassSuccess('');
+
+    if (!currentPassword) {
+      setPassError('Lütfen mevcut şifrenizi giriniz.');
+      return;
+    }
+
+    const strengthCheck = validatePasswordStrength(newPassword, {
+      email: currentUser.email,
+      name: currentUser.name
+    });
+    if (!strengthCheck.valid) {
+      setPassError(strengthCheck.error);
+      return;
+    }
+
+    const matchCheck = validatePasswordMatch(newPassword, confirmPassword);
+    if (!matchCheck.valid) {
+      setPassError(matchCheck.error);
+      return;
+    }
+
+    if (currentPassword === newPassword) {
+      setPassError('Yeni şifreniz mevcut şifrenizle aynı olamaz.');
+      return;
+    }
+
+    setPassLoading(true);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      try {
+        const token = localStorage.getItem('sd_auth_token');
+        if (token) headers.Authorization = `Bearer ${token}`;
+      } catch {}
+
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          confirmPassword
+        })
+      });
+      const json = await res.json();
+      if (!json.success) {
+        setPassError(json.error || 'Şifre değiştirilemedi.');
+        return;
+      }
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowPasswords(false);
+      setPassSuccess('Şifreniz başarıyla değiştirildi!');
+      dispatch(
+        showMessageModal({
+          title: 'Şifreniz Güncellendi! 🔐',
+          text: 'Yeni şifreniz güvenle kaydedildi.',
+          type: 'success'
+        })
+      );
+    } catch {
+      setPassError('Sunucu bağlantı hatası oluştu. Lütfen tekrar deneyiniz.');
+    } finally {
+      setPassLoading(false);
+    }
+  };
 
   const initials = (currentUser?.name || currentUser?.username || currentUser?.email || 'Ü')
     .toString()
@@ -244,6 +343,24 @@ export default function ProfileModal() {
               </span>
             )}
           </button>
+          {!isGuestAccount && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('password');
+                setPassError('');
+                setPassSuccess('');
+              }}
+              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                activeTab === 'password'
+                  ? 'bg-white text-stone-900 shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              <i className="fa-solid fa-key text-amber-600"></i>
+              <span>Şifre Değiştir</span>
+            </button>
+          )}
         </div>
 
         {activeTab === 'orders' ? (
@@ -349,6 +466,100 @@ export default function ProfileModal() {
               </div>
             </div>
           </>
+        ) : activeTab === 'password' && !isGuestAccount ? (
+          <form onSubmit={handleChangePassword} className="space-y-4 max-w-lg mx-auto py-2">
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+              <i className="fa-solid fa-shield-halved text-amber-600 mt-0.5 shrink-0"></i>
+              <div>
+                <p className="font-bold">Hesap Güvenliği — Şifre Değiştir</p>
+                <p className="text-[11px] text-amber-800 mt-0.5">
+                  Güçlü şifreniz en az 8 karakter olmalı; büyük harf, küçük harf, rakam ve noktalama/özel karakter (. , ! ? @ # * vb.) içermelidir.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-stone-700">Mevcut Şifreniz *</label>
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords((v) => !v)}
+                  className="text-[11px] font-semibold text-stone-500 hover:text-stone-800 cursor-pointer flex items-center gap-1"
+                >
+                  <i className={`fa-solid ${showPasswords ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  <span>{showPasswords ? 'Gizle' : 'Göster'}</span>
+                </button>
+              </div>
+              <input
+                type={showPasswords ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Mevcut şifrenizi giriniz"
+                className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">Yeni Şifreniz *</label>
+              <input
+                type={showPasswords ? 'text' : 'password'}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Örn: Lezzet.2026!"
+                className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-900"
+              />
+              <PasswordStrengthMeter password={newPassword} />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">Yeni Şifreniz (Tekrar) *</label>
+              <input
+                type={showPasswords ? 'text' : 'password'}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Yeni şifrenizi tekrar giriniz"
+                className={`w-full bg-stone-50 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none text-stone-900 ${
+                  confirmPassword && newPassword !== confirmPassword
+                    ? 'border-rose-400 focus:border-rose-500'
+                    : confirmPassword && newPassword === confirmPassword
+                      ? 'border-emerald-400 focus:border-emerald-500'
+                      : 'border-stone-200 focus:border-brand-500'
+                }`}
+              />
+              <PasswordMatchIndicator password={newPassword} confirmPassword={confirmPassword} />
+            </div>
+
+            {passError && (
+              <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                <i className="fa-solid fa-circle-exclamation text-rose-500 shrink-0"></i>
+                <span>{passError}</span>
+              </div>
+            )}
+
+            {passSuccess && (
+              <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2 font-semibold">
+                <i className="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
+                <span>{passSuccess}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={passLoading}
+              className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
+            >
+              <i className={`fa-solid ${passLoading ? 'fa-spinner fa-spin' : 'fa-lock'}`}></i>
+              <span>{passLoading ? 'Güncelleniyor...' : 'Şifremi Güncelle'}</span>
+            </button>
+          </form>
         ) : (
           <div className="space-y-3">
             <div className="flex items-center justify-between">

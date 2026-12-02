@@ -9,6 +9,7 @@ import {
   parseJsonBody
 } from '@/lib/security/errors';
 import { checkRateLimit, hashPassword } from '@/lib/security/auth';
+import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
 import { hashOtp } from '@/lib/security/whatsapp';
 import { sendEmailVerificationCode } from '@/lib/email';
 import { validateEmailAddressServer } from '@/lib/serverEmailVerify';
@@ -33,12 +34,18 @@ export async function POST(request) {
     const phone = sanitizePhone(body.phone || '', false);
     const address = sanitizeText(body.address || '', 400, 'Adres', '/api/auth/register');
     const pass = String(body.pass || '');
+    const confirmPass = String(body.confirmPass ?? body.passConfirm ?? body.confirmPassword ?? '');
 
     if (!name || name.length < 2) {
       throw new ValidationError('Lütfen geçerli bir Ad Soyad giriniz.');
     }
-    if (!pass || pass.length < 4) {
-      throw new ValidationError('Şifre en az 4 karakter olmalıdır.');
+    const passwordCheck = validatePasswordStrength(pass, { email, name });
+    if (!passwordCheck.valid) {
+      throw new ValidationError(passwordCheck.error);
+    }
+    const matchCheck = validatePasswordMatch(pass, confirmPass);
+    if (!matchCheck.valid) {
+      throw new ValidationError(matchCheck.error);
     }
 
     const emailValidation = await validateEmailAddressServer(email);

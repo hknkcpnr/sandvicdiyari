@@ -374,7 +374,8 @@ export function validateAndPriceOrderPayload(
     });
   }
 
-  const deliveryFee = Math.max(0, Math.min(250, Number(body.deliveryFee) || 0));
+  // Teslimat ücreti /api/orders içinde sunucu tarafında (araç yolu mesafesine göre) hesaplanıp buraya iletilir.
+  const deliveryFee = Math.max(0, Math.min(2000, Number(body.deliveryFee) || 0));
   const subtotal = Number(calculatedSubtotal.toFixed(2));
   const rawCouponCode =
     typeof body.couponCode === 'string'
@@ -390,9 +391,11 @@ export function validateAndPriceOrderPayload(
 
   const requiredMin =
     getMinOrderAmountForAddress(String(body.neighborhood || ''), customerAddress) || MIN_ORDER_AMOUNT;
-  if (total < requiredMin) {
+  // Minimum sepet tutarı kontrolü teslimat ücreti hariç ürün tutarı üzerinden yapılır
+  const productTotal = Number(Math.max(0, subtotal - discountAmount).toFixed(2));
+  if (productTotal < requiredMin) {
     throw new ValidationError(
-      `Seçilen bölge için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${total.toFixed(2)}).`
+      `Seçilen bölge için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
     );
   }
 

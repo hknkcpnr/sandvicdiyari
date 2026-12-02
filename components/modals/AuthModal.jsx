@@ -12,6 +12,9 @@ import { login } from '@/store/slices/authSlice';
 import { formatTurkishPhoneInput, isValidTurkishPhone, toWhatsAppPhone } from '@/lib/phoneUtils';
 import { MIN_ORDER_AMOUNT } from '@/lib/openingHours';
 import { validateEmailClient } from '@/lib/emailValidation';
+import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
+import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
+import DeliveryQuotePreview from '@/components/DeliveryQuotePreview';
 
 /**
  * ============================================================================
@@ -63,6 +66,8 @@ export default function AuthModal() {
   const [forgotStep, setForgotStep] = useState(1); // 1: identify, 2: code & new password
   const [forgotCode, setForgotCode] = useState('');
   const [forgotNewPass, setForgotNewPass] = useState('');
+  const [forgotNewPassConfirm, setForgotNewPassConfirm] = useState('');
+  const [showForgotPass, setShowForgotPass] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState('');
   const [forgotSuccess, setForgotSuccess] = useState('');
@@ -79,6 +84,8 @@ export default function AuthModal() {
   const [regPhone, setRegPhone] = useState('');
   const [regAddress, setRegAddress] = useState('');
   const [regPass, setRegPass] = useState('');
+  const [regPassConfirm, setRegPassConfirm] = useState('');
+  const [showRegPass, setShowRegPass] = useState(false);
 
   // KVKK Onay Kutusu ve Detay Açılır Penceresi
   const [kvkkConsent, setKvkkConsent] = useState(false);
@@ -119,6 +126,10 @@ export default function AuthModal() {
       setForgotSuccess('');
       setForgotCode('');
       setForgotNewPass('');
+      setForgotNewPassConfirm('');
+      setShowForgotPass(false);
+      setRegPassConfirm('');
+      setShowRegPass(false);
       setGuestName('');
       setGuestEmail('');
       setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
@@ -516,8 +527,15 @@ export default function AuthModal() {
       return;
     }
 
-    if (!forgotNewPass.trim() || forgotNewPass.trim().length < 4) {
-      setForgotError('Yeni şifreniz en az 4 karakter olmalıdır.');
+    const resetPassCheck = validatePasswordStrength(forgotNewPass, { email: forgotInput });
+    if (!resetPassCheck.valid) {
+      setForgotError(resetPassCheck.error);
+      return;
+    }
+
+    const resetMatchCheck = validatePasswordMatch(forgotNewPass, forgotNewPassConfirm);
+    if (!resetMatchCheck.valid) {
+      setForgotError(resetMatchCheck.error);
       return;
     }
 
@@ -530,7 +548,8 @@ export default function AuthModal() {
         body: JSON.stringify({
           email: emailToReset,
           code: forgotCode.trim(),
-          newPassword: forgotNewPass.trim()
+          newPassword: forgotNewPass,
+          confirmPassword: forgotNewPassConfirm
         })
       });
       const json = await res.json();
@@ -540,12 +559,14 @@ export default function AuthModal() {
         return;
       }
 
-      setLoginPass(forgotNewPass.trim());
+      setLoginPass(forgotNewPass);
       setLoginEmail(emailToReset);
       setIsForgotPassword(false);
       setForgotStep(1);
       setForgotCode('');
       setForgotNewPass('');
+      setForgotNewPassConfirm('');
+      setShowForgotPass(false);
       dispatch(
         showMessageModal({
           title: 'Şifreniz Yenilendi! 🎉',
@@ -738,6 +759,18 @@ export default function AuthModal() {
       return;
     }
 
+    const regPassCheck = validatePasswordStrength(regPass, { email: regEmail, name: regName });
+    if (!regPassCheck.valid) {
+      setFormError(regPassCheck.error);
+      return;
+    }
+
+    const regMatchCheck = validatePasswordMatch(regPass, regPassConfirm);
+    if (!regMatchCheck.valid) {
+      setFormError(regMatchCheck.error);
+      return;
+    }
+
     if (!kvkkConsent) {
       setFormError('Lütfen KVKK Aydınlatma Metni ve Kullanıcı Sözleşmesini onaylayınız.');
       return;
@@ -750,6 +783,7 @@ export default function AuthModal() {
       phone: formattedPhone,
       address: regAddress,
       pass: regPass,
+      confirmPass: regPassConfirm,
       phoneVerified: false
     };
 
@@ -803,6 +837,8 @@ export default function AuthModal() {
       setRegPhone('');
       setRegAddress('');
       setRegPass('');
+      setRegPassConfirm('');
+      setShowRegPass(false);
       setKvkkConsent(false);
     } catch (err) {
       setFormError('Sunucuya bağlanırken bir hata oluştu. Lütfen tekrar deneyin.');
@@ -1703,18 +1739,53 @@ export default function AuthModal() {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-semibold text-stone-700 mb-1">
-                              Yeni Şifreniz *
-                            </label>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="block text-xs font-semibold text-stone-700">
+                                Yeni Şifreniz *
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => setShowForgotPass((v) => !v)}
+                                className="text-[11px] font-semibold text-stone-500 hover:text-stone-800 cursor-pointer flex items-center gap-1"
+                              >
+                                <i className={`fa-solid ${showForgotPass ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                                <span>{showForgotPass ? 'Gizle' : 'Göster'}</span>
+                              </button>
+                            </div>
                             <input
-                              type="password"
+                              type={showForgotPass ? 'text' : 'password'}
                               required
-                              minLength={4}
+                              minLength={8}
+                              autoComplete="new-password"
                               value={forgotNewPass}
                               onChange={(e) => setForgotNewPass(e.target.value)}
                               className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-900"
-                              placeholder="En az 4 karakter"
+                              placeholder="Örn: Lezzet.2026!"
                             />
+                            <PasswordStrengthMeter password={forgotNewPass} />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-semibold text-stone-700 mb-1">
+                              Yeni Şifreniz (Tekrar) *
+                            </label>
+                            <input
+                              type={showForgotPass ? 'text' : 'password'}
+                              required
+                              minLength={8}
+                              autoComplete="new-password"
+                              value={forgotNewPassConfirm}
+                              onChange={(e) => setForgotNewPassConfirm(e.target.value)}
+                              className={`w-full bg-stone-50 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none text-stone-900 ${
+                                forgotNewPassConfirm && forgotNewPass !== forgotNewPassConfirm
+                                  ? 'border-rose-400 focus:border-rose-500'
+                                  : forgotNewPassConfirm && forgotNewPass === forgotNewPassConfirm
+                                    ? 'border-emerald-400 focus:border-emerald-500'
+                                    : 'border-stone-200 focus:border-brand-500'
+                              }`}
+                              placeholder="Yeni şifrenizi tekrar giriniz"
+                            />
+                            <PasswordMatchIndicator password={forgotNewPass} confirmPassword={forgotNewPassConfirm} />
                           </div>
 
                           {forgotError && (
@@ -1913,19 +1984,57 @@ export default function AuthModal() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                          Şifre
-                        </label>
-                        <input
-                          type="password"
-                          required
-                          value={regPass}
-                          onChange={(e) => setRegPass(e.target.value)}
-                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
-                          placeholder="••••••••"
-                        />
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label className="block text-xs font-semibold text-stone-700">
+                              Şifre *
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => setShowRegPass((v) => !v)}
+                              className="text-[10px] font-semibold text-stone-500 hover:text-stone-800 cursor-pointer flex items-center gap-1"
+                            >
+                              <i className={`fa-solid ${showRegPass ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                              <span>{showRegPass ? 'Gizle' : 'Göster'}</span>
+                            </button>
+                          </div>
+                          <input
+                            type={showRegPass ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            autoComplete="new-password"
+                            value={regPass}
+                            onChange={(e) => setRegPass(e.target.value)}
+                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
+                            placeholder="Örn: Lezzet.2026!"
+                          />
+                          <PasswordStrengthMeter password={regPass} />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                            Şifre (Tekrar) *
+                          </label>
+                          <input
+                            type={showRegPass ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            autoComplete="new-password"
+                            value={regPassConfirm}
+                            onChange={(e) => setRegPassConfirm(e.target.value)}
+                            className={`w-full bg-stone-50 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none text-stone-800 focus:bg-white ${
+                              regPassConfirm && regPass !== regPassConfirm
+                                ? 'border-rose-400 focus:border-rose-500'
+                                : regPassConfirm && regPass === regPassConfirm
+                                  ? 'border-emerald-400 focus:border-emerald-500'
+                                  : 'border-stone-200 focus:border-brand-500'
+                            }`}
+                            placeholder="Şifrenizi tekrar giriniz"
+                          />
+                          <PasswordMatchIndicator password={regPass} confirmPassword={regPassConfirm} />
+                        </div>
                       </div>
 
                       <div>
@@ -1940,6 +2049,7 @@ export default function AuthModal() {
                           className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
                           placeholder="Mahalle, Sokak, No..."
                         />
+                        <DeliveryQuotePreview address={regAddress} />
                       </div>
                     </div>
 

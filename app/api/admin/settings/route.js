@@ -4,6 +4,8 @@ import { assertProtectedApiAccess } from '@/lib/security/auth';
 import { handleApiError, ValidationError } from '@/lib/security/errors';
 import { sanitizeText } from '@/lib/security/validation';
 import { getOrderPauseState } from '@/lib/orderPause';
+import { DEFAULT_DELIVERY_SETTINGS, normalizeDeliverySettings } from '@/lib/deliveryPricing';
+import { clearDeliveryCaches } from '@/lib/deliveryDistance';
 import {
   getCachedAdminSettings,
   setCachedAdminSettings,
@@ -30,7 +32,8 @@ const DEFAULT_SETTINGS = {
   receiptShowNotes: true,
   ordersPaused: false,
   ordersPausedUntil: null,
-  ordersPausedReason: ''
+  ordersPausedReason: '',
+  ...DEFAULT_DELIVERY_SETTINGS
 };
 
 let memorySettings = null;
@@ -116,6 +119,12 @@ export async function POST(request) {
       updated.ordersPausedReason = incoming.ordersPausedReason
         ? sanitizeText(incoming.ordersPausedReason, 160, 'ordersPausedReason', '/api/admin/settings')
         : '';
+    }
+
+    // Mesafeye dayalı teslimat ücreti alanlarını doğrula / sınırla
+    Object.assign(updated, normalizeDeliverySettings(updated));
+    if (updated.storeLat !== current.storeLat || updated.storeLng !== current.storeLng) {
+      clearDeliveryCaches();
     }
 
     memorySettings = updated;

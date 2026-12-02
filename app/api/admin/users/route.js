@@ -7,6 +7,7 @@ import {
   invalidateAdminUsersServerCache
 } from '@/lib/productCache';
 import { assertProtectedApiAccess, getOptionalAuthFromRequest, hashPassword } from '@/lib/security/auth';
+import { validatePasswordStrength } from '@/lib/passwordPolicy';
 import { logUserActivity } from '@/lib/activityLogger';
 import {
   AuthorizationError,
@@ -276,8 +277,9 @@ export async function POST(request) {
 
         const address = sanitizeText(body.address || '', 400, 'Adres', '/api/admin/users');
         const rawPass = String(body.pass || body.password || '').trim();
-        if (!rawPass || rawPass.length < 4) {
-          throw new ValidationError('Müşteri giriş şifresi en az 4 karakter olmalıdır.');
+        const createPassCheck = validatePasswordStrength(rawPass, { email });
+        if (!createPassCheck.valid) {
+          throw new ValidationError(`Müşteri giriş şifresi: ${createPassCheck.error}`);
         }
 
         const phoneVerified = typeof body.phoneVerified === 'boolean' ? body.phoneVerified : true;
@@ -632,8 +634,9 @@ export async function POST(request) {
 
         const rawPass = body.pass ? String(body.pass).trim() : '';
         if (rawPass) {
-          if (rawPass.length < 4) {
-            throw new ValidationError('Yeni şifre en az 4 karakter olmalıdır.');
+          const updatePassCheck = validatePasswordStrength(rawPass);
+          if (!updatePassCheck.valid) {
+            throw new ValidationError(`Yeni şifre: ${updatePassCheck.error}`);
           }
           pgUpdates.passHash = hashPassword(rawPass);
           localUpdates.pass = hashPassword(rawPass);
@@ -843,6 +846,12 @@ export async function POST(request) {
     const resolvedRoleName = matchedRole.name;
     const isActive = typeof body.isActive === 'boolean' ? body.isActive : true;
     const rawPass = body.pass ? String(body.pass).trim() : '';
+    if (rawPass) {
+      const staffPassCheck = validatePasswordStrength(rawPass);
+      if (!staffPassCheck.valid) {
+        throw new ValidationError(`Personel şifresi: ${staffPassCheck.error}`);
+      }
+    }
 
     const userPayload = {
       ...body,
