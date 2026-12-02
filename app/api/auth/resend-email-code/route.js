@@ -99,18 +99,20 @@ export async function POST(request) {
       foundUser = db.findUserByEmail(cleanEmail);
     }
 
-    if (!foundUser) {
-      throw new ValidationError('Bu e-posta adresine kayıtlı bir hesap bulunamadı.');
-    }
-
-    if (foundUser.isBlocked) {
-      throw new ValidationError('Hesabınız yönetici tarafından engellenmiştir.');
-    }
-
-    if (Boolean(foundUser.phoneVerified ?? foundUser.phone_verified)) {
+    // Hesap keşfini (account enumeration) engellemek için kayıtlı olmayan / zaten onaylı / engelli
+    // hesaplara ayrıştırıcı hata yerine aynı genel yanıt döndürülür.
+    if (
+      !foundUser ||
+      foundUser.isBlocked ||
+      Boolean(foundUser.phoneVerified ?? foundUser.phone_verified)
+    ) {
       return jsonSuccess({
-        alreadyVerified: true,
-        message: 'Hesabınız zaten doğrulanmış! Doğrudan giriş yapabilirsiniz.'
+        message:
+          'Eğer bu e-posta adresi için onay bekleyen bir kayıt varsa yeni 6 haneli doğrulama kodu gönderilmiştir.',
+        data: {
+          email: cleanEmail,
+          emailSent: true
+        }
       });
     }
 

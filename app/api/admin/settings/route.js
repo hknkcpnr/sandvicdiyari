@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { rawPrisma } from '@/lib/prisma';
-import { assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
 import { handleApiError, ValidationError } from '@/lib/security/errors';
 import { sanitizeText } from '@/lib/security/validation';
 import { getOrderPauseState } from '@/lib/orderPause';
@@ -80,18 +80,71 @@ export async function GET() {
   }
 }
 
-// Ayarları yalnızca yönetim panelleri (/panel, /yonetici) veya admin oturumu değiştirebilir.
+const ALLOWED_SETTING_KEYS = new Set([
+  'courierModuleEnabled',
+  'fontSize',
+  'density',
+  'soundEnabled',
+  'soundType',
+  'soundVolume',
+  'customSounds',
+  'autoRefreshInterval',
+  'storeName',
+  'storeAddress',
+  'storePhone',
+  'receiptFooter',
+  'showPricesOnReceipt',
+  'showPhoneOnReceipt',
+  'autoPrintOnApproval',
+  'receiptPaperWidth',
+  'receiptCopies',
+  'receiptShowNotes',
+  'ordersPaused',
+  'ordersPausedUntil',
+  'ordersPausedReason',
+  'themeColor',
+  'customThemeHex',
+  ...Object.keys(DEFAULT_DELIVERY_SETTINGS)
+]);
+
+const ORDER_PAUSE_ONLY_KEYS = new Set([
+  'ordersPaused',
+  'ordersPausedUntil',
+  'ordersPausedReason'
+]);
+
+// Ayarları yalnızca yetkili yönetim panelleri değiştirebilir.
 export async function POST(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/admin/settings' });
+    checkRateLimit(request, {
+      keyPrefix: 'POST:/api/admin/settings',
+      maxRequests: 30,
+      windowMs: 60 * 1000
+    });
 
     const body = await request.json();
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       throw new ValidationError('Geçersiz ayar verisi.');
     }
 
-    // Hesaplanan alan istemciden gelirse saklanmasın
-    const { orderPause: _ignoredComputed, ...incoming } = body;
+    // Hesaplanan ve izin verilmeyen alanlar saklanmasın (Mass Assignment koruması)
+    const { orderPause: _ignoredComputed, ...rawIncoming } = body;
+    const incoming = {};
+    for (const [key, value] of Object.entries(rawIncoming)) {
+      if (ALLOWED_SETTING_KEYS.has(key)) {
+        incoming[key] = value;
+      }
+    }
+
+    const incomingKeys = Object.keys(incoming);
+    const isPauseOnlyUpdate =
+      incomingKeys.length > 0 && incomingKeys.every((k) => ORDER_PAUSE_ONLY_KEYS.has(k));
+
+    requireAnyAdminPermission(
+      request,
+      isPauseOnlyUpdate ? ['settings', 'orders'] : ['settings'],
+      '/api/admin/settings'
+    );
 
     const current = await getAdminSettings(true);
     const updated = {

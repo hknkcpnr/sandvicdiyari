@@ -9,7 +9,8 @@ import {
   isColaDrinkName,
 } from '@/lib/productOptionsDefaults';
 import { rawPrisma } from '@/lib/prisma';
-import { assertProtectedApiAccess, checkRateLimit } from '@/lib/security/auth';
+import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
+import { handleApiError } from '@/lib/security/errors';
 import { sanitizeText } from '@/lib/security/validation';
 import { getCachedOptions, setCachedOptions, invalidateOptionsCache } from '@/lib/productCache';
 
@@ -142,7 +143,11 @@ export async function GET() {
 
 export async function POST(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/options' });
+    requireAnyAdminPermission(
+      request,
+      ['options_manage', 'products', 'product_edit', 'manage_prices'],
+      '/api/options'
+    );
     checkRateLimit(request, {
       keyPrefix: 'POST:/api/options',
       maxRequests: 60,
@@ -383,11 +388,7 @@ export async function POST(request) {
       data: updated
     });
   } catch (error) {
-    console.error('POST /api/options error:', error);
-    return NextResponse.json(
-      { success: false, error: error.message || 'Seçenekler güncellenirken hata oluştu.' },
-      { status: 500 }
-    );
+    return handleApiError(error, '/api/options', request);
   }
 }
 

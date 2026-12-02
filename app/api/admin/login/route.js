@@ -34,6 +34,7 @@ export async function GET(request) {
     }
 
     let admin = null;
+    let pgAdminChecked = false;
     try {
       if (rawPrisma && rawPrisma.adminUser) {
         const pgUser = await rawPrisma.adminUser.findFirst({
@@ -45,6 +46,7 @@ export async function GET(request) {
           },
           include: { role: true }
         });
+        pgAdminChecked = true;
         if (pgUser) {
           if (pgUser.isActive === false) {
             throw new AuthorizationError('Bu kullanıcı hesabı pasif durumdadır.');
@@ -73,7 +75,11 @@ export async function GET(request) {
       if (pgErr instanceof AuthorizationError) throw pgErr;
     }
 
-    if (!admin) {
+    if (!admin && pgAdminChecked) {
+      throw new AuthenticationError('Kullanıcı hesabı bulunamadı veya silinmiş.');
+    }
+
+    if (!admin && !pgAdminChecked) {
       const localAdmins = db.getAdminUsers() || [];
       const roles = db.getRoles() || [];
       const local = localAdmins.find(
@@ -142,6 +148,7 @@ export async function POST(request) {
     const email = sanitizeEmailOrUsername(rawIdentifier, true, '/api/admin/login');
 
     let authenticatedAdmin = null;
+    let pgAdminChecked = false;
 
     // 1. Prisma (PostgreSQL / Supabase) kontrolü
     try {
@@ -162,6 +169,7 @@ export async function POST(request) {
           },
           include: { role: true }
         });
+        pgAdminChecked = true;
 
         if (pgUser) {
           const lowerEmail = String(pgUser.email || '').toLowerCase();
@@ -197,8 +205,8 @@ export async function POST(request) {
       if (pgErr instanceof AuthorizationError) throw pgErr;
     }
 
-    // 2. Yerel DB / Memory Cache kontrolü
-    if (!authenticatedAdmin) {
+    // 2. Yerel DB / Memory Cache kontrolü (YALNIZCA PostgreSQL erişilemezse ve production dışında)
+    if (!authenticatedAdmin && !pgAdminChecked && process.env.NODE_ENV !== 'production') {
       try {
         authenticatedAdmin = orm.executePrepared(
           'AdminUser',

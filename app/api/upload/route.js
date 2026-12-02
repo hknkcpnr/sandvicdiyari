@@ -7,12 +7,16 @@ import {
   jsonSuccess,
   logSecurityEvent
 } from '@/lib/security/errors';
-import { checkRateLimit, assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
 import { validateImageMagicBytes } from '@/lib/security/validation';
 
 export async function POST(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/upload' });
+    requireAnyAdminPermission(
+      request,
+      ['products', 'product_add', 'product_edit', 'site_content', 'options_manage', 'settings'],
+      '/api/upload'
+    );
 
     checkRateLimit(request, {
       keyPrefix: 'POST:/api/upload',

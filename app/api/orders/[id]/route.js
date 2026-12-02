@@ -784,20 +784,20 @@ export async function DELETE(request, { params }) {
         );
       }
 
-      // 1. Yerel veritabanında yetkili yönetici şifre kontrolü
-      let authorizedManager = db.verifyAdminActionPassword(cleanPass, 'delete_order', supervisorEmail);
-
-      // 2. PostgreSQL Prisma veritabanında yetkili yönetici şifre kontrolü
-      if (!authorizedManager) {
-        try {
+      // 1. Önce PostgreSQL Prisma veritabanında yetkili yönetici şifre kontrolü
+      let authorizedManager = null;
+      let pgAdminChecked = false;
+      try {
+        if (rawPrisma && rawPrisma.adminUser) {
           const whereClause = { isActive: true };
           if (supervisorEmail) {
-            whereClause.email = supervisorEmail.toLowerCase();
+            whereClause.email = { equals: supervisorEmail.trim().toLowerCase(), mode: 'insensitive' };
           }
           const pgAdmins = await rawPrisma.adminUser.findMany({
             where: whereClause,
             include: { role: true }
           });
+          pgAdminChecked = true;
           for (const adm of pgAdmins) {
             if (verifyPassword(cleanPass, adm.passHash || adm.passwordHash)) {
               const isSuper = adm.roleId === 'role_super_admin' || String(adm.email || '').toLowerCase() === 'admin';
@@ -813,7 +813,12 @@ export async function DELETE(request, { params }) {
               }
             }
           }
-        } catch {}
+        }
+      } catch {}
+
+      // 2. Yerel veritabanı yedeği YALNIZCA PostgreSQL erişilemezse ve production dışında
+      if (!authorizedManager && !pgAdminChecked && process.env.NODE_ENV !== 'production') {
+        authorizedManager = db.verifyAdminActionPassword(cleanPass, 'delete_order', supervisorEmail);
       }
 
       if (!authorizedManager) {

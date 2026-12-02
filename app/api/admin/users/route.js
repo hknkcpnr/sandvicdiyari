@@ -7,7 +7,13 @@ import {
   setCachedAdminUsers,
   invalidateAdminUsersServerCache
 } from '@/lib/productCache';
-import { assertProtectedApiAccess, getOptionalAuthFromRequest, hashPassword } from '@/lib/security/auth';
+import {
+  assertProtectedApiAccess,
+  checkRateLimit,
+  getOptionalAuthFromRequest,
+  hashPassword,
+  requireAnyAdminPermission
+} from '@/lib/security/auth';
 import { validatePasswordStrength } from '@/lib/passwordPolicy';
 import { logUserActivity } from '@/lib/activityLogger';
 import {
@@ -208,10 +214,20 @@ async function getSyncedRolesAndAdmins() {
 
 export async function GET(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/admin/users' });
     const { searchParams } = new URL(request.url);
     const rawScope = searchParams.get('scope') || 'all';
     const scope = rawScope === 'staff' || rawScope === 'customers' ? rawScope : 'all';
+
+    const requiredPerms =
+      scope === 'staff'
+        ? ['users', 'orders', 'courier_delivery']
+        : ['members', 'users'];
+    requireAnyAdminPermission(request, requiredPerms, '/api/admin/users');
+    checkRateLimit(request, {
+      keyPrefix: 'GET:/api/admin/users',
+      maxRequests: 60,
+      windowMs: 60 * 1000
+    });
 
     const cached = getCachedAdminUsers(scope);
     if (cached) {
@@ -249,6 +265,11 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     assertProtectedApiAccess(request, { endpoint: '/api/admin/users' });
+    checkRateLimit(request, {
+      keyPrefix: 'POST:/api/admin/users',
+      maxRequests: 30,
+      windowMs: 60 * 1000
+    });
     const body = await parseJsonBody(request);
     const entityType = sanitizeText(body.entityType || 'user', 32, 'entityType', '/api/admin/users');
     assertEntityPermission(request, entityType);

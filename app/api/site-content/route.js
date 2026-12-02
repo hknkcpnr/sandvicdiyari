@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { db, DEFAULT_SITE_CONTENT } from '@/lib/db';
 import { rawPrisma } from '@/lib/prisma';
-import { assertProtectedApiAccess, checkRateLimit } from '@/lib/security/auth';
+import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
+import { handleApiError } from '@/lib/security/errors';
 import {
   getCachedSiteContent,
   setCachedSiteContent,
@@ -132,7 +133,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/site-content' });
+    requireAnyAdminPermission(request, ['site_content', 'settings'], '/api/site-content');
     checkRateLimit(request, {
       keyPrefix: 'POST:/api/site-content',
       maxRequests: 30,
@@ -182,10 +183,6 @@ export async function POST(request) {
       data: sanitizedUpdated
     });
   } catch (error) {
-    console.error('POST /api/site-content error:', error);
-    return NextResponse.json(
-      { success: false, error: error.message || 'Site içeriği kaydedilemedi.' },
-      { status: 500 }
-    );
+    return handleApiError(error, '/api/site-content', request);
   }
 }

@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import * as XLSX from 'xlsx';
 import { rawPrisma } from '@/lib/prisma';
-import { assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAdminPermission } from '@/lib/security/auth';
 import { handleApiError } from '@/lib/security/errors';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +39,12 @@ function readFallbackDb() {
 
 export async function GET(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/admin/backup' });
+    requireAdminPermission(request, 'settings', '/api/admin/backup');
+    checkRateLimit(request, {
+      keyPrefix: 'GET:/api/admin/backup',
+      maxRequests: 6,
+      windowMs: 5 * 60 * 1000
+    });
     const { searchParams } = new URL(request.url);
     const format = (searchParams.get('format') || 'excel').toLowerCase();
 

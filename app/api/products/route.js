@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
 import { logUserActivity } from '@/lib/activityLogger';
 import {
   ValidationError,
@@ -85,7 +85,12 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/products' });
+    requireAnyAdminPermission(request, ['products', 'product_add'], '/api/products');
+    checkRateLimit(request, {
+      keyPrefix: 'POST:/api/products',
+      maxRequests: 30,
+      windowMs: 60 * 1000
+    });
     const body = await parseJsonBody(request);
     const name = sanitizeText(body.name, 191, 'Ürün Adı', '/api/products');
     const desc = sanitizeText(body.description || body.desc || 'Özel şef sandviçimiz.', 500, 'Açıklama', '/api/products');

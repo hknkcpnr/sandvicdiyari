@@ -13,6 +13,8 @@ import { buildAuthCookieHeader, checkRateLimit, signJwtToken } from '@/lib/secur
 import { verifyOtpHash } from '@/lib/security/whatsapp';
 import { verifyPendingRegistration } from '@/lib/pendingRegistration';
 
+const MAX_VERIFY_ATTEMPTS = 5;
+
 export async function POST(request) {
   try {
     checkRateLimit(request, {
@@ -33,6 +35,14 @@ export async function POST(request) {
     if (!cleanCode || cleanCode.length !== 6) {
       throw new ValidationError('Lütfen e-postanıza gelen 6 haneli doğrulama kodunu eksiksiz giriniz.');
     }
+
+    // E-posta bazlı kaba kuvvet (brute-force) engeli (15 dakikada maks 5 deneme)
+    checkRateLimit(request, {
+      keyPrefix: `POST:/api/auth/verify-email:target:${cleanEmail}`,
+      maxRequests: MAX_VERIFY_ATTEMPTS,
+      windowMs: 15 * 60 * 1000,
+      blockDurationMs: 15 * 60 * 1000
+    });
 
     const otpKey = `verify:${cleanEmail}`;
     let verifiedUser = null;
@@ -151,47 +161,94 @@ export async function POST(request) {
         if (localErr instanceof ConflictError) throw localErr;
       }
     } else {
-      // YOL B: Önceden DB'de bekleyen kullanıcı doğrulaması
+      // YOL B: Önceden DB'de bekleyen kullanıcı doğrulaması (5 deneme limiti + atomik tüketim)
       let otpValid = false;
+      let pgHandled = false;
 
       try {
         if (rawPrisma && rawPrisma.phoneOtp) {
-          const pgRecords = await rawPrisma.phoneOtp.findMany({
+          const latestRec = await rawPrisma.phoneOtp.findFirst({
             where: {
               phone: otpKey,
               usedAt: null
             },
-            orderBy: { createdAt: 'desc' },
-            take: 5
+            orderBy: { createdAt: 'desc' }
           });
 
-          for (const rec of pgRecords) {
-            const expiresAtMs = new Date(rec.expiresAt).getTime();
-            if (Date.now() <= expiresAtMs + 60 * 1000) {
-              if (verifyOtpHash(otpKey, cleanCode, rec.otpHash)) {
+          if (latestRec) {
+            pgHandled = true;
+            const expiresAtMs = new Date(latestRec.expiresAt).getTime();
+            if (Date.now() > expiresAtMs + 60 * 1000) {
+              await rawPrisma.phoneOtp.update({
+                where: { id: latestRec.id },
+                data: { usedAt: new Date() }
+              });
+              throw new ValidationError('Doğrulama kodunun süresi dolmuş. Lütfen yeni kod isteyiniz.');
+            }
+
+            if ((latestRec.attempts || 0) >= MAX_VERIFY_ATTEMPTS) {
+              await rawPrisma.phoneOtp.update({
+                where: { id: latestRec.id },
+                data: { usedAt: new Date() }
+              });
+              throw new ValidationError(
+                'Çok fazla hatalı kod denemesi yapıldı. Güvenliğiniz için kod iptal edildi, lütfen yeni kod isteyiniz.'
+              );
+            }
+
+            if (verifyOtpHash(otpKey, cleanCode, latestRec.otpHash)) {
+              const claimed = await rawPrisma.phoneOtp.updateMany({
+                where: { id: latestRec.id, usedAt: null },
+                data: { usedAt: new Date() }
+              });
+              if (claimed.count === 1) {
                 otpValid = true;
-                await rawPrisma.phoneOtp.update({
-                  where: { id: rec.id },
+                await rawPrisma.phoneOtp.updateMany({
+                  where: { phone: otpKey, usedAt: null },
                   data: { usedAt: new Date() }
                 });
-                break;
               }
+            } else {
+              const nextAttempts = (latestRec.attempts || 0) + 1;
+              const lockedOut = nextAttempts >= MAX_VERIFY_ATTEMPTS;
+              await rawPrisma.phoneOtp.update({
+                where: { id: latestRec.id },
+                data: {
+                  attempts: nextAttempts,
+                  ...(lockedOut ? { usedAt: new Date() } : {})
+                }
+              });
+              throw new ValidationError(
+                lockedOut
+                  ? 'Çok fazla hatalı kod denemesi yapıldı (5 deneme sınırı aşıldı). Lütfen yeni kod isteyiniz.'
+                  : `Girdiğiniz doğrulama kodu hatalı! (Kalan deneme hakkınız: ${MAX_VERIFY_ATTEMPTS - nextAttempts})`
+              );
             }
           }
         }
       } catch (pgOtpErr) {
+        if (pgOtpErr instanceof ValidationError) throw pgOtpErr;
         console.warn('[PostgreSQL VerifyEmail OTP Warning]', pgOtpErr.message);
       }
 
-      if (!otpValid) {
+      if (!otpValid && !pgHandled) {
         const record = db.getLatestPhoneOtp(otpKey);
         if (record && !record.usedAt) {
           const expiresAtMs = new Date(record.expiresAt).getTime();
-          if (Date.now() <= expiresAtMs + 60 * 1000) {
-            if (verifyOtpHash(otpKey, cleanCode, record.otpHash)) {
-              otpValid = true;
-              db.markOtpUsed(record.id);
-            }
+          if (Date.now() > expiresAtMs + 60 * 1000) {
+            db.markOtpUsed(record.id);
+            throw new ValidationError('Doğrulama kodunun süresi dolmuş. Lütfen yeni kod isteyiniz.');
+          }
+          const currentAttempts = db.incrementOtpAttempts(record.id);
+          if (currentAttempts > MAX_VERIFY_ATTEMPTS) {
+            db.markOtpUsed(record.id);
+            throw new ValidationError(
+              'Çok fazla hatalı kod denemesi yapıldı. Lütfen yeni kod isteyiniz.'
+            );
+          }
+          if (verifyOtpHash(otpKey, cleanCode, record.otpHash)) {
+            otpValid = true;
+            db.markOtpUsed(record.id);
           }
         }
       }

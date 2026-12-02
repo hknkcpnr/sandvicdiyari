@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { db } from '@/lib/db';
-import { assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
 import { logUserActivity } from '@/lib/activityLogger';
 import {
   NotFoundError,
@@ -37,15 +37,51 @@ export async function GET(request, { params }) {
   }
 }
 
+const ALLOWED_PRODUCT_UPDATE_KEYS = new Set([
+  'name',
+  'desc',
+  'price',
+  'category',
+  'badge',
+  'image',
+  'calories',
+  'prepTime',
+  'rating',
+  'stock',
+  'trackStock',
+  'isAvailable',
+  'criticalThreshold',
+  'options',
+  'ingredients',
+  'recipe',
+  'audioUrl',
+  'audioName'
+]);
+
 export async function PUT(request, { params }) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/products/[id]' });
+    requireAnyAdminPermission(
+      request,
+      ['products', 'product_edit', 'manage_prices'],
+      '/api/products/[id]'
+    );
+    checkRateLimit(request, {
+      keyPrefix: 'PUT:/api/products',
+      maxRequests: 40,
+      windowMs: 60 * 1000
+    });
     const resolvedParams = await params;
     const rawId = sanitizeText(resolvedParams.id, 64, 'id', '/api/products/[id]');
     const targetId = !Number.isNaN(Number(rawId)) ? Number(rawId) : rawId;
     const body = await parseJsonBody(request);
 
-    const sanitizedUpdates = { ...body };
+    // Mass Assignment koruması: yalnızca izin verilen ürün alanlarını kopyala
+    const sanitizedUpdates = {};
+    for (const [k, v] of Object.entries(body)) {
+      if (ALLOWED_PRODUCT_UPDATE_KEYS.has(k)) {
+        sanitizedUpdates[k] = v;
+      }
+    }
     if (typeof body.name !== 'undefined') {
       sanitizedUpdates.name = sanitizeText(body.name, 191, 'Ürün Adı', '/api/products/[id]');
       if (!sanitizedUpdates.name) {
@@ -145,7 +181,12 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/products/[id]' });
+    requireAnyAdminPermission(request, ['products', 'product_delete'], '/api/products/[id]');
+    checkRateLimit(request, {
+      keyPrefix: 'DELETE:/api/products',
+      maxRequests: 20,
+      windowMs: 60 * 1000
+    });
     const resolvedParams = await params;
     const rawId = sanitizeText(resolvedParams.id, 64, 'id', '/api/products/[id]');
     const targetId = !Number.isNaN(Number(rawId)) ? Number(rawId) : rawId;

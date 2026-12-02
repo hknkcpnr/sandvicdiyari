@@ -354,11 +354,15 @@ export function validateAndPriceOrderPayload(
         authoritativeUnitPrice = minExpectedPrice;
       }
     } else {
-      const fallbackPrice = Number(itemObj.price);
-      if (Number.isNaN(fallbackPrice) || fallbackPrice <= 0 || fallbackPrice > 10000) {
-        throw new ValidationError(`"${itemName || 'Bilinmeyen Ürün'}" için geçersiz ürün fiyatı.`);
-      }
-      authoritativeUnitPrice = Number(fallbackPrice.toFixed(2));
+      logSecurityEvent({
+        level: 'CRITICAL',
+        category: 'PRICE_TAMPER',
+        endpoint,
+        message: `Katalog dışı ürünle sipariş girişimi engellendi: "${itemName || 'Bilinmeyen Ürün'}" (ID: ${String(itemObj.id ?? '-')})`
+      });
+      throw new ValidationError(
+        `"${itemName || 'Seçilen ürün'}" güncel menü kataloğunda bulunamadı. Lütfen sepetinizi güncelleyip tekrar deneyiniz.`
+      );
     }
 
     calculatedSubtotal += authoritativeUnitPrice * rawQty;

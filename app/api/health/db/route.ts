@@ -5,7 +5,11 @@ import {
   handleApiError,
   jsonSuccess
 } from '@/lib/security/errors';
-import { getOptionalAuthFromRequest, assertProtectedApiAccess } from '@/lib/security/auth';
+import {
+  getOptionalAuthFromRequest,
+  isSuperAdminPayload,
+  requireAnyAdminPermission
+} from '@/lib/security/auth';
 
 export async function GET(request: Request) {
   try {
@@ -21,7 +25,11 @@ export async function GET(request: Request) {
     // Yetki kontrolü: Yalnızca yetkili yönetici detaylı SQL sorgularını ve güvenlik denetim kayıtlarını görebilir.
     // Kimliksiz dış izleyiciler/cron pingler yalnızca temel durum yanıtı alır (Information Disclosure engeli).
     const auth = getOptionalAuthFromRequest(request);
-    const isAdmin = auth && auth.type === 'admin';
+    const isAdmin =
+      Boolean(auth && auth.type === 'admin') &&
+      (isSuperAdminPayload(auth) ||
+        (Array.isArray(auth?.permissions) &&
+          (auth.permissions.includes('api') || auth.permissions.includes('settings'))));
 
     if (!isAdmin) {
       return jsonSuccess({
@@ -78,7 +86,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     // Sızma testi ve derin teşhis çalıştırma işlemi katı admin doğrulaması gerektirir
-    assertProtectedApiAccess(request, { endpoint: '/api/health/db' });
+    requireAnyAdminPermission(request, ['api', 'settings'], '/api/health/db');
 
     const report = await orm.runFullDiagnostics();
     const recentQueries = getRecentSqlQueries(20);

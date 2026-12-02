@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { rawPrisma } from '@/lib/prisma';
-import { assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAdminPermission } from '@/lib/security/auth';
 import { handleApiError } from '@/lib/security/errors';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,12 @@ function getFolderSize(dirPath) {
 
 export async function GET(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/admin/storage' });
+    requireAdminPermission(request, 'settings', '/api/admin/storage');
+    checkRateLimit(request, {
+      keyPrefix: 'GET:/api/admin/storage',
+      maxRequests: 20,
+      windowMs: 60 * 1000
+    });
     const cwd = process.cwd();
 
     // 1. Disk usage via statfs

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { rawPrisma } from '@/lib/prisma';
 import { getClientIp, handleApiError } from '@/lib/security/errors';
-import { assertProtectedApiAccess, checkRateLimit, getCookieValue } from '@/lib/security/auth';
+import { checkRateLimit, getCookieValue, requireAnyAdminPermission } from '@/lib/security/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,7 +102,7 @@ function summarizeVisitorStats(stats) {
 
 export async function GET(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/visitors' });
+    requireAnyAdminPermission(request, ['overview', 'settings', 'view_revenue'], '/api/visitors');
     checkRateLimit(request, {
       keyPrefix: 'GET:/api/visitors',
       maxRequests: 60,

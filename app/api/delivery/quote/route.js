@@ -1,4 +1,4 @@
-import { checkRateLimit, assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAdminPermission } from '@/lib/security/auth';
 import { ValidationError, handleApiError, jsonSuccess, parseJsonBody } from '@/lib/security/errors';
 import { sanitizeText } from '@/lib/security/validation';
 import { getDeliveryQuote, geocodeAddress, clearDeliveryCaches } from '@/lib/deliveryDistance';
@@ -24,7 +24,7 @@ export async function POST(request) {
     const address = sanitizeText(body.address || '', 400, 'Adres', '/api/delivery/quote');
 
     if (body.action === 'geocode-store') {
-      assertProtectedApiAccess(request, { endpoint: '/api/delivery/quote' });
+      requireAdminPermission(request, 'settings', '/api/delivery/quote');
       if (!address || address.length < 5) {
         throw new ValidationError('Lütfen dükkan adresini giriniz.');
       }

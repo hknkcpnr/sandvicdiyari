@@ -3,7 +3,12 @@ import { db } from '@/lib/db';
 import { rawPrisma } from '@/lib/prisma';
 import { DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS } from '@/lib/notificationDefaults';
 import { sanitizeText } from '@/lib/security/validation';
-import { assertProtectedApiAccess, getOptionalAuthFromRequest } from '@/lib/security/auth';
+import {
+  assertProtectedApiAccess,
+  checkRateLimit,
+  getOptionalAuthFromRequest,
+  requireAnyAdminPermission
+} from '@/lib/security/auth';
 import { handleApiError } from '@/lib/security/errors';
 
 export const dynamic = 'force-dynamic';
@@ -311,13 +316,22 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    checkRateLimit(request, {
+      keyPrefix: 'POST:/api/notifications',
+      maxRequests: 30,
+      windowMs: 60 * 1000
+    });
     const body = await request.json();
     const action = sanitizeText(body?.action || 'save_settings', 40, 'action', '/api/notifications');
 
-    // Sistem veya bildirim ayarları değişikliği admin yetkisi gerektirir
+    // Sistem veya bildirim ayarları değişikliği yetkili admin izni gerektirir
     let auth = null;
     if (['save_settings', 'add_broadcast', 'delete_broadcast', 'update_broadcast'].includes(action)) {
-      auth = assertProtectedApiAccess(request, { endpoint: '/api/notifications' });
+      auth = requireAnyAdminPermission(
+        request,
+        ['settings', 'site_content', 'members'],
+        '/api/notifications'
+      );
     } else {
       auth = assertProtectedApiAccess(request, { allowCustomerScoped: true, endpoint: '/api/notifications' });
     }

@@ -6,7 +6,7 @@ import {
   jsonSuccess,
   parseJsonBody
 } from '@/lib/security/errors';
-import { checkRateLimit, assertProtectedApiAccess } from '@/lib/security/auth';
+import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
 import { sanitizeText } from '@/lib/security/validation';
 import { getCachedReviews, setCachedReviews, invalidateReviewsCache } from '@/lib/productCache';
 
@@ -18,7 +18,7 @@ export async function GET(request) {
     const getAll = searchParams.get('all') === 'true';
 
     if (getAll) {
-      assertProtectedApiAccess(request, { endpoint: '/api/reviews' });
+      requireAnyAdminPermission(request, ['reviews', 'settings'], '/api/reviews');
     }
 
     const cacheKey = getAll ? 'all' : 'approved';
@@ -133,7 +133,7 @@ export async function POST(request) {
 
 export async function PATCH(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/reviews' });
+    requireAnyAdminPermission(request, ['reviews', 'settings'], '/api/reviews');
     checkRateLimit(request, {
       keyPrefix: 'PATCH:/api/reviews',
       maxRequests: 30,
@@ -165,7 +165,7 @@ export async function PATCH(request) {
 
 export async function DELETE(request) {
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/reviews' });
+    requireAnyAdminPermission(request, ['reviews', 'settings'], '/api/reviews');
     checkRateLimit(request, {
       keyPrefix: 'DELETE:/api/reviews',
       maxRequests: 20,

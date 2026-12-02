@@ -9,23 +9,56 @@ import {
 import type { PermissionCode } from '@/types/database';
 
 let warnedMissingJwtSecret = false;
+let warnedWeakJwtSecret = false;
 
-function getJwtSecret(): string {
+const KNOWN_EXAMPLE_SECRETS = new Set([
+  'sd_prod_hmac_sha256_secret_key_2026_sandwich_diyari_secure_998877',
+  'sd_local_dev_fallback_secret_2026',
+  'sd_otp_crypto_salt_2026_sandwich_diyari'
+]);
+
+/**
+ * Merkezi kriptografik imzalama anahtarı (JWT, pending registration, OTP HMAC).
+ * Production ortamında sabit/örnek anahtarlara asla düşülmez.
+ */
+export function getAppSigningSecret(purpose = 'jwt'): string {
   const envSecret = (process.env.JWT_SECRET || '').trim();
-  if (envSecret) return envSecret;
-
   const dbUrl = (process.env.DATABASE_URL || '').trim();
-  if (dbUrl) {
+  const isProd = process.env.NODE_ENV === 'production';
+
+  let baseSecret = '';
+  if (envSecret) {
+    if (isProd && KNOWN_EXAMPLE_SECRETS.has(envSecret) && !warnedWeakJwtSecret) {
+      warnedWeakJwtSecret = true;
+      console.warn(
+        '[Auth Security] JWT_SECRET ortam değişkeni .env.example varsayılan değerinde! Lütfen benzersiz güçlü bir anahtar ile değiştirin.'
+      );
+    }
+    // Örnek değer kullanıldıysa ve DATABASE_URL varsa karıştırarak tahmin edilebilirliği kır
+    baseSecret =
+      isProd && KNOWN_EXAMPLE_SECRETS.has(envSecret) && dbUrl
+        ? crypto.createHmac('sha256', dbUrl).update(`sd_hardened:${envSecret}`).digest('hex')
+        : envSecret;
+  } else if (dbUrl) {
     if (!warnedMissingJwtSecret) {
       warnedMissingJwtSecret = true;
       console.warn(
         '[Auth Security] JWT_SECRET ortam değişkeni tanımlı değil; DATABASE_URL üzerinden türetilmiş anahtar kullanılıyor.'
       );
     }
-    return crypto.createHmac('sha256', dbUrl).update('sd_jwt_secret_v1').digest('hex');
+    baseSecret = crypto.createHmac('sha256', dbUrl).update('sd_jwt_secret_v1').digest('hex');
+  } else if (isProd) {
+    throw new Error('CRITICAL SECURITY CONFIG: JWT_SECRET environment variable is required in production.');
+  } else {
+    baseSecret = 'sd_local_dev_fallback_secret_2026';
   }
 
-  return 'sd_local_dev_fallback_secret_2026';
+  if (purpose === 'jwt') return baseSecret;
+  return crypto.createHmac('sha256', baseSecret).update(`sd_purpose:${purpose}`).digest('hex');
+}
+
+function getJwtSecret(): string {
+  return getAppSigningSecret('jwt');
 }
 
 const SCRYPT_PREFIX = 'scrypt$';
@@ -165,9 +198,14 @@ export function verifyJwtToken(token: string): JwtPayload | null {
       return null;
     }
 
+    const header = JSON.parse(base64UrlDecode(encodedHeader)) as { alg?: string; typ?: string };
+    if (header?.alg !== 'HS256') {
+      return null;
+    }
+
     const payload = JSON.parse(base64UrlDecode(encodedPayload)) as JwtPayload;
     const nowSec = Math.floor(Date.now() / 1000);
-    if (payload.exp && nowSec > payload.exp) {
+    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || nowSec > payload.exp) {
       return null;
     }
     return payload;
@@ -270,23 +308,67 @@ export function assertProtectedApiAccess(
   );
 }
 
+export function isSuperAdminPayload(payload: JwtPayload | null | undefined): boolean {
+  if (!payload || payload.type !== 'admin') return false;
+  const email = String(payload.email || '').trim().toLowerCase();
+  return (
+    payload.roleId === 'role_super_admin' ||
+    payload.role === 'Süper Yönetici' ||
+    email === 'admin' ||
+    email === 'admin@sandwichdiyari.com'
+  );
+}
+
 /**
- * Requires an authenticated admin token (or throws AuthenticationError / AuthorizationError)
+ * Requires an authenticated admin token with at least one of the specified permissions
+ * (Super Admin always passes). Blocks direct browser navigation and low-privilege roles.
  */
-export function requireAdminPermission(
+export function requireAnyAdminPermission(
   request: Request,
-  requiredPermission?: PermissionCode
+  allowedPermissions: PermissionCode[],
+  endpoint?: string
 ): JwtPayload {
-  const payload = getOptionalAuthFromRequest(request);
+  const payload = assertProtectedApiAccess(request, { endpoint });
   if (!payload || payload.type !== 'admin') {
     throw new AuthenticationError('Yönetici oturumu doğrulanamadı. Lütfen tekrar giriş yapın.');
   }
+  if (isSuperAdminPayload(payload)) {
+    return payload;
+  }
+  const perms = Array.isArray(payload.permissions) ? payload.permissions : [];
   if (
-    requiredPermission &&
-    Array.isArray(payload.permissions) &&
-    !payload.permissions.includes(requiredPermission)
+    allowedPermissions.length > 0 &&
+    !allowedPermissions.some((perm) => perms.includes(perm))
   ) {
-    throw new AuthorizationError(`Bu işlem için "${requiredPermission}" yetkisi gereklidir.`);
+    throw new AuthorizationError(
+      `Bu işlem için yetkiniz bulunmamaktadır (Gerekli yetki: ${allowedPermissions.join(' veya ')}).`
+    );
+  }
+  return payload;
+}
+
+/**
+ * Requires an authenticated admin token with a specific permission (Super Admin always passes)
+ */
+export function requireAdminPermission(
+  request: Request,
+  requiredPermission?: PermissionCode,
+  endpoint?: string
+): JwtPayload {
+  return requireAnyAdminPermission(
+    request,
+    requiredPermission ? [requiredPermission] : [],
+    endpoint
+  );
+}
+
+/**
+ * Requires a Super Admin session
+ */
+export function requireSuperAdmin(request: Request, endpoint?: string): JwtPayload {
+  const payload = assertProtectedApiAccess(request, { endpoint });
+  if (!payload || !isSuperAdminPayload(payload)) {
+    throw new AuthorizationError('Bu işlem için Süper Yönetici yetkisi gereklidir.');
   }
   return payload;
 }
