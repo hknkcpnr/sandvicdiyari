@@ -13,7 +13,7 @@ const ADMIN_SESSION_KEY = 'sandwich_admin_session';
 const ADMIN_SETTINGS_KEY = 'sandwich_admin_settings';
 const YONETICI_NAV_STORAGE_KEY = 'sd_yonetici_nav_state';
 const VALID_YONETICI_TABS = ['overview', 'finance', 'users', 'logs', 'site_content', 'settings'];
-const VALID_SETTINGS_SUBTABS = ['appearance', 'site_content', 'sound', 'receipt', 'system'];
+const VALID_SETTINGS_SUBTABS = ['appearance', 'delivery', 'site_content', 'sound', 'receipt', 'system'];
 const VALID_SITE_CONTENT_SUBTABS = ['hero', 'campaigns', 'newMenus', 'features', 'reviews', 'story', 'contact'];
 
 const EXPENSE_CATEGORIES = [
@@ -1106,6 +1106,7 @@ export default function YoneticiPage() {
 
   const settingsSubItems = [
     { id: 'appearance', label: 'Arayüz & Renk', icon: 'fa-solid fa-palette' },
+    { id: 'delivery', label: 'Teslimat & Mesafe', icon: 'fa-solid fa-route' },
     { id: 'sound', label: 'Ses & Bildirim', icon: 'fa-solid fa-volume-high' },
     { id: 'receipt', label: 'Fiş Baskı', icon: 'fa-solid fa-receipt' },
     { id: 'system', label: 'Depolama & Yedek', icon: 'fa-solid fa-hard-drive' }

@@ -232,7 +232,7 @@ const VALID_PANEL_TABS = [
   'site_content',
   'settings',
 ];
-const VALID_SETTINGS_SUBTABS = ['appearance', 'site_content', 'sound', 'receipt', 'system'];
+const VALID_SETTINGS_SUBTABS = ['appearance', 'delivery', 'site_content', 'sound', 'receipt', 'system'];
 const VALID_SITE_CONTENT_SUBTABS = ['hero', 'campaigns', 'newMenus', 'features', 'reviews', 'story', 'contact'];
 
 export default function AdminDashboardPage() {
@@ -2917,6 +2917,7 @@ export default function AdminDashboardPage() {
               {currentTab === 'logs' && 'Kullanıcı İşlem & Güvenlik Logları'}
               {currentTab === 'site_content' && 'Sayfa Düzenleri & Vitrin Stüdyosu'}
               {currentTab === 'settings' && (
+                selectedSettingsSubTab === 'delivery' ? 'Sistem Ayarları • Teslimat & Mesafe Tarifesi' :
                 selectedSettingsSubTab === 'sound' ? 'Sistem Ayarları • Ses & Sipariş Bildirimleri' :
                 selectedSettingsSubTab === 'receipt' ? 'Sistem Ayarları • Fiş & Adisyon Baskısı' :
                 selectedSettingsSubTab === 'system' ? 'Sistem Ayarları • Yedekleme & Sistem' :
