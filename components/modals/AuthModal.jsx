@@ -997,12 +997,20 @@ export default function AuthModal() {
       id="auth-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-150"
     >
-      <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl relative border border-stone-200 my-auto max-h-[95vh] overflow-y-auto no-scrollbar grid grid-cols-1 md:grid-cols-12">
+      <div
+        className={`bg-white rounded-3xl w-full shadow-2xl relative border border-stone-200 my-auto max-h-[95vh] overflow-y-auto md:overflow-visible no-scrollbar grid grid-cols-1 md:grid-cols-12 transition-all ${
+          isRegister && !isWaitingApproval ? 'max-w-5xl' : 'max-w-4xl'
+        }`}
+      >
         
         {/* =================================================================== */}
         {/* SOL PANEL: GİRİŞ & KAYIT ÖZEL DİNAMİK MODEL FOTOĞRAFI             */}
         {/* =================================================================== */}
-        <div className="md:col-span-5 relative hidden md:flex flex-col justify-between p-7 text-white overflow-hidden select-none bg-stone-950 border-r border-stone-800">
+        <div
+          className={`${
+            isRegister && !isWaitingApproval ? 'md:col-span-4 rounded-l-3xl' : 'md:col-span-5 rounded-l-3xl'
+          } relative hidden md:flex flex-col justify-between p-6 text-white overflow-hidden select-none bg-stone-950 border-r border-stone-800`}
+        >
           <img
             key={authModalTab + (isWaitingApproval ? '_wait' : '')}
             src={isRegister ? '/images/sandwich_register_model.jpg' : '/images/sandwich_model.jpg'}
@@ -1068,10 +1076,20 @@ export default function AuthModal() {
         {/* =================================================================== */}
         {/* SAĞ PANEL: FORM VE ONAY AKIŞI                                      */}
         {/* =================================================================== */}
-        <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-4">
+        <div
+          className={`${
+            isRegister && !isWaitingApproval
+              ? 'md:col-span-8 p-4 sm:p-5'
+              : 'md:col-span-7 p-6 sm:p-8'
+          } flex flex-col justify-between space-y-3`}
+        >
           <div>
             {/* Üst Kısım: Sekmeler ve Kapat Butonu */}
-            <div className="flex justify-between items-center border-b border-stone-200/80 mb-4 gap-2">
+            <div
+              className={`flex justify-between items-center border-b border-stone-200/80 gap-2 ${
+                isRegister && !isWaitingApproval ? 'mb-3' : 'mb-4'
+              }`}
+            >
               {!isWaitingApproval ? (
                 <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                   <button
@@ -1887,27 +1905,29 @@ export default function AuthModal() {
                 )}
 
                 {/* ----------------------------------------------------------- */}
-                {/* 3. KAYIT OL FORMU (WHATSAPP ONAY TALEBİ ENTEGRELİ)          */}
+                {/* 3. KAYIT OL FORMU (KOMPAKT & SCROLLSUZ DÜZEN)                */}
                 {/* ----------------------------------------------------------- */}
                 {authModalTab === 'register' && (
-                  <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                          Ad Soyad
+                  <form onSubmit={handleRegisterSubmit} className="space-y-2.5">
+                    {/* Satır 1: Ad Soyad | E-Posta | Cep Telefonu */}
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                      <div className="sm:col-span-4">
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Ad Soyad *
                         </label>
                         <input
                           type="text"
                           required
                           value={regName}
                           onChange={(e) => setRegName(e.target.value)}
-                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
+                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
                           placeholder="Adınız Soyadınız"
                         />
                       </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                          E-Posta Adresi
+
+                      <div className="sm:col-span-4 relative">
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          E-Posta Adresi *
                         </label>
                         <input
                           type="email"
@@ -1917,7 +1937,7 @@ export default function AuthModal() {
                             setRegEmail(e.target.value);
                             setFormError('');
                           }}
-                          className={`w-full bg-stone-50 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none text-stone-800 focus:bg-white transition-colors ${
+                          className={`w-full bg-stone-50 border rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none text-stone-800 focus:bg-white transition-colors ${
                             regEmailStatus.state === 'valid'
                               ? 'border-emerald-400 focus:border-emerald-500'
                               : regEmailStatus.state === 'invalid'
@@ -1929,21 +1949,21 @@ export default function AuthModal() {
                           placeholder="ornek@gmail.com"
                         />
                         {regEmailStatus.state === 'checking' && (
-                          <p className="mt-1 text-[11px] text-stone-500 flex items-center gap-1.5">
-                            <i className="fa-solid fa-spinner fa-spin text-[10px]"></i>
-                            <span>{regEmailStatus.message}</span>
+                          <p className="mt-0.5 text-[10px] text-stone-500 flex items-center gap-1">
+                            <i className="fa-solid fa-spinner fa-spin text-[9px]"></i>
+                            <span className="truncate">{regEmailStatus.message}</span>
                           </p>
                         )}
                         {regEmailStatus.state === 'valid' && (
-                          <p className="mt-1 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                            <i className="fa-solid fa-circle-check text-[10px]"></i>
-                            <span>{regEmailStatus.message}</span>
+                          <p className="mt-0.5 text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
+                            <i className="fa-solid fa-circle-check text-[9px]"></i>
+                            <span className="truncate">{regEmailStatus.message}</span>
                           </p>
                         )}
                         {regEmailStatus.state === 'typo' && regEmailStatus.suggestion && (
-                          <div className="mt-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-900">
+                          <div className="mt-1 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 flex items-center justify-between gap-1.5 text-[10px] text-amber-900">
                             <span className="truncate">
-                              Bunu mu demek istediniz? <strong>{regEmailStatus.suggestion}</strong>
+                              <strong>{regEmailStatus.suggestion}</strong>?
                             </span>
                             <button
                               type="button"
@@ -1951,106 +1971,101 @@ export default function AuthModal() {
                                 setRegEmail(regEmailStatus.suggestion);
                                 setFormError('');
                               }}
-                              className="shrink-0 bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold px-2 py-0.5 rounded-lg text-[10px] cursor-pointer transition-colors"
+                              className="shrink-0 bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold px-1.5 py-0.5 rounded text-[10px] cursor-pointer"
                             >
                               Düzelt
                             </button>
                           </div>
                         )}
                         {regEmailStatus.state === 'invalid' && regEmailStatus.message && (
-                          <p className="mt-1 text-[11px] text-rose-600 font-semibold flex items-start gap-1 leading-snug">
-                            <i className="fa-solid fa-triangle-exclamation text-[10px] mt-0.5 shrink-0"></i>
+                          <p className="mt-0.5 text-[10px] text-rose-600 font-semibold flex items-start gap-1 leading-tight">
+                            <i className="fa-solid fa-triangle-exclamation text-[9px] mt-0.5 shrink-0"></i>
                             <span>{regEmailStatus.message}</span>
                           </p>
                         )}
                       </div>
+
+                      <div className="sm:col-span-4">
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Cep Telefonu *
+                        </label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={14}
+                          required
+                          value={regPhone}
+                          onChange={(e) => setRegPhone(formatTurkishPhoneInput(e.target.value))}
+                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white font-mono"
+                          placeholder="05XX XXX XX XX"
+                        />
+                      </div>
                     </div>
 
-                    {/* Telefon Numarası */}
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1.5 flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <i className="fa-solid fa-mobile-screen-button text-brand-600 text-sm"></i>
-                          <span>Cep Telefonu</span>
-                        </span>
-                        <span className="text-[10px] text-stone-400 font-normal">
-                          Sipariş teyidi ve teslimat için
-                        </span>
-                      </label>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        maxLength={14}
-                        required
-                        value={regPhone}
-                        onChange={(e) => setRegPhone(formatTurkishPhoneInput(e.target.value))}
-                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white font-mono"
-                        placeholder="05XX XXX XX XX"
-                      />
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                        <div className="relative">
-                          <div className="flex items-center justify-between mb-1.5">
-                            <label className="block text-xs font-semibold text-stone-700">
-                              Şifre *
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => setShowRegPass((v) => !v)}
-                              className="text-[10px] font-semibold text-stone-500 hover:text-stone-800 cursor-pointer flex items-center gap-1"
-                            >
-                              <i className={`fa-solid ${showRegPass ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-                              <span>{showRegPass ? 'Gizle' : 'Göster'}</span>
-                            </button>
-                          </div>
-                          <input
-                            type={showRegPass ? 'text' : 'password'}
-                            required
-                            minLength={8}
-                            autoComplete="new-password"
-                            value={regPass}
-                            onChange={(e) => setRegPass(e.target.value)}
-                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
-                            placeholder="Örn: Lezzet.2026!"
-                          />
-                          <PasswordStrengthMeter password={regPass} context={{ email: regEmail, name: regName }} />
-                        </div>
-
-                        <div className="relative">
-                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                            Şifre (Tekrar) *
+                    {/* Satır 2: Şifre | Şifre (Tekrar) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+                      <div className="relative">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[11px] font-bold text-stone-700">
+                            Şifre *
                           </label>
-                          <input
-                            type={showRegPass ? 'text' : 'password'}
-                            required
-                            minLength={8}
-                            autoComplete="new-password"
-                            value={regPassConfirm}
-                            onChange={(e) => setRegPassConfirm(e.target.value)}
-                            className={`w-full bg-stone-50 border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none text-stone-800 focus:bg-white ${
-                              regPassConfirm && regPass !== regPassConfirm
-                                ? 'border-rose-400 focus:border-rose-500'
-                                : regPassConfirm && regPass === regPassConfirm
-                                  ? 'border-emerald-400 focus:border-emerald-500'
-                                  : 'border-stone-200 focus:border-brand-500'
-                            }`}
-                            placeholder="Şifrenizi tekrar giriniz"
-                          />
-                          <PasswordMatchIndicator password={regPass} confirmPassword={regPassConfirm} />
+                          <button
+                            type="button"
+                            onClick={() => setShowRegPass((v) => !v)}
+                            className="text-[10px] font-semibold text-stone-500 hover:text-stone-800 cursor-pointer flex items-center gap-1"
+                          >
+                            <i className={`fa-solid ${showRegPass ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                            <span>{showRegPass ? 'Gizle' : 'Göster'}</span>
+                          </button>
                         </div>
+                        <input
+                          type={showRegPass ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          autoComplete="new-password"
+                          value={regPass}
+                          onChange={(e) => setRegPass(e.target.value)}
+                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
+                          placeholder="Örn: Lezzet.2026!"
+                        />
+                        <PasswordStrengthMeter password={regPass} context={{ email: regEmail, name: regName }} />
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                        <div>
-                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                            Bölge / Mahalle Seçimi *
+                      <div className="relative">
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Şifre (Tekrar) *
+                        </label>
+                        <input
+                          type={showRegPass ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          autoComplete="new-password"
+                          value={regPassConfirm}
+                          onChange={(e) => setRegPassConfirm(e.target.value)}
+                          className={`w-full bg-stone-50 border rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none text-stone-800 focus:bg-white ${
+                            regPassConfirm && regPass !== regPassConfirm
+                              ? 'border-rose-400 focus:border-rose-500'
+                              : regPassConfirm && regPass === regPassConfirm
+                                ? 'border-emerald-400 focus:border-emerald-500'
+                                : 'border-stone-200 focus:border-brand-500'
+                          }`}
+                          placeholder="Şifrenizi tekrar giriniz"
+                        />
+                        <PasswordMatchIndicator password={regPass} confirmPassword={regPassConfirm} />
+                      </div>
+                    </div>
+
+                    {/* Satır 3: Bölge / Mahalle | Açık Adres + Tek Satır Mesafe Önizlemesi */}
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                        <div className="sm:col-span-5">
+                          <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                            Bölge / Mahalle *
                           </label>
                           <select
                             value={regNeighborhood}
                             onChange={(e) => setRegNeighborhood(e.target.value)}
-                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white cursor-pointer"
+                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white cursor-pointer"
                           >
                             {TORBALI_NEIGHBORHOODS.map((nh) => (
                               <option key={nh.name} value={nh.name}>
@@ -2060,8 +2075,8 @@ export default function AuthModal() {
                           </select>
                         </div>
 
-                        <div>
-                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                        <div className="sm:col-span-7">
+                          <label className="block text-[11px] font-bold text-stone-700 mb-1">
                             Açık Adres (Sokak, Bina, Daire) *
                           </label>
                           <input
@@ -2069,7 +2084,7 @@ export default function AuthModal() {
                             required
                             value={regAddress}
                             onChange={(e) => setRegAddress(e.target.value)}
-                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
+                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
                             placeholder="Sokak, Bina No, Daire..."
                           />
                         </div>
@@ -2077,83 +2092,80 @@ export default function AuthModal() {
                       <DeliveryQuotePreview
                         address={regAddress ? `[${regNeighborhood}] ${regAddress}` : `[${regNeighborhood}]`}
                         neighborhood={regNeighborhood}
+                        className="mt-0"
+                        compact
                       />
                     </div>
 
-                    {/* Doğrulama Yöntemi Seçimi */}
-                    <div>
-                      <span className="block text-xs font-semibold text-stone-700 mb-1.5">
-                        Hesap Doğrulama Yöntemi
-                      </span>
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => setRegVerifyMethod('email')}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2 ${
+                    {/* Satır 4: Hesap Doğrulama Yöntemi (Kompakt Yatay Butonlar) */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRegVerifyMethod('email')}
+                        className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                          regVerifyMethod === 'email'
+                            ? 'border-brand-500 bg-brand-50/80 ring-1 ring-brand-500/30'
+                            : 'border-stone-200 bg-stone-50 hover:bg-white'
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 text-[11px] ${
                             regVerifyMethod === 'email'
-                              ? 'border-brand-500 bg-brand-50/80 ring-1 ring-brand-500/30'
-                              : 'border-stone-200 bg-stone-50 hover:bg-white'
+                              ? 'bg-brand-600 text-white'
+                              : 'bg-stone-200/80 text-stone-600'
                           }`}
                         >
-                          <span
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs ${
-                              regVerifyMethod === 'email'
-                                ? 'bg-brand-600 text-white'
-                                : 'bg-stone-200/80 text-stone-600'
-                            }`}
-                          >
-                            <i className="fa-solid fa-envelope-circle-check"></i>
+                          <i className="fa-solid fa-envelope-circle-check"></i>
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[11px] font-extrabold text-stone-900 leading-tight">
+                            E-Posta Kodu
                           </span>
-                          <span className="min-w-0">
-                            <span className="block text-xs font-extrabold text-stone-900 leading-tight">
-                              E-Posta Kodu
-                            </span>
-                            <span className="block text-[10px] text-stone-500 leading-tight mt-0.5">
-                              Mailine 6 haneli kod gelir (Anında)
-                            </span>
+                          <span className="block text-[10px] text-stone-500 leading-tight truncate">
+                            Anında 6 haneli kod
                           </span>
-                        </button>
+                        </span>
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() => setRegVerifyMethod('whatsapp')}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2 ${
+                      <button
+                        type="button"
+                        onClick={() => setRegVerifyMethod('whatsapp')}
+                        className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                          regVerifyMethod === 'whatsapp'
+                            ? 'border-emerald-500 bg-emerald-50/80 ring-1 ring-emerald-500/30'
+                            : 'border-stone-200 bg-stone-50 hover:bg-white'
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 text-xs ${
                             regVerifyMethod === 'whatsapp'
-                              ? 'border-emerald-500 bg-emerald-50/80 ring-1 ring-emerald-500/30'
-                              : 'border-stone-200 bg-stone-50 hover:bg-white'
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-stone-200/80 text-stone-600'
                           }`}
                         >
-                          <span
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-sm ${
-                              regVerifyMethod === 'whatsapp'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-stone-200/80 text-stone-600'
-                            }`}
-                          >
-                            <i className="fa-brands fa-whatsapp"></i>
+                          <i className="fa-brands fa-whatsapp"></i>
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[11px] font-extrabold text-stone-900 leading-tight">
+                            WhatsApp Onayı
                           </span>
-                          <span className="min-w-0">
-                            <span className="block text-xs font-extrabold text-stone-900 leading-tight">
-                              WhatsApp Onayı
-                            </span>
-                            <span className="block text-[10px] text-stone-500 leading-tight mt-0.5">
-                              Yönetici WhatsApp ile onaylar
-                            </span>
+                          <span className="block text-[10px] text-stone-500 leading-tight truncate">
+                            Yönetici onayı ile
                           </span>
-                        </button>
-                      </div>
+                        </span>
+                      </button>
                     </div>
 
-                    {/* KVKK Onayı */}
-                    <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-3">
-                      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                    {/* Satır 5: Kompakt KVKK Onayı */}
+                    <div className="bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2">
+                      <label className="flex items-center gap-2 cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={kvkkConsent}
                           onChange={(e) => setKvkkConsent(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded border-stone-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0"
+                          className="w-3.5 h-3.5 rounded border-stone-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0"
                         />
-                        <span className="text-[11px] text-stone-600 leading-snug">
+                        <span className="text-[10.5px] text-stone-600 leading-snug">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -2162,15 +2174,15 @@ export default function AuthModal() {
                             }}
                             className="font-bold text-stone-900 underline hover:text-brand-600 cursor-pointer"
                           >
-                            6698 Sayılı KVKK Kapsamında Aydınlatma Metni
+                            6698 Sayılı KVKK Aydınlatma Metni
                           </button>
-                          &apos;ni okudum. Güvenlik ve sipariş amacıyla verilerimin işlenmesini, e-posta doğrulama ve sipariş onay sürecini kabul ediyorum.
+                          &apos;ni okudum; güvenlik, doğrulama ve sipariş süreçlerini kabul ediyorum.
                         </span>
                       </label>
                     </div>
 
                     {formError && (
-                      <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                      <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3 py-2 rounded-xl flex items-center gap-2">
                         <i className="fa-solid fa-circle-exclamation text-rose-500 shrink-0"></i>
                         <span>{formError}</span>
                       </div>
@@ -2180,7 +2192,7 @@ export default function AuthModal() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className={`w-full disabled:bg-stone-300 text-white font-black py-3 rounded-xl text-sm transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm active:scale-98 ${
+                      className={`w-full disabled:bg-stone-300 text-white font-black py-2.5 rounded-xl text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm active:scale-98 ${
                         regVerifyMethod === 'whatsapp'
                           ? 'bg-emerald-600 hover:bg-emerald-700'
                           : 'bg-brand-600 hover:bg-brand-700'

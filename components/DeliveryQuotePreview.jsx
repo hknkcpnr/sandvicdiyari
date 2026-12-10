@@ -15,7 +15,7 @@ const SOURCE_LABELS = {
   default: 'Adres haritada bulunamadı, tahmini'
 };
 
-export function DeliveryQuoteBadge({ state, className = '' }) {
+export function DeliveryQuoteBadge({ state, className = '', compact = false }) {
   const { loading, quote, error } = state || {};
 
   if (loading) {
@@ -49,13 +49,41 @@ export function DeliveryQuoteBadge({ state, className = '' }) {
         <i className="fa-solid fa-ban mt-0.5"></i>
         <span>
           Adresiniz yaklaşık <strong>{quote.distanceKm} km</strong> uzaklıkta. Paket servis yalnızca{' '}
-          <strong>{quote.maxKm} km</strong>'ye kadar yapılmaktadır.
+          <strong>{quote.maxKm} km</strong>&apos;ye kadar yapılmaktadır.
         </span>
       </div>
     );
   }
 
   const isFree = Number(quote.fee) === 0;
+  if (compact) {
+    return (
+      <div
+        className={`text-[11px] rounded-lg px-2.5 py-1 border flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 ${
+          isFree ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-900'
+        } ${className}`}
+        title={quote.tariff || ''}
+      >
+        <span className="font-bold flex items-center gap-1.5">
+          <i className="fa-solid fa-route text-[10px]"></i>
+          <span>
+            {quote.approximate ? '~' : ''}
+            {quote.distanceKm} km
+            {quote.durationMin ? ` • ~${quote.durationMin} dk` : ''}
+          </span>
+          {quote.matchedTier && (
+            <span className="text-[10px] opacity-75 font-semibold">
+              ({quote.matchedTier.minKm}–{quote.matchedTier.maxKm} km)
+            </span>
+          )}
+        </span>
+        <span className="font-black">
+          {isFree ? 'Teslimat Ücretsiz' : `Teslimat: +₺${Number(quote.fee).toFixed(0)}`}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`text-[11px] rounded-lg px-2.5 py-1.5 border flex flex-wrap items-center gap-x-2 gap-y-0.5 ${
@@ -89,7 +117,13 @@ export function DeliveryQuoteBadge({ state, className = '' }) {
 /**
  * Kayıt formu vb. yerlerde adres girilirken anlık mesafe/ücret önizlemesi.
  */
-export default function DeliveryQuotePreview({ address, neighborhood = '', orderAmount = 0, className = 'mt-1.5' }) {
+export default function DeliveryQuotePreview({
+  address,
+  neighborhood = '',
+  orderAmount = 0,
+  className = 'mt-1.5',
+  compact = false
+}) {
   const state = useDeliveryQuote(address, neighborhood, orderAmount);
-  return <DeliveryQuoteBadge state={state} className={className} />;
+  return <DeliveryQuoteBadge state={state} className={className} compact={compact} />;
 }
