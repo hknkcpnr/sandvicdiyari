@@ -28,6 +28,7 @@ const MembersTab = dynamic(() => import('@/components/admin/MembersTab'), { ssr:
 const OptionsManagementTab = dynamic(() => import('@/components/admin/OptionsManagementTab'), { ssr: false, loading: TabLoadingFallback });
 import { buildWhatsAppOrderConfirmUrl } from '@/lib/phoneUtils';
 import { getOrderPauseState } from '@/lib/orderPause';
+import { parseDeliveryDistanceTag } from '@/lib/deliveryPricing';
 import { printThermalReceipt, generateReceiptHtml } from '@/lib/thermalReceipt';
 import { fetchAdminUsersCached, invalidateAdminUsersCache } from '@/lib/adminUsersCache';
 import {
@@ -3312,7 +3313,8 @@ export default function AdminDashboardPage() {
                   const rawNotesStr = String(order.notes || order.orderNote || '');
                   const prefersPhoneConfirm = rawNotesStr.includes('TELEFON İLE ARANMAK İSTİYOR');
                   const prefersWhatsappConfirm = rawNotesStr.includes('WHATSAPP İLE ONAY');
-                  const cleanCustomerNote = rawNotesStr
+                  const parsedDelivery = parseDeliveryDistanceTag(rawNotesStr);
+                  const cleanCustomerNote = parsedDelivery.cleanNote
                     .replace(/\[ONAY TERCİHİ:[^\]]*\]/gi, '')
                     .trim();
 
@@ -3462,6 +3464,21 @@ export default function AdminDashboardPage() {
                                   <i className="fa-solid fa-location-dot text-blue-500 text-[10px] shrink-0"></i>
                                   <span className="truncate max-w-[240px] sm:max-w-md">{order.address}</span>
                                 </a>
+                              )}
+
+                              {parsedDelivery.distanceKm !== null && (
+                                <span
+                                  className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md font-extrabold text-[10px] shrink-0"
+                                  title="Dükkana olan tahmini araç yolu mesafesi ve teslimat ücreti"
+                                >
+                                  <i className="fa-solid fa-route text-amber-600 text-[9px]"></i>
+                                  <span>{parsedDelivery.distanceKm} km</span>
+                                  {Number(order.deliveryFee ?? parsedDelivery.fee ?? 0) > 0 && (
+                                    <span className="text-amber-950">
+                                      • ₺{Number(order.deliveryFee ?? parsedDelivery.fee).toFixed(0)}
+                                    </span>
+                                  )}
+                                </span>
                               )}
 
                               {isCourierEnabled && (

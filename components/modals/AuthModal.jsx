@@ -10,7 +10,7 @@ import {
 } from '@/store/slices/uiSlice';
 import { login } from '@/store/slices/authSlice';
 import { formatTurkishPhoneInput, isValidTurkishPhone, toWhatsAppPhone } from '@/lib/phoneUtils';
-import { MIN_ORDER_AMOUNT } from '@/lib/openingHours';
+import { MIN_ORDER_AMOUNT, TORBALI_NEIGHBORHOODS } from '@/lib/openingHours';
 import { validateEmailClient } from '@/lib/emailValidation';
 import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
 import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
@@ -82,6 +82,7 @@ export default function AuthModal() {
     suggestion: ''
   });
   const [regPhone, setRegPhone] = useState('');
+  const [regNeighborhood, setRegNeighborhood] = useState(TORBALI_NEIGHBORHOODS[0].name);
   const [regAddress, setRegAddress] = useState('');
   const [regPass, setRegPass] = useState('');
   const [regPassConfirm, setRegPassConfirm] = useState('');
@@ -777,11 +778,15 @@ export default function AuthModal() {
     }
 
     const formattedPhone = formatTurkishPhoneInput(regPhone);
+    const fullRegAddress =
+      regNeighborhood && regNeighborhood !== 'Diğer / Açık Adres'
+        ? `[${regNeighborhood}] ${regAddress.trim()}`
+        : regAddress.trim();
     const newUserData = {
       name: regName,
       email: regEmail,
       phone: formattedPhone,
-      address: regAddress,
+      address: fullRegAddress,
       pass: regPass,
       confirmPass: regPassConfirm,
       phoneVerified: false
@@ -2037,20 +2042,42 @@ export default function AuthModal() {
                         </div>
                       </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                          Teslimat Adresi
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={regAddress}
-                          onChange={(e) => setRegAddress(e.target.value)}
-                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
-                          placeholder="Mahalle, Sokak, No..."
-                        />
-                        <DeliveryQuotePreview address={regAddress} />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                            Bölge / Mahalle Seçimi *
+                          </label>
+                          <select
+                            value={regNeighborhood}
+                            onChange={(e) => setRegNeighborhood(e.target.value)}
+                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white cursor-pointer"
+                          >
+                            {TORBALI_NEIGHBORHOODS.map((nh) => (
+                              <option key={nh.name} value={nh.name}>
+                                {nh.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                            Açık Adres (Sokak, Bina, Daire) *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={regAddress}
+                            onChange={(e) => setRegAddress(e.target.value)}
+                            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
+                            placeholder="Sokak, Bina No, Daire..."
+                          />
+                        </div>
                       </div>
+                      <DeliveryQuotePreview
+                        address={regAddress ? `[${regNeighborhood}] ${regAddress}` : `[${regNeighborhood}]`}
+                        neighborhood={regNeighborhood}
+                      />
                     </div>
 
                     {/* Doğrulama Yöntemi Seçimi */}

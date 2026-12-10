@@ -38,13 +38,31 @@ export async function POST(request) {
       return jsonSuccess({ data: { lat: point.lat, lng: point.lng, label: point.label } });
     }
 
-    if (!address || address.replace(/^\s*\[[^\]]*\]\s*/, '').trim().length < 5) {
-      throw new ValidationError('Teslimat ücretini hesaplamak için açık adresinizi giriniz.');
-    }
+    const lat = body.lat !== undefined && body.lat !== null && body.lat !== '' ? Number(body.lat) : null;
+    const lng = body.lng !== undefined && body.lng !== null && body.lng !== '' ? Number(body.lng) : null;
+    const hasValidGps =
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180;
+
     const neighborhood = sanitizeText(body.neighborhood || '', 120, 'Mahalle', '/api/delivery/quote');
+    const hasRegion = Boolean(neighborhood && neighborhood !== 'Diğer / Açık Adres');
+
+    if (!hasValidGps && !hasRegion && (!address || address.replace(/^\s*\[[^\]]*\]\s*/, '').trim().length < 5)) {
+      throw new ValidationError('Teslimat ücretini hesaplamak için bölge seçiniz veya açık adresinizi giriniz.');
+    }
     const orderAmount = Math.max(0, Math.min(100000, Number(body.orderAmount) || 0));
 
-    const quote = await getDeliveryQuote({ address, neighborhood, orderAmount });
+    const quote = await getDeliveryQuote({
+      address,
+      neighborhood,
+      orderAmount,
+      lat: hasValidGps ? lat : null,
+      lng: hasValidGps ? lng : null
+    });
     return jsonSuccess({ data: quote });
   } catch (error) {
     return handleApiError(error, '/api/delivery/quote', request);

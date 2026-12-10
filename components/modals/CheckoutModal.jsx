@@ -49,24 +49,73 @@ export default function CheckoutModal() {
     };
   }, [isCheckoutModalOpen]);
 
+  const [customerCoords, setCustomerCoords] = useState(null); // { lat, lng } | null
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsError, setGpsError] = useState('');
+
   useEffect(() => {
     if (currentUser) {
       setName(currentUser.name || '');
       setPhone(formatTurkishPhoneInput(currentUser.phone || ''));
-      setAddress(currentUser.address || '');
+      const rawAddr = String(currentUser.address || '');
+      const bracketMatch = rawAddr.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
+      if (bracketMatch) {
+        const matchedNh = TORBALI_NEIGHBORHOODS.find(
+          (n) => n.name.toLocaleLowerCase('tr-TR') === bracketMatch[1].trim().toLocaleLowerCase('tr-TR')
+        );
+        if (matchedNh) {
+          setNeighborhood(matchedNh.name);
+          setAddress(bracketMatch[2].trim());
+        } else {
+          setAddress(rawAddr);
+        }
+      } else {
+        setAddress(rawAddr);
+      }
       setErrorMsg('');
     } else {
       setName('');
       setPhone('');
       setAddress('');
     }
+    setCustomerCoords(null);
+    setGpsError('');
     setConfirmationMethod('whatsapp');
   }, [currentUser, isCheckoutModalOpen]);
 
-  // Dükkan ↔ teslimat adresi arası araç yolu mesafesine göre otomatik teslimat ücreti
-  const quoteAddress = address.trim() ? `[${neighborhood}] ${address.trim()}` : '';
+  const handleUseMyLocation = () => {
+    setGpsError('');
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsError('Tarayıcınız konum paylaşımını desteklemiyor.');
+      return;
+    }
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCustomerCoords({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6))
+        });
+        setGpsLoading(false);
+      },
+      (err) => {
+        setGpsLoading(false);
+        if (err?.code === 1) {
+          setGpsError('Konum izni reddedildi. Adresinizi yazarak devam edebilirsiniz.');
+        } else {
+          setGpsError('Konum alınamadı. Lütfen açık adresinizi yazarak devam edin.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
+  // Dükkan sabit koordinatı ↔ seçilen bölge / açık adres / GPS arası mesafe ve teslimat ücreti
+  const quoteAddress = address.trim() ? `[${neighborhood}] ${address.trim()}` : `[${neighborhood}]`;
   const deliveryState = useDeliveryQuote(quoteAddress, neighborhood, grandTotal, {
-    enabled: Boolean(isCheckoutModalOpen && currentUser)
+    enabled: Boolean(isCheckoutModalOpen && currentUser),
+    lat: customerCoords?.lat ?? null,
+    lng: customerCoords?.lng ?? null
   });
   const deliveryQuote = deliveryState.quote;
   const isOutOfRange = Boolean(deliveryQuote?.outOfRange);
@@ -356,6 +405,8 @@ export default function CheckoutModal() {
           customerAddress: fullAddress,
           address: fullAddress,
           neighborhood,
+          customerLat: customerCoords?.lat ?? null,
+          customerLng: customerCoords?.lng ?? null,
           paymentMethod,
           items,
           couponCode: coupon?.code || null,
@@ -684,9 +735,34 @@ export default function CheckoutModal() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div className="md:col-span-5">
-              <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
-                Açık Adres (Sokak, Bina No, Torbalı) <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
+                  Açık Adres (Sokak, Bina No, Torbalı) <span className="text-rose-500">*</span>
+                </label>
+                {customerCoords ? (
+                  <button
+                    type="button"
+                    onClick={() => setCustomerCoords(null)}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 cursor-pointer shrink-0"
+                    title="GPS konumunu kaldır"
+                  >
+                    <i className="fa-solid fa-location-crosshairs"></i>
+                    <span>GPS Aktif</span>
+                    <i className="fa-solid fa-xmark text-[9px] ml-0.5"></i>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={gpsLoading}
+                    onClick={handleUseMyLocation}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-2 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    title="En isabetli mesafe ölçümü için GPS konumunuzu paylaşın"
+                  >
+                    <i className={`fa-solid ${gpsLoading ? 'fa-spinner animate-spin' : 'fa-location-crosshairs'}`}></i>
+                    <span>{gpsLoading ? 'Alınıyor...' : 'Konumumu Kullan'}</span>
+                  </button>
+                )}
+              </div>
               <input
                 type="text"
                 id="order-address"
@@ -696,6 +772,9 @@ export default function CheckoutModal() {
                 className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
                 placeholder="Örn: Hüseyin Kurtuldu Sok. No:32..."
               />
+              {gpsError && (
+                <p className="text-[10px] text-rose-600 font-semibold mt-1">{gpsError}</p>
+              )}
               <DeliveryQuoteBadge state={deliveryState} className="mt-1.5" />
             </div>
 

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleCart, openCheckoutModal, openAuthModal, showMessageModal } from '@/store/slices/uiSlice';
 import { changeQuantity, removeItem, applyCoupon, removeCoupon, addToCart, VALID_COUPONS } from '@/store/slices/cartSlice';
 import { getRestaurantStatus, MIN_ORDER_AMOUNT } from '@/lib/openingHours';
 import { resolveSauceImage, resolveExtraImage } from '@/lib/productOptionsDefaults';
+import { DEFAULT_DELIVERY_SETTINGS, describeDeliveryTariff, normalizeDeliverySettings } from '@/lib/deliveryPricing';
 
 function extractCartItemSelections(item) {
   const rawDetails = typeof item?.details === 'string' ? item.details : '';
@@ -129,7 +130,24 @@ export default function CartDrawer() {
 
   const [couponCodeInput, setCouponCodeInput] = useState('');
   const [couponError, setCouponError] = useState('');
+  const [deliverySettings, setDeliverySettings] = useState(DEFAULT_DELIVERY_SETTINGS);
   const restaurantStatus = getRestaurantStatus();
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    let cancelled = false;
+    fetch('/api/admin/settings', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled && j?.success && j?.data) {
+          setDeliverySettings(normalizeDeliverySettings(j.data));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isCartOpen]);
 
   if (!isCartOpen) return null;
 
@@ -500,9 +518,20 @@ export default function CartDrawer() {
                 </div>
               )}
 
-              <div className="flex justify-between">
-                <span>Paket Servis Ücreti</span>
-                <span className="text-emerald-600 font-bold">Ücretsiz</span>
+              <div className="space-y-0.5">
+                <div className="flex justify-between">
+                  <span>Paket Servis Ücreti</span>
+                  {deliverySettings.deliveryPricingEnabled ? (
+                    <span className="text-amber-700 font-bold">Adrese göre hesaplanır</span>
+                  ) : (
+                    <span className="text-emerald-600 font-bold">Ücretsiz</span>
+                  )}
+                </div>
+                {deliverySettings.deliveryPricingEnabled && (
+                  <p className="text-[10px] text-stone-500 text-right leading-snug">
+                    {describeDeliveryTariff(deliverySettings)}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-between text-base font-extrabold text-stone-900 pt-2 border-t border-stone-200">

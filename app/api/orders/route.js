@@ -200,12 +200,16 @@ export async function POST(request) {
     // MESAFEYE DAYALI TESLİMAT ÜCRETİ: İstemcinin gönderdiği ücrete güvenilmez,
     // dükkan ↔ adres arası araç yolu mesafesi sunucuda hesaplanır.
     const rawAddressForQuote = String(body.customerAddress || body.address || '').slice(0, 400);
+    const rawCustomerLat = body.customerLat !== undefined && body.customerLat !== null ? Number(body.customerLat) : null;
+    const rawCustomerLng = body.customerLng !== undefined && body.customerLng !== null ? Number(body.customerLng) : null;
     let deliveryQuote = null;
     try {
       deliveryQuote = await getDeliveryQuote({
         address: rawAddressForQuote,
         neighborhood: String(body.neighborhood || '').slice(0, 120),
-        orderAmount: 0
+        orderAmount: 0,
+        lat: Number.isFinite(rawCustomerLat) ? rawCustomerLat : null,
+        lng: Number.isFinite(rawCustomerLng) ? rawCustomerLng : null
       });
     } catch (quoteErr) {
       console.warn('Delivery quote warning:', quoteErr?.message);

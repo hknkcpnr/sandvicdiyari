@@ -209,8 +209,8 @@ export function handleApiError(
           error instanceof AuthenticationError || error instanceof AuthorizationError
             ? 'AUTH'
             : error instanceof RateLimitError
-            ? 'RATE_LIMIT'
-            : 'VALIDATION',
+              ? 'RATE_LIMIT'
+              : 'VALIDATION',
         endpoint,
         ip,
         message: `[${error.errorCode}] ${error.message}`

@@ -8,6 +8,15 @@ import { DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS } from '@/lib/notificationDefaul
 import { BANNER_THEMES } from '@/components/CustomerAnnouncementBanner';
 import { getOrderPauseState } from '@/lib/orderPause';
 import { printTestThermalReceipt, generateReceiptHtml, getSampleThermalOrder } from '@/lib/thermalReceipt';
+import {
+  DEFAULT_DELIVERY_SETTINGS,
+  DEFAULT_DELIVERY_TIERS,
+  calculateDeliveryFee,
+  describeDeliveryTariff,
+  haversineKm,
+  normalizeDeliverySettings
+} from '@/lib/deliveryPricing';
+import { TORBALI_NEIGHBORHOODS } from '@/lib/openingHours';
 
 export const DEFAULT_ADMIN_SETTINGS = {
   courierModuleEnabled: false,
@@ -31,6 +40,7 @@ export const DEFAULT_ADMIN_SETTINGS = {
   receiptPaperWidth: '80mm',
   receiptCopies: 1,
   receiptShowNotes: true,
+  ...DEFAULT_DELIVERY_SETTINGS,
 };
 
 const SETTINGS_PAGES = {
@@ -66,6 +76,14 @@ const SETTINGS_PAGES = {
     icon: 'fa-solid fa-receipt',
     desc: 'Yazıcıdan çıkacak müşteri adisyon ve paket servis fişindeki işletme adı, telefon ve alt notları düzenleyin.',
   },
+  delivery: {
+    id: 'delivery',
+    title: 'Mesafeye Dayalı Teslimat Ücreti & Dükkan Konumu',
+    badge: 'Araç Yolu Mesafe Tarifesi',
+    badgeColor: 'bg-orange-50 text-orange-800 border-orange-200',
+    icon: 'fa-solid fa-route',
+    desc: 'Dükkan koordinatını belirleyin, ücretsiz mesafeyi, km başı ücreti ve maksimum servis menzilini yönetin.',
+  },
   system: {
     id: 'system',
     title: 'Sistem, Depolama & Veri Yedekleme',
@@ -85,9 +103,11 @@ export default function SettingsTab({
   onSubTabChange,
   showToast,
 }) {
-  const [settings, setSettings] = useState(currentSettings || DEFAULT_ADMIN_SETTINGS);
+  const [settings, setSettings] = useState({ ...DEFAULT_ADMIN_SETTINGS, ...(currentSettings || {}) });
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [activeSubTab, setActiveSubTab] = useState(initialSubTab); // 'appearance' | 'users' | 'sound' | 'receipt' | 'system'
+  const [geocodingStore, setGeocodingStore] = useState(false);
+  const [geocodeStatus, setGeocodeStatus] = useState({ type: '', text: '' });
+  const [activeSubTab, setActiveSubTab] = useState(initialSubTab); // 'appearance' | 'delivery' | 'sound' | 'receipt' | 'system'
   const [soundViewMode, setSoundViewMode] = useState('pos_sound'); // 'pos_sound' | 'customer_notif'
   const [showUrlSoundInput, setShowUrlSoundInput] = useState(false);
 
@@ -212,17 +232,26 @@ export default function SettingsTab({
       }));
     } catch {}
 
-    // Load admin settings from server (courierModuleEnabled etc.)
+    // Load admin settings from server (courierModuleEnabled, delivery pricing, store coords, etc.)
     fetch('/api/admin/settings', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
         if (j?.success && j?.data) {
           const courierVal = j.data.courierModuleEnabled === true;
-          setSettings((prev) => ({ ...prev, courierModuleEnabled: courierVal }));
+          const normalizedDelivery = normalizeDeliverySettings(j.data);
+          const serverPatch = {
+            courierModuleEnabled: courierVal,
+            ...normalizedDelivery,
+            ...(j.data.storeName ? { storeName: j.data.storeName } : {}),
+            ...(j.data.storeAddress ? { storeAddress: j.data.storeAddress } : {}),
+            ...(j.data.storePhone ? { storePhone: j.data.storePhone } : {}),
+            ...(j.data.receiptFooter ? { receiptFooter: j.data.receiptFooter } : {})
+          };
+          setSettings((prev) => ({ ...prev, ...serverPatch }));
           try {
             const raw = localStorage.getItem('sandwich_admin_settings');
             const parsed = raw ? JSON.parse(raw) : {};
-            localStorage.setItem('sandwich_admin_settings', JSON.stringify({ ...parsed, courierModuleEnabled: courierVal }));
+            localStorage.setItem('sandwich_admin_settings', JSON.stringify({ ...parsed, ...serverPatch }));
             localStorage.setItem('sd_courier_module_enabled', String(courierVal));
           } catch {}
         }
@@ -511,6 +540,41 @@ export default function SettingsTab({
     setSavedSuccess(false);
   };
 
+  // Dükkan adresinden harita koordinatı bul
+  const handleGeocodeStore = async () => {
+    const addr = String(settings.storeAddress || '').trim();
+    if (addr.length < 5) {
+      setGeocodeStatus({ type: 'error', text: 'Lütfen önce geçerli bir şube adresi giriniz.' });
+      return;
+    }
+    setGeocodingStore(true);
+    setGeocodeStatus({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/delivery/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'geocode-store', address: addr })
+      });
+      const json = await res.json();
+      if (!json?.success || !json?.data) {
+        setGeocodeStatus({ type: 'error', text: json?.error || 'Adres koordinatı bulunamadı.' });
+        return;
+      }
+      const nextLat = Number(Number(json.data.lat).toFixed(6));
+      const nextLng = Number(Number(json.data.lng).toFixed(6));
+      setSettings((prev) => ({ ...prev, storeLat: nextLat, storeLng: nextLng }));
+      setSavedSuccess(false);
+      setGeocodeStatus({
+        type: 'success',
+        text: `Konum bulundu: ${nextLat}, ${nextLng} (${json.data.label || addr}). Kaydet butonuna basarak uygulayın.`
+      });
+    } catch {
+      setGeocodeStatus({ type: 'error', text: 'Harita servisine bağlanılamadı. Koordinatları elle girebilirsiniz.' });
+    } finally {
+      setGeocodingStore(false);
+    }
+  };
+
   // Ayarları Kaydet
   const handleSave = async () => {
     const customList = Array.isArray(settings.customSounds) ? settings.customSounds : [];
@@ -528,6 +592,42 @@ export default function SettingsTab({
       settings.soundVolume || 80,
       activeInterval
     );
+
+    // Sistem, fiş ve mesafeye dayalı teslimat ayarlarını sunucuya kaydet
+    try {
+      const normalizedDelivery = normalizeDeliverySettings(settings);
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courierModuleEnabled: settings.courierModuleEnabled === true,
+          fontSize: settings.fontSize,
+          density: settings.density,
+          storeName: settings.storeName,
+          storeAddress: settings.storeAddress,
+          storePhone: settings.storePhone,
+          receiptFooter: settings.receiptFooter,
+          showPricesOnReceipt: settings.showPricesOnReceipt !== false,
+          showPhoneOnReceipt: settings.showPhoneOnReceipt !== false,
+          autoPrintOnApproval: settings.autoPrintOnApproval !== false,
+          receiptPaperWidth: settings.receiptPaperWidth || '80mm',
+          receiptCopies: Number(settings.receiptCopies) || 1,
+          receiptShowNotes: settings.receiptShowNotes !== false,
+          ...normalizedDelivery
+        })
+      });
+      const json = await res.json();
+      if (json?.success && json?.data) {
+        setSettings((prev) => ({ ...prev, ...normalizeDeliverySettings(json.data) }));
+        if (showToast) {
+          showToast('Tüm sistem ve teslimat ayarları kaydedildi!', 'success');
+        }
+      } else if (json && !json.success && showToast) {
+        showToast(json.error || 'Ayarlar sunucuya kaydedilemedi.', 'error');
+      }
+    } catch (err) {
+      console.warn('Admin settings save warning:', err);
+    }
 
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
@@ -890,6 +990,7 @@ export default function SettingsTab({
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none min-w-0">
           {[
             { id: 'appearance', label: 'Arayüz & Renk', icon: 'fa-solid fa-palette' },
+            { id: 'delivery', label: 'Teslimat & Mesafe', icon: 'fa-solid fa-route' },
             { id: 'sound', label: 'Ses & Bildirim', icon: 'fa-solid fa-bell' },
             { id: 'receipt', label: 'Fiş Baskı', icon: 'fa-solid fa-print' },
             { id: 'system', label: 'Depolama & Yedek', icon: 'fa-solid fa-database' },
@@ -2094,6 +2195,455 @@ export default function SettingsTab({
           )}
         </div>
       )}
+
+      {/* SEKME 4: SİSTEM VE YEDEKLEME */}
+      {activeSubTab === 'delivery' && (() => {
+        const normalized = normalizeDeliverySettings(settings);
+        const currentTiers = Array.isArray(settings.deliveryTiers) && settings.deliveryTiers.length > 0
+          ? settings.deliveryTiers
+          : DEFAULT_DELIVERY_TIERS;
+        const sampleDistances = [0.8, 2.5, 4.5, 7, 12, 18];
+
+        const handleTierChange = (idx, field, val) => {
+          const next = currentTiers.map((t, i) =>
+            i === idx ? { ...t, [field]: val === '' ? '' : Number(val) } : t
+          );
+          handleChange('deliveryTiers', next);
+        };
+
+        const handleAddTier = () => {
+          const last = currentTiers[currentTiers.length - 1] || { maxKm: 0, fee: 0 };
+          const nextMin = Number(last.maxKm) || 0;
+          const nextMax = nextMin + 5;
+          const nextFee = (Number(last.fee) || 0) + 20;
+          const next = [
+            ...currentTiers,
+            { id: `tier_${Date.now()}`, minKm: nextMin, maxKm: nextMax, fee: nextFee }
+          ];
+          setSettings((prev) => ({
+            ...prev,
+            deliveryTiers: next,
+            deliveryMaxKm: Math.max(Number(prev.deliveryMaxKm) || 0, nextMax)
+          }));
+          setSavedSuccess(false);
+        };
+
+        const handleRemoveTier = (idx) => {
+          if (currentTiers.length <= 1) return;
+          const next = currentTiers.filter((_, i) => i !== idx);
+          handleChange('deliveryTiers', next);
+        };
+
+        const handleResetTiers = () => {
+          setSettings((prev) => ({
+            ...prev,
+            deliveryPricingMode: 'tiers',
+            deliveryTiers: DEFAULT_DELIVERY_TIERS.map((t) => ({ ...t })),
+            deliveryMaxKm: 15
+          }));
+          setSavedSuccess(false);
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Sol: Dükkan Sabit Koordinatı & Aktif/Pasif */}
+            <div className="lg:col-span-5 bg-white p-4 rounded-xl border border-stone-200/90 shadow-2xs space-y-3.5">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                <div>
+                  <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                    <i className="fa-solid fa-store text-brand-600"></i>
+                    <span>Dükkan Sabit Koordinatı</span>
+                  </h3>
+                  <p className="text-[11px] text-stone-500">Müşterinin seçtiği konum ile aradaki mesafe buradan ölçülür</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleChange('deliveryPricingEnabled', !normalized.deliveryPricingEnabled)}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    normalized.deliveryPricingEnabled
+                      ? 'bg-emerald-600 text-white shadow-2xs'
+                      : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
+                  }`}
+                >
+                  <i className={`fa-solid ${normalized.deliveryPricingEnabled ? 'fa-toggle-on' : 'fa-toggle-off'}`}></i>
+                  <span>{normalized.deliveryPricingEnabled ? 'Aktif' : 'Kapalı (Ücretsiz)'}</span>
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-stone-700 block">Dükkan Açık Adresi</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={settings.storeAddress || ''}
+                    onChange={(e) => handleChange('storeAddress', e.target.value)}
+                    placeholder="Torbalı Mah. Hüseyin Kurtuldu Sok. No:32 Torbalı/İZMİR"
+                    className="flex-1 text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-medium text-stone-900 focus:outline-none focus:border-brand-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={geocodingStore}
+                    onClick={handleGeocodeStore}
+                    className="bg-stone-900 hover:bg-black disabled:opacity-50 text-white text-[11px] font-bold px-3 py-2 rounded-lg shrink-0 cursor-pointer flex items-center gap-1.5 transition-colors"
+                  >
+                    <i className={`fa-solid ${geocodingStore ? 'fa-spinner animate-spin' : 'fa-location-crosshairs'}`}></i>
+                    <span>Adresten Bul</span>
+                  </button>
+                </div>
+                {geocodeStatus.text && (
+                  <p
+                    className={`text-[11px] font-semibold rounded-lg px-2.5 py-1.5 border ${
+                      geocodeStatus.type === 'success'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-700'
+                    }`}
+                  >
+                    {geocodeStatus.text}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">Enlem (Latitude)</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={settings.storeLat ?? DEFAULT_DELIVERY_SETTINGS.storeLat}
+                    onChange={(e) => handleChange('storeLat', e.target.value)}
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-mono font-semibold text-stone-900 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">Boylam (Longitude)</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={settings.storeLng ?? DEFAULT_DELIVERY_SETTINGS.storeLng}
+                    onChange={(e) => handleChange('storeLng', e.target.value)}
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-mono font-semibold text-stone-900 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-stone-100">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">Maks. Servis Menzili (km)</label>
+                  <input
+                    type="number"
+                    min="0.5"
+                    max="200"
+                    step="0.5"
+                    value={settings.deliveryMaxKm ?? DEFAULT_DELIVERY_SETTINGS.deliveryMaxKm}
+                    onChange={(e) => handleChange('deliveryMaxKm', e.target.value)}
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">Ücretsiz Sepet Limiti (₺)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100000"
+                    step="50"
+                    value={settings.deliveryFreeOverAmount ?? DEFAULT_DELIVERY_SETTINGS.deliveryFreeOverAmount}
+                    onChange={(e) => handleChange('deliveryFreeOverAmount', e.target.value)}
+                    placeholder="0 = kapalı"
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 bg-sky-50/80 border border-sky-200/80 rounded-xl px-3 py-2 text-[11px] text-sky-900">
+                <span className="font-semibold">Dükkan pinini Google Haritalar&apos;da doğrula:</span>
+                <a
+                  href={`https://www.google.com/maps?q=${encodeURIComponent(`${normalized.storeLat},${normalized.storeLng}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-sky-600 hover:bg-sky-700 text-white font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 shrink-0 transition-colors"
+                >
+                  <i className="fa-solid fa-map-location-dot"></i>
+                  <span>Haritada Aç</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Sağ: Dinamik Mesafe Aralıkları / Fiyat Artışı Editörü */}
+            <div className="lg:col-span-7 bg-white p-4 rounded-xl border border-stone-200/90 shadow-2xs space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                <div>
+                  <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                    <i className="fa-solid fa-layer-group text-brand-600"></i>
+                    <span>Dinamik Mesafe Fiyat Artış Kuralları</span>
+                  </h3>
+                  <p className="text-[11px] text-stone-500">
+                    Örn: 1–5 km arası +₺20, 5–10 km arası +₺40 gibi aralıkları özgürce düzenleyin
+                  </p>
+                </div>
+
+                {/* Hesaplama Modu Geçişi */}
+                <div className="inline-flex bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => handleChange('deliveryPricingMode', 'tiers')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-all ${
+                      normalized.deliveryPricingMode === 'tiers'
+                        ? 'bg-brand-600 text-white shadow-2xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    Mesafe Aralıkları
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleChange('deliveryPricingMode', 'per_km')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-all ${
+                      normalized.deliveryPricingMode === 'per_km'
+                        ? 'bg-brand-600 text-white shadow-2xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    Km Başı Hesap
+                  </button>
+                </div>
+              </div>
+
+              {normalized.deliveryPricingMode === 'tiers' ? (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-12 gap-2 text-[10px] font-extrabold text-stone-500 uppercase px-1">
+                    <span className="col-span-3">Başlangıç (km)</span>
+                    <span className="col-span-3">Bitiş (km)</span>
+                    <span className="col-span-4">Fiyat Artışı (₺)</span>
+                    <span className="col-span-2 text-right">İşlem</span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {currentTiers.map((tier, idx) => (
+                      <div
+                        key={tier.id || idx}
+                        className="grid grid-cols-12 gap-2 items-center bg-stone-50/90 border border-stone-200 rounded-xl p-2"
+                      >
+                        <div className="col-span-3 relative">
+                          <input
+                            type="number"
+                            min="0"
+                            max="200"
+                            step="0.5"
+                            value={tier.minKm}
+                            onChange={(e) => handleTierChange(idx, 'minKm', e.target.value)}
+                            className="w-full text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                          />
+                        </div>
+                        <div className="col-span-3 relative">
+                          <input
+                            type="number"
+                            min="0.1"
+                            max="200"
+                            step="0.5"
+                            value={tier.maxKm}
+                            onChange={(e) => handleTierChange(idx, 'maxKm', e.target.value)}
+                            className="w-full text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                          />
+                        </div>
+                        <div className="col-span-4 flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min="0"
+                            max="2000"
+                            step="5"
+                            value={tier.fee}
+                            onChange={(e) => handleTierChange(idx, 'fee', e.target.value)}
+                            className="w-full text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-black text-brand-700 focus:outline-none focus:border-brand-500"
+                          />
+                          <span
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
+                              Number(tier.fee) === 0
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {Number(tier.fee) === 0 ? 'Ücretsiz' : `+₺${Number(tier.fee) || 0}`}
+                          </span>
+                        </div>
+                        <div className="col-span-2 flex justify-end">
+                          <button
+                            type="button"
+                            disabled={currentTiers.length <= 1}
+                            onClick={() => handleRemoveTier(idx)}
+                            title="Aralığı Sil"
+                            className="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-40 text-rose-600 flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            <i className="fa-solid fa-trash text-[11px]"></i>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleAddTier}
+                      className="bg-stone-900 hover:bg-black text-white text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <i className="fa-solid fa-plus"></i>
+                      <span>Yeni Mesafe Aralığı Ekle</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetTiers}
+                      className="text-[11px] font-bold text-stone-500 hover:text-stone-900 underline cursor-pointer"
+                    >
+                      Varsayılan Aralıklara Sıfırla
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">Ücretsiz Mesafe (km)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={settings.deliveryFreeKm ?? DEFAULT_DELIVERY_SETTINGS.deliveryFreeKm}
+                      onChange={(e) => handleChange('deliveryFreeKm', e.target.value)}
+                      className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">Km Başı Ücret (₺)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="500"
+                      step="1"
+                      value={settings.deliveryPerKmFee ?? DEFAULT_DELIVERY_SETTINGS.deliveryPerKmFee}
+                      onChange={(e) => handleChange('deliveryPerKmFee', e.target.value)}
+                      className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">Sabit Açılış (₺)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="1"
+                      value={settings.deliveryBaseFee ?? DEFAULT_DELIVERY_SETTINGS.deliveryBaseFee}
+                      onChange={(e) => handleChange('deliveryBaseFee', e.target.value)}
+                      className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">En Düşük Ücret (₺)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="1"
+                      value={settings.deliveryMinFee ?? DEFAULT_DELIVERY_SETTINGS.deliveryMinFee}
+                      onChange={(e) => handleChange('deliveryMinFee', e.target.value)}
+                      className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">Tavan Ücret (₺)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="2000"
+                      step="5"
+                      value={settings.deliveryMaxFee ?? DEFAULT_DELIVERY_SETTINGS.deliveryMaxFee}
+                      onChange={(e) => handleChange('deliveryMaxFee', e.target.value)}
+                      className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">Yuvarlama (₺)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={settings.deliveryRoundTo ?? DEFAULT_DELIVERY_SETTINGS.deliveryRoundTo}
+                      onChange={(e) => handleChange('deliveryRoundTo', e.target.value)}
+                      className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-950 font-semibold flex items-center gap-2">
+                <i className="fa-solid fa-circle-info text-amber-600 shrink-0"></i>
+                <span>Aktif Tarife: <strong>{describeDeliveryTariff(normalized)}</strong></span>
+              </div>
+            </div>
+
+            {/* Alt: Canlı Bölge ve Mesafe Ücret Önizlemesi */}
+            <div className="lg:col-span-12 bg-white p-4 rounded-xl border border-stone-200/90 shadow-2xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
+                  <i className="fa-solid fa-map-pin text-brand-600"></i>
+                  <span>Bölgelere Göre Canlı Mesafe &amp; Fiyat Artışı Önizlemesi</span>
+                </h4>
+                <span className="text-[11px] text-stone-500">
+                  Değişikliklerin canlı siteye geçmesi için sağ üstteki <strong>Kaydet</strong> butonuna basın.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                {TORBALI_NEIGHBORHOODS.filter((nh) => Number.isFinite(nh.lat) && Number.isFinite(nh.lng)).map((nh) => {
+                  const estRoadKm = Math.round(haversineKm(normalized.storeLat, normalized.storeLng, nh.lat, nh.lng) * 1.35 * 10) / 10;
+                  const res = calculateDeliveryFee(estRoadKm, normalized, 0);
+                  return (
+                    <div
+                      key={nh.name}
+                      className={`rounded-xl border px-2.5 py-2 text-center ${
+                        res.outOfRange
+                          ? 'bg-rose-50 border-rose-200 text-rose-700'
+                          : res.fee === 0
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-stone-50 border-stone-200 text-stone-900'
+                      }`}
+                    >
+                      <span className="block text-[10px] font-bold truncate" title={nh.name}>
+                        {nh.name.replace(/\(.*?\)/g, '').replace(/\s*Mahallesi/i, '').trim()}
+                      </span>
+                      <span className="block text-[10px] opacity-70 mt-0.5">~{estRoadKm} km</span>
+                      <span className="block text-xs font-black mt-0.5">
+                        {res.outOfRange ? 'Menzil Dışı' : res.fee === 0 ? 'Ücretsiz' : `+₺${res.fee.toFixed(0)}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold text-stone-500 uppercase mr-1">Örnek Mesafeler:</span>
+                {sampleDistances.map((km) => {
+                  const res = calculateDeliveryFee(km, normalized, 0);
+                  return (
+                    <span
+                      key={km}
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        res.outOfRange
+                          ? 'bg-rose-50 border-rose-200 text-rose-700'
+                          : res.fee === 0
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : 'bg-amber-50 border-amber-200 text-amber-900'
+                      }`}
+                    >
+                      {km} km → {res.outOfRange ? 'Menzil Dışı' : res.fee === 0 ? 'Ücretsiz' : `+₺${res.fee.toFixed(0)}`}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* SEKME 4: SİSTEM VE YEDEKLEME */}
       {activeSubTab === 'system' && (

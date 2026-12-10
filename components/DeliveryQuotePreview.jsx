@@ -3,6 +3,11 @@
 import useDeliveryQuote from '@/lib/useDeliveryQuote';
 
 const SOURCE_LABELS = {
+  'gps-google': 'GPS konumunuzdan araç yolu (Google Haritalar)',
+  'gps-osrm': 'GPS konumunuzdan araç yolu (harita rotası)',
+  'gps-straight': 'GPS konumunuzdan yaklaşık araç yolu',
+  'region-route': 'Seçilen bölge araç yolu mesafesi',
+  'region-coords': 'Seçilen bölge koordinat mesafesi',
   google: 'Araç yolu (Google Haritalar)',
   osrm: 'Araç yolu (harita rotası)',
   'straight-line': 'Yaklaşık araç yolu',
@@ -69,9 +74,14 @@ export function DeliveryQuoteBadge({ state, className = '' }) {
           ? quote.freeReason === 'amount'
             ? 'Teslimat Ücretsiz (sepet tutarı)'
             : 'Teslimat Ücretsiz'
-          : `Teslimat Ücreti: ₺${Number(quote.fee).toFixed(2)}`}
+          : `Teslimat Ücreti: +₺${Number(quote.fee).toFixed(2)}`}
       </span>
-      <span className="w-full text-[10px] opacity-70">{SOURCE_LABELS[quote.source] || ''}</span>
+      <span className="w-full text-[10px] opacity-75">
+        {quote.matchedTier
+          ? `${quote.matchedTier.minKm}–${quote.matchedTier.maxKm} km dilimi • `
+          : ''}
+        {SOURCE_LABELS[quote.source] || ''}
+      </span>
     </div>
   );
 }

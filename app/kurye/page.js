@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { parseDeliveryDistanceTag } from '@/lib/deliveryPricing';
 
 // Status colors and badges for courier
 const COURIER_STATUS_CONFIG = {
@@ -1015,9 +1016,21 @@ export default function CourierPortalPage() {
                     <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/90 space-y-2.5">
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div className="min-w-0 space-y-0.5 flex-1">
-                          <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block">
-                            Teslimat Adresi
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+                              Teslimat Adresi
+                            </span>
+                            {(() => {
+                              const pd = parseDeliveryDistanceTag(order.notes || order.orderNote || '');
+                              if (pd.distanceKm === null) return null;
+                              return (
+                                <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full font-extrabold text-[10px]">
+                                  <i className="fa-solid fa-route text-amber-700 text-[9px]"></i>
+                                  <span>{pd.distanceKm} km</span>
+                                </span>
+                              );
+                            })()}
+                          </div>
                           <p className="text-xs sm:text-sm font-bold text-stone-900 leading-snug break-words">
                             {order.customerAddress || order.address || 'Adres bilgisi girilmedi.'}
                           </p>
@@ -1050,10 +1063,10 @@ export default function CourierPortalPage() {
                         </div>
                       </div>
 
-                      {/* Müşteri Notu (Onay tercihi etiketi kuryeye gösterilmez) */}
+                      {/* Müşteri Notu (Onay tercihi ve mesafe etiketi kurye notundan temizlenir) */}
                       {(() => {
                         const rawNote = String(order.notes || order.orderNote || '');
-                        const cleanCourierNote = rawNote
+                        const cleanCourierNote = parseDeliveryDistanceTag(rawNote).cleanNote
                           .replace(/\[ONAY TERCİHİ:[^\]]*\]\s*/gi, '')
                           .trim();
                         if (!cleanCourierNote) return null;
