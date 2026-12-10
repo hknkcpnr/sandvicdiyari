@@ -2328,8 +2328,19 @@ export default function AdminDashboardPage() {
   // ----------------------------------------------------
   if (!adminUser) {
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4 font-poppins text-stone-800">
-        <div className="w-full max-w-sm bg-white rounded-2xl border border-stone-200 p-8 shadow-sm space-y-6">
+      <div className="relative min-h-screen overflow-hidden flex items-center justify-center p-4 font-poppins text-stone-800 bg-stone-950">
+        {/* Blurlu Arka Plan Görseli */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center scale-110 blur-[7px] brightness-[0.72]"
+          style={{ backgroundImage: "url('/images/reviews_showcase.jpg')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-stone-950/65 via-stone-900/45 to-amber-950/55"
+        />
+
+        <div className="relative z-10 w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl border border-white/60 p-8 shadow-2xl shadow-black/35 space-y-6">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <img
@@ -2365,8 +2376,8 @@ export default function AdminDashboardPage() {
                 autoComplete="username"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="admin, e-posta veya telefon"
-                className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 focus:outline-none focus:border-stone-400 font-medium"
+                placeholder="Kullanıcı adı, e-posta veya telefon"
+                className="w-full bg-stone-50/90 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 focus:outline-none focus:border-amber-500 focus:bg-white font-medium transition-colors"
               />
             </div>
             <div>
@@ -2379,22 +2390,22 @@ export default function AdminDashboardPage() {
                 autoComplete="current-password"
                 value={loginPass}
                 onChange={(e) => setLoginPass(e.target.value)}
-                placeholder="admin"
-                className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 focus:outline-none focus:border-stone-400 font-medium"
+                placeholder="••••••••"
+                className="w-full bg-stone-50/90 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 focus:outline-none focus:border-amber-500 focus:bg-white font-medium transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={isLoggingIn}
-              className="w-full bg-stone-900 hover:bg-black text-white text-xs font-semibold py-3 rounded-xl transition-colors cursor-pointer mt-2"
+              className="w-full bg-stone-900 hover:bg-black text-white text-xs font-semibold py-3 rounded-xl transition-colors cursor-pointer mt-2 shadow-md shadow-stone-900/20"
             >
               {isLoggingIn ? 'Giriş Yapılıyor...' : 'Panele Giriş Yap'}
             </button>
           </form>
 
-          <div className="pt-2 border-t border-stone-100 text-center">
-            <a href="/" className="text-stone-400 hover:text-stone-700 text-xs transition-colors">
+          <div className="pt-2 border-t border-stone-200/70 text-center">
+            <a href="/" className="text-stone-500 hover:text-stone-800 text-xs transition-colors font-medium">
               &larr; Müşteri Sitesine Git
             </a>
           </div>
