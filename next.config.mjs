@@ -69,7 +69,7 @@ const nextConfig = {
               "img-src 'self' data: blob: https:",
               "media-src 'self' data: blob: https:",
               "connect-src 'self' https:",
-              "frame-src 'self'",
+              "frame-src 'self' https://maps.google.com https://www.google.com",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
