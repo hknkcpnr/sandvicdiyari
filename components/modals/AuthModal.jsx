@@ -84,6 +84,11 @@ export default function AuthModal() {
   const [regPhone, setRegPhone] = useState('');
   const [regNeighborhood, setRegNeighborhood] = useState(TORBALI_NEIGHBORHOODS[0].name);
   const [regAddress, setRegAddress] = useState('');
+  const [regCoords, setRegCoords] = useState(null);
+  const [regGpsLoading, setRegGpsLoading] = useState(false);
+  const [regGpsError, setRegGpsError] = useState('');
+  const [guestGpsLoading, setGuestGpsLoading] = useState(false);
+  const [guestGpsError, setGuestGpsError] = useState('');
   const [regPass, setRegPass] = useState('');
   const [regPassConfirm, setRegPassConfirm] = useState('');
   const [showRegPass, setShowRegPass] = useState(false);
@@ -131,6 +136,11 @@ export default function AuthModal() {
       setShowForgotPass(false);
       setRegPassConfirm('');
       setShowRegPass(false);
+      setRegCoords(null);
+      setRegGpsLoading(false);
+      setRegGpsError('');
+      setGuestGpsLoading(false);
+      setGuestGpsError('');
       setGuestName('');
       setGuestEmail('');
       setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
@@ -841,6 +851,8 @@ export default function AuthModal() {
       setRegEmailStatus({ state: 'idle', message: '', suggestion: '' });
       setRegPhone('');
       setRegAddress('');
+      setRegCoords(null);
+      setRegGpsError('');
       setRegPass('');
       setRegPassConfirm('');
       setShowRegPass(false);
@@ -850,6 +862,98 @@ export default function AuthModal() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // --------------------------------------------------------------------------
+  // TELEFON / TARAYICI KONUM İZNİ İLE OTOMATİK ADRES DOLDURMA (GPS -> ADRES)
+  // --------------------------------------------------------------------------
+  const handleUsePhoneLocation = (target = 'register') => {
+    const isGuestTarget = target === 'guest';
+    const setLoading = isGuestTarget ? setGuestGpsLoading : setRegGpsLoading;
+    const setError = isGuestTarget ? setGuestGpsError : setRegGpsError;
+
+    setError('');
+
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      setError('Telefon konumu yalnızca güvenli (HTTPS) bağlantı üzerinden alınabilir.');
+      return;
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setError('Tarayıcınız konum paylaşımını desteklemiyor. Adresinizi elle yazabilirsiniz.');
+      return;
+    }
+
+    setLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+
+        if (!isGuestTarget) {
+          setRegCoords({ lat, lng });
+        }
+
+        try {
+          const res = await fetch('/api/delivery/quote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'reverse-geocode',
+              lat,
+              lng
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+
+          if (res.ok && json?.success && json?.data) {
+            const { formattedAddress, matchedNeighborhood } = json.data;
+
+            if (isGuestTarget) {
+              if (formattedAddress) {
+                setGuestAddress(formattedAddress);
+              }
+            } else {
+              if (matchedNeighborhood) {
+                const matchedNh = TORBALI_NEIGHBORHOODS.find(
+                  (nh) => nh.name === matchedNeighborhood
+                );
+                if (matchedNh) {
+                  setRegNeighborhood(matchedNh.name);
+                }
+              }
+              if (formattedAddress) {
+                setRegAddress(formattedAddress);
+              }
+            }
+          } else {
+            setError(
+              json?.error ||
+                'Konumunuz alındı ancak açık adres çözülemedi. Lütfen sokak ve bina bilgisini yazınız.'
+            );
+          }
+        } catch {
+          setError('Adres bilgisi getirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+        } finally {
+          setLoading(false);
+        }
+      },
+      (err) => {
+        setLoading(false);
+        if (err?.code === 1) {
+          setError(
+            'Konum izni reddedildi. Telefon/tarayıcı ayarlarından izin verebilir veya adresinizi elle yazabilirsiniz.'
+          );
+        } else if (err?.code === 2) {
+          setError('Konum alınamadı. Telefonunuzun GPS/Konum servisinin açık olduğundan emin olun.');
+        } else if (err?.code === 3) {
+          setError('Konum alma süresi doldu. Lütfen tekrar deneyin veya adresinizi elle yazın.');
+        } else {
+          setError('Konum alınamadı. Lütfen adresinizi elle yazarak devam edin.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+    );
   };
 
   // --------------------------------------------------------------------------
@@ -1524,9 +1628,21 @@ export default function AuthModal() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                          Teslimat Adresi *
-                        </label>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <label className="block text-xs font-semibold text-stone-700">
+                            Teslimat Adresi *
+                          </label>
+                          <button
+                            type="button"
+                            disabled={guestGpsLoading}
+                            onClick={() => handleUsePhoneLocation('guest')}
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                            title="Telefon konum izni ile adresinizi otomatik doldurun"
+                          >
+                            <i className={`fa-solid ${guestGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
+                            <span>{guestGpsLoading ? 'Konum Alınıyor...' : 'Konumumu Al'}</span>
+                          </button>
+                        </div>
                         <textarea
                           required
                           rows={2}
@@ -1535,6 +1651,12 @@ export default function AuthModal() {
                           className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white resize-none"
                           placeholder="Torbalı içi açık teslimat adresiniz (Mahalle, Sokak, No, Daire)..."
                         />
+                        {guestGpsError && (
+                          <p className="text-[10px] text-rose-600 font-semibold mt-1 leading-snug">
+                            <i className="fa-solid fa-circle-exclamation mr-1"></i>
+                            {guestGpsError}
+                          </p>
+                        )}
                       </div>
 
                       {formError && (
@@ -2095,25 +2217,72 @@ export default function AuthModal() {
                       </div>
                     </div>
 
-                    {/* Satır 4: Tam Genişlik Açık Adres Kutusu */}
+                    {/* Satır 4: Tam Genişlik Açık Adres Kutusu + Telefon GPS Konumu */}
                     <div>
-                      <label className="block text-[11px] font-bold text-stone-700 mb-1">
-                        Açık Adres (Sokak, Bina, Daire) *
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700">
+                          Açık Adres (Sokak, Bina, Daire) *
+                        </label>
+                        {regCoords ? (
+                          <div className="inline-flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={regGpsLoading}
+                              onClick={() => handleUsePhoneLocation('register')}
+                              className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
+                              title="Telefon GPS konumunu yeniden al ve adresi güncelle"
+                            >
+                              <i className={`fa-solid ${regGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
+                              <span>{regGpsLoading ? 'Konum Alınıyor...' : 'Konum Alındı'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRegCoords(null);
+                                setRegGpsError('');
+                              }}
+                              aria-label="GPS konumunu temizle"
+                              title="GPS konumunu kaldır"
+                              className="w-5 h-5 rounded-full bg-stone-100 hover:bg-rose-100 text-stone-500 hover:text-rose-600 flex items-center justify-center text-[10px] cursor-pointer transition-colors"
+                            >
+                              <i className="fa-solid fa-xmark"></i>
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={regGpsLoading}
+                            onClick={() => handleUsePhoneLocation('register')}
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 px-2.5 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-2xs"
+                            title="Telefon konum izni ile adresinizi otomatik doldurun"
+                          >
+                            <i className={`fa-solid ${regGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
+                            <span>{regGpsLoading ? 'Konum Alınıyor...' : 'Konumumu Al'}</span>
+                          </button>
+                        )}
+                      </div>
                       <textarea
                         rows={2}
                         required
                         value={regAddress}
                         onChange={(e) => setRegAddress(e.target.value)}
                         className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-amber-500 text-stone-800 resize-none leading-snug shadow-2xs"
-                        placeholder="Sokak, Bina No, Kat, Daire ve adres tarifi..."
+                        placeholder="Sokak, Bina No, Kat, Daire (veya sağ üstten Konumumu Al'a dokunun)..."
                       />
+                      {regGpsError && (
+                        <p className="text-[10px] text-rose-600 font-semibold mt-1 leading-snug">
+                          <i className="fa-solid fa-circle-exclamation mr-1"></i>
+                          {regGpsError}
+                        </p>
+                      )}
                     </div>
 
                     {/* Satır 5: Tek Satır Mesafe & Teslimat Ücreti Şeridi */}
                     <DeliveryQuotePreview
                       address={regAddress ? `[${regNeighborhood}] ${regAddress}` : `[${regNeighborhood}]`}
                       neighborhood={regNeighborhood}
+                      lat={regCoords?.lat ?? null}
+                      lng={regCoords?.lng ?? null}
                       className="mt-0"
                       compact
                     />

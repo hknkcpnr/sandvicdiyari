@@ -122,8 +122,10 @@ export default function DeliveryQuotePreview({
   neighborhood = '',
   orderAmount = 0,
   className = 'mt-1.5',
-  compact = false
+  compact = false,
+  lat = null,
+  lng = null
 }) {
-  const state = useDeliveryQuote(address, neighborhood, orderAmount);
+  const state = useDeliveryQuote(address, neighborhood, orderAmount, { lat, lng });
   return <DeliveryQuoteBadge state={state} className={className} compact={compact} />;
 }

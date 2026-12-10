@@ -85,28 +85,66 @@ export default function CheckoutModal() {
 
   const handleUseMyLocation = () => {
     setGpsError('');
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      setGpsError('Telefon konumu yalnızca güvenli (HTTPS) bağlantı üzerinden alınabilir.');
+      return;
+    }
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setGpsError('Tarayıcınız konum paylaşımını desteklemiyor.');
       return;
     }
     setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCustomerCoords({
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6))
-        });
-        setGpsLoading(false);
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setCustomerCoords({ lat, lng });
+
+        try {
+          const res = await fetch('/api/delivery/quote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'reverse-geocode',
+              lat,
+              lng,
+              orderAmount: grandTotal
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (res.ok && json?.success && json?.data) {
+            const { formattedAddress, matchedNeighborhood } = json.data;
+            if (matchedNeighborhood) {
+              const matchedNh = TORBALI_NEIGHBORHOODS.find(
+                (nh) => nh.name === matchedNeighborhood
+              );
+              if (matchedNh) {
+                setNeighborhood(matchedNh.name);
+              }
+            }
+            if (formattedAddress) {
+              setAddress(formattedAddress);
+            }
+          }
+        } catch {
+          // GPS koordinatı zaten alındı; adres çözümlenemese bile mesafe ölçümü devam eder
+        } finally {
+          setGpsLoading(false);
+        }
       },
       (err) => {
         setGpsLoading(false);
         if (err?.code === 1) {
           setGpsError('Konum izni reddedildi. Adresinizi yazarak devam edebilirsiniz.');
+        } else if (err?.code === 2) {
+          setGpsError('Konum alınamadı. Telefonunuzun GPS/Konum servisinin açık olduğundan emin olun.');
+        } else if (err?.code === 3) {
+          setGpsError('Konum alma süresi doldu. Tekrar deneyin veya adresinizi elle yazın.');
         } else {
           setGpsError('Konum alınamadı. Lütfen açık adresinizi yazarak devam edin.');
         }
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
     );
   };
 

@@ -1,7 +1,12 @@
 import { checkRateLimit, requireAdminPermission } from '@/lib/security/auth';
 import { ValidationError, handleApiError, jsonSuccess, parseJsonBody } from '@/lib/security/errors';
 import { sanitizeText } from '@/lib/security/validation';
-import { getDeliveryQuote, geocodeAddress, clearDeliveryCaches } from '@/lib/deliveryDistance';
+import {
+  getDeliveryQuote,
+  geocodeAddress,
+  reverseGeocodeCoords,
+  clearDeliveryCaches
+} from '@/lib/deliveryDistance';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +41,38 @@ export async function POST(request) {
       }
       clearDeliveryCaches();
       return jsonSuccess({ data: { lat: point.lat, lng: point.lng, label: point.label } });
+    }
+
+    if (body.action === 'reverse-geocode') {
+      const rLat = Number(body.lat);
+      const rLng = Number(body.lng);
+      if (
+        !Number.isFinite(rLat) ||
+        !Number.isFinite(rLng) ||
+        rLat < -90 ||
+        rLat > 90 ||
+        rLng < -180 ||
+        rLng > 180
+      ) {
+        throw new ValidationError('Geçersiz konum koordinatı alındı.');
+      }
+      const reversed = await reverseGeocodeCoords(rLat, rLng);
+      if (!reversed) {
+        throw new ValidationError('Konumunuz adrese çevrilemedi. Lütfen adresinizi elle yazınız.');
+      }
+      const quote = await getDeliveryQuote({
+        address: reversed.formattedAddress,
+        neighborhood: reversed.matchedNeighborhood,
+        orderAmount: Math.max(0, Math.min(100000, Number(body.orderAmount) || 0)),
+        lat: reversed.lat,
+        lng: reversed.lng
+      });
+      return jsonSuccess({
+        data: {
+          ...reversed,
+          quote
+        }
+      });
     }
 
     const lat = body.lat !== undefined && body.lat !== null && body.lat !== '' ? Number(body.lat) : null;
