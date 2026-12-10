@@ -59,8 +59,8 @@ export function DeliveryQuoteBadge({ state, className = '', compact = false }) {
   if (compact) {
     return (
       <div
-        className={`text-[11px] rounded-lg px-2.5 py-1 border flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 ${
-          isFree ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-900'
+        className={`text-[11px] rounded-xl px-3 py-1.5 border flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 ${
+          isFree ? 'bg-emerald-50/75 border-emerald-200/80 text-emerald-800' : 'bg-amber-50/75 border-amber-200/80 text-amber-900'
         } ${className}`}
         title={quote.tariff || ''}
       >
