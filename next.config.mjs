@@ -78,9 +78,9 @@ const nextConfig = {
           },
         ],
       },
-      // Statik resimler, ikonlar ve fontlar için agresif önbellekleme (anında yükleme)
+      // Statik resimler, videolar, ikonlar ve fontlar için agresif önbellekleme (anında yükleme)
       {
-        source: '/(images|audio|icons|uploads)/(.*)',
+        source: '/(images|audio|icons|uploads|videos)/(.*)',
         headers: [
           {
             key: 'Cache-Control',
