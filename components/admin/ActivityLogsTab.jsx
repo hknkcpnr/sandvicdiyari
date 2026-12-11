@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import AdminPagination from './AdminPagination';
 import {
   getBrowserCache,
   invalidateBrowserCache,
@@ -57,35 +58,73 @@ function formatRelativeTime(isoString) {
   }
 }
 
+function resolveTotalCount(data) {
+  if (Number.isFinite(Number(data?.pagination?.totalItems))) {
+    return Number(data.pagination.totalItems);
+  }
+  if (Number.isFinite(Number(data?.stats?.total))) {
+    return Number(data.stats.total);
+  }
+  return Array.isArray(data?.logs) ? data.logs.length : 0;
+}
+
 export default function ActivityLogsTab({ showToast, currentAdmin }) {
-  const initialCached = getBrowserCache('activity_logs_ALL')?.data;
+  const DEFAULT_PAGE_SIZE = 20;
+  const initialCached = getBrowserCache('activity_logs_ALL_p1_s20')?.data;
   const [logs, setLogs] = useState(
     Array.isArray(initialCached?.logs) ? initialCached.logs : []
   );
   const [stats, setStats] = useState(
     initialCached?.stats || { total: 0, orders: 0, menu: 0, users: 0, system: 0 }
   );
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [totalItems, setTotalItems] = useState(resolveTotalCount(initialCached));
   const [loading, setLoading] = useState(!initialCached);
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [expandedLogId, setExpandedLogId] = useState(null);
   const [isClearing, setIsClearing] = useState(false);
+  const listTopRef = useRef(null);
+
+  // Arama kutusu için 300ms debounce (her harfte API'yi yormasın)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Kategori veya arama değişince 1. sayfaya dön
+  useEffect(() => {
+    setCurrentPage(1);
+    setExpandedLogId(null);
+  }, [activeCategory, debouncedSearch]);
 
   const fetchLogs = useCallback(async (force = false, { silent = false } = {}) => {
-    const isDefaultView = activeCategory === 'ALL' && !searchQuery.trim();
+    const isDefaultView =
+      activeCategory === 'ALL' &&
+      !debouncedSearch &&
+      currentPage === 1 &&
+      pageSize === DEFAULT_PAGE_SIZE;
+    const cacheKey = 'activity_logs_ALL_p1_s20';
+
+    if (!silent) setLoading(true);
     try {
       if (isDefaultView) {
-        const cached = getBrowserCache('activity_logs_ALL');
-        if (!force && cached?.data && !isBrowserCacheStale('activity_logs_ALL', CACHE_TTL_SHORT)) {
+        const cached = getBrowserCache(cacheKey);
+        if (!force && cached?.data && !isBrowserCacheStale(cacheKey, CACHE_TTL_SHORT)) {
           setLogs(cached.data.logs || []);
           if (cached.data.stats) setStats(cached.data.stats);
+          setTotalItems(resolveTotalCount(cached.data));
           setLoading(false);
           return;
         }
         const res = await fetchWithBrowserCache(
-          'activity_logs_ALL',
-          '/api/admin/logs?limit=200',
+          cacheKey,
+          `/api/admin/logs?page=1&pageSize=${DEFAULT_PAGE_SIZE}`,
           {
             force: force === true,
             maxAgeMs: CACHE_TTL_SHORT,
@@ -96,42 +135,65 @@ export default function ActivityLogsTab({ showToast, currentAdmin }) {
         if (res.ok && res.data) {
           setLogs(res.data.logs || []);
           if (res.data.stats) setStats(res.data.stats);
+          setTotalItems(resolveTotalCount(res.data));
         }
         return;
       }
 
       const params = new URLSearchParams();
+      params.set('page', String(currentPage));
+      params.set('pageSize', String(pageSize));
       if (activeCategory !== 'ALL') params.set('category', activeCategory);
-      if (searchQuery.trim()) params.set('search', searchQuery.trim());
-      params.set('limit', '200');
+      if (debouncedSearch) params.set('search', debouncedSearch);
 
       const res = await fetch(`/api/admin/logs?${params.toString()}`, { cache: 'no-store' });
       const json = await res.json();
       if (json.success && json.data) {
         setLogs(json.data.logs || []);
         if (json.data.stats) setStats(json.data.stats);
+        if (json.data.pagination) {
+          setTotalItems(Number(json.data.pagination.totalItems) || 0);
+          if (json.data.pagination.page && json.data.pagination.page !== currentPage) {
+            setCurrentPage(json.data.pagination.page);
+          }
+        } else {
+          setTotalItems((json.data.logs || []).length);
+        }
       }
     } catch (err) {
       console.warn('Log verisi alınamadı:', err);
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, debouncedSearch, currentPage, pageSize]);
 
   useEffect(() => {
-    const isDefaultView = activeCategory === 'ALL' && !searchQuery.trim();
-    const cached = isDefaultView ? getBrowserCache('activity_logs_ALL') : null;
+    const isDefaultView =
+      activeCategory === 'ALL' &&
+      !debouncedSearch &&
+      currentPage === 1 &&
+      pageSize === DEFAULT_PAGE_SIZE;
+    const cached = isDefaultView ? getBrowserCache('activity_logs_ALL_p1_s20') : null;
     if (cached?.data) {
       setLogs(cached.data.logs || []);
       if (cached.data.stats) setStats(cached.data.stats);
+      setTotalItems(resolveTotalCount(cached.data));
       setLoading(false);
-      if (isBrowserCacheStale('activity_logs_ALL', CACHE_TTL_SHORT)) {
+      if (isBrowserCacheStale('activity_logs_ALL_p1_s20', CACHE_TTL_SHORT)) {
         fetchLogs(true, { silent: true });
       }
     } else {
       fetchLogs(false);
     }
-  }, [fetchLogs, activeCategory, searchQuery]);
+  }, [fetchLogs, activeCategory, debouncedSearch, currentPage, pageSize]);
+
+  const handlePageChange = (nextPage) => {
+    setCurrentPage(nextPage);
+    setExpandedLogId(null);
+    if (listTopRef.current) {
+      listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
 
   // Canlı Otomatik Yenileme (Sekme açıkken 45 saniyede bir - kota dostu)
   useEffect(() => {
@@ -152,6 +214,8 @@ export default function ActivityLogsTab({ showToast, currentAdmin }) {
       const json = await res.json();
       if (json.success) {
         setLogs([]);
+        setTotalItems(0);
+        setCurrentPage(1);
         setStats({ total: 0, orders: 0, menu: 0, users: 0, system: 0 });
         invalidateBrowserCache('activity_logs_');
         if (showToast) showToast('İşlem logları temizlendi.', 'success');
@@ -339,13 +403,18 @@ export default function ActivityLogsTab({ showToast, currentAdmin }) {
       </div>
 
       {/* 3. LOG LİSTESİ */}
-      <div className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs overflow-hidden">
-        <div className="px-4 sm:px-5 py-3 bg-stone-50/80 border-b border-stone-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <div ref={listTopRef} className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 bg-stone-50/80 border-b border-stone-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-extrabold text-stone-900">İşlem Günlüğü</span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-200 text-stone-700">
-              {logs.length} Kayıt
+              {totalItems} Kayıt
             </span>
+            {totalItems > pageSize && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80">
+                Sayfa {currentPage} / {Math.max(1, Math.ceil(totalItems / pageSize))}
+              </span>
+            )}
           </div>
           <span className="text-[11px] text-stone-500 hidden sm:inline">
             Kim, ne zaman, hangi işlemi gerçekleştirdi
@@ -460,6 +529,21 @@ export default function ActivityLogsTab({ showToast, currentAdmin }) {
           </div>
         )}
       </div>
+
+      {/* 4. SAYFALAMA ÇUBUĞU */}
+      <AdminPagination
+        currentPage={currentPage}
+        totalItems={totalItems}
+        pageSize={pageSize}
+        onPageChange={handlePageChange}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setCurrentPage(1);
+          setExpandedLogId(null);
+        }}
+        pageSizeOptions={[10, 20, 50, 100]}
+        itemLabel="kayıt"
+      />
     </div>
   );
 }

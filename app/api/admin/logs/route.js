@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getUserActivityLogs, clearAllActivityLogs } from '@/lib/activityLogger';
+import { getPaginatedActivityLogs, clearAllActivityLogs } from '@/lib/activityLogger';
 import { handleApiError } from '@/lib/security/errors';
 import { checkRateLimit, requireAnyAdminPermission, requireSuperAdmin } from '@/lib/security/auth';
 
@@ -10,35 +10,29 @@ export async function GET(request) {
     requireAnyAdminPermission(request, ['settings', 'overview', 'users'], '/api/admin/logs');
     checkRateLimit(request, {
       keyPrefix: 'GET:/api/admin/logs',
-      maxRequests: 40,
+      maxRequests: 60,
       windowMs: 60 * 1000
     });
     const { searchParams } = new URL(request.url);
-    const limit = searchParams.get('limit') || '150';
+    const page = parseInt(searchParams.get('page') || '1', 10) || 1;
+    const rawPageSize = searchParams.get('pageSize') || searchParams.get('limit') || '20';
+    const pageSize = Math.min(100, Math.max(5, parseInt(rawPageSize, 10) || 20));
     const category = searchParams.get('category') || 'ALL';
     const search = searchParams.get('search') || '';
 
-    const logs = await getUserActivityLogs({
-      limit: parseInt(limit, 10) || 150,
+    const { logs, stats, pagination } = await getPaginatedActivityLogs({
+      page,
+      pageSize,
       category,
       search,
     });
-
-    const allLogs = await getUserActivityLogs({ limit: 1000, category: 'ALL' });
-    const stats = {
-      total: allLogs.length,
-      orders: allLogs.filter((l) => l.category === 'ORDER').length,
-      menu: allLogs.filter((l) => l.category === 'MENU').length,
-      users: allLogs.filter((l) => l.category === 'USER').length,
-      finance: allLogs.filter((l) => l.category === 'FINANCE').length,
-      system: allLogs.filter((l) => l.category === 'SYSTEM').length,
-    };
 
     return NextResponse.json({
       success: true,
       data: {
         logs,
         stats,
+        pagination,
       },
     });
   } catch (error) {
