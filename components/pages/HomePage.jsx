@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   setActivePage,
@@ -34,32 +34,6 @@ export default function HomePage({
   const [siteContent, setSiteContent] = useState(DEFAULT_SITE_CONTENT);
   const [activeReviewIndex, setActiveReviewIndex] = useState(0);
   const [isReviewHovered, setIsReviewHovered] = useState(false);
-  const introVideoRef = useRef(null);
-  const [introMuted, setIntroMuted] = useState(true);
-  const [introPaused, setIntroPaused] = useState(false);
-
-  const toggleIntroMute = () => {
-    const v = introVideoRef.current;
-    if (!v) return;
-    v.muted = !v.muted;
-    setIntroMuted(v.muted);
-    if (v.paused) {
-      v.play().catch(() => {});
-      setIntroPaused(false);
-    }
-  };
-
-  const toggleIntroPlay = () => {
-    const v = introVideoRef.current;
-    if (!v) return;
-    if (v.paused) {
-      v.play().catch(() => {});
-      setIntroPaused(false);
-    } else {
-      v.pause();
-      setIntroPaused(true);
-    }
-  };
 
   const sourceReviews = Array.isArray(previewReviews) ? previewReviews : reviews;
   const approvedReviews = (sourceReviews || []).filter((r) => r.isApproved === true);
@@ -463,148 +437,111 @@ export default function HomePage({
           </div>
         )}
 
-        {/* 4. Neden Sandviç Diyarı? (Dikey Video Vitrini + 3 Özellik Kartı) */}
+        {/* 4. Neden Sandviç Diyarı? (Beyaz Arka Plan + Sessiz Video + Yapboz/Bento Kutu Tasarımı) */}
         {showSection('features') && (isPreview || featuresSection.visible !== false) && (
-          <div className="relative bg-stone-950 text-white border border-stone-800/90 rounded-3xl p-5 sm:p-8 lg:p-10 shadow-2xl overflow-hidden">
-            {/* Arka Plan Görseli & Karartma Katmanı */}
-            <div className="pointer-events-none absolute inset-0 z-0">
-              <img
-                src={
-                  featuresSection.bgImage ||
-                  'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=85&w=1800'
-                }
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/images/kasap_kofte_ekmek.jpg';
-                }}
-                alt="Sandviç Diyarı Izgara Lezzetleri"
-                className="w-full h-full object-cover object-center opacity-30 scale-105 blur-[2px]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-br from-stone-950/95 via-stone-950/85 to-amber-950/75"></div>
-            </div>
-
-            {/* Dekoratif Arka Plan Işıltıları */}
-            <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-brand-500/15 blur-3xl z-0"></div>
-            <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-500/15 blur-3xl z-0"></div>
-
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-              {/* Sol: 9:16 Dikey Sinema Video Vitrini */}
-              <div className="lg:col-span-5 xl:col-span-4 flex justify-center">
-                <div className="relative w-full max-w-[260px] sm:max-w-[285px]">
-                  {/* Sıcak Altın Ortam Işığı */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-3 rounded-[34px] bg-gradient-to-tr from-amber-500/30 via-brand-500/15 to-amber-300/20 blur-2xl opacity-80"
+          <div className="bg-white border border-stone-200/90 rounded-3xl p-4 sm:p-6 lg:p-7 shadow-sm">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+              {/* Sol Yapboz Parçası: Temiz & Sessiz 9:16 Dikey Video */}
+              <div className="lg:col-span-4 flex justify-center">
+                <div className="w-full max-w-[290px] lg:max-w-none aspect-[9/16] lg:aspect-auto lg:h-full lg:min-h-[470px] rounded-2xl overflow-hidden border border-stone-200/90 bg-stone-950 shadow-md">
+                  <video
+                    src="/videos/intro.mp4"
+                    poster="/videos/intro-poster.jpg"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-cover block"
                   />
-
-                  {/* Video Çerçevesi */}
-                  <div className="relative aspect-[9/16] rounded-[26px] overflow-hidden border border-amber-400/25 bg-stone-900 shadow-2xl shadow-black/80 ring-1 ring-white/10 group">
-                    <video
-                      ref={introVideoRef}
-                      src="/videos/intro.mp4"
-                      poster="/videos/intro-poster.jpg"
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      preload="metadata"
-                      onClick={toggleIntroPlay}
-                      className="w-full h-full object-cover cursor-pointer"
-                    />
-
-                    {/* Üst Canlı Rozeti */}
-                    <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[10px] font-bold tracking-wider uppercase text-amber-200 shadow-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                        <span>Mutfağımızdan</span>
-                      </span>
-                    </div>
-
-                    {/* Alt Vinyet ve Kontroller */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-                    <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={toggleIntroPlay}
-                        aria-label={introPaused ? 'Videoyu oynat' : 'Videoyu duraklat'}
-                        className="w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
-                      >
-                        <i className={`fa-solid ${introPaused ? 'fa-play ml-0.5' : 'fa-pause'}`}></i>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={toggleIntroMute}
-                        aria-label={introMuted ? 'Sesi aç' : 'Sesi kapat'}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer"
-                      >
-                        <i className={`fa-solid ${introMuted ? 'fa-volume-xmark text-amber-300' : 'fa-volume-high text-emerald-400'}`}></i>
-                        <span>{introMuted ? 'Sesi Aç' : 'Sessiz'}</span>
-                      </button>
-                    </div>
-                  </div>
                 </div>
               </div>
 
-              {/* Sağ: Başlık + 3 Şık Cam Özellik Kartı */}
-              <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-center space-y-6">
-                <div className="text-center lg:text-left space-y-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/25 text-[11px] font-bold text-amber-300 uppercase tracking-widest">
-                    <i className="fa-solid fa-fire text-amber-400 text-[10px]"></i>
-                    <span>{(featuresSection.badgeText || 'Lezzet Şöleni').replace(/sandwich/gi, 'Sandviç')}</span>
-                  </span>
-                  <h3 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-sm">
-                    {(featuresSection.title || 'Neden Sandviç Diyarı?').replace(/sandwich/gi, 'Sandviç')}
-                  </h3>
-                  <p className="text-stone-300/90 text-xs sm:text-sm max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                    Taptaze günlük ekmekler, ızgarada cızırdayan köfteler ve kapına kadar sıcak ulaşan Torbalı lezzeti.
-                  </p>
+              {/* Sağ Yapboz (Bento) Kutu Mozaiği */}
+              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-3.5 sm:gap-4 content-stretch">
+                {/* Üst Kutu: Başlık & Özet */}
+                <div className="sm:col-span-12 bg-stone-50/95 border border-stone-200/80 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div className="space-y-1.5 text-center sm:text-left">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 border border-amber-200 text-[11px] font-bold text-amber-800 uppercase tracking-widest">
+                      <i className="fa-solid fa-fire text-amber-600 text-[10px]"></i>
+                      <span>{(featuresSection.badgeText || 'Lezzet Şöleni').replace(/sandwich/gi, 'Sandviç')}</span>
+                    </span>
+                    <h3 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight leading-tight">
+                      {(featuresSection.title || 'Neden Sandviç Diyarı?').replace(/sandwich/gi, 'Sandviç')}
+                    </h3>
+                    <p className="text-stone-500 text-xs sm:text-sm max-w-lg leading-relaxed">
+                      Taptaze günlük ekmekler, ızgarada cızırdayan köfteler ve kapına kadar sıcak ulaşan Torbalı lezzeti.
+                    </p>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-2 bg-white border border-stone-200/90 rounded-xl px-3.5 py-2 shadow-2xs shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span className="text-xs font-extrabold text-stone-800 whitespace-nowrap">%100 Günlük &amp; Sıcak</span>
+                  </div>
                 </div>
 
-                <div className="space-y-3.5">
-                  {(featuresSection.items || []).map((feat, idx) => {
-                    let displayTitle = feat.title;
-                    let displayDesc = feat.desc;
+                {/* Özellik Yapboz Kutuları */}
+                {(featuresSection.items || []).map((feat, idx, arr) => {
+                  let displayTitle = feat.title;
+                  let displayDesc = feat.desc;
 
-                    if (idx === 0) {
-                      if (!displayTitle) {
-                        displayTitle = 'Tazelik & Doğallık';
-                      }
-                      if (!displayDesc) {
-                        displayDesc =
-                          'Çıtır ekmeklerimiz ve yeşilliklerimiz her sabah yerel taze üreticilerden günlük temin edilir, tazeliği ilk lokmada hissettirir.';
-                      }
-                    } else if (idx === 1) {
-                      if (!displayTitle) {
-                        displayTitle = 'Ürünün Hazırlanışı & Lezzeti';
-                      }
-                      if (!displayDesc) {
-                        displayDesc =
-                          'Siparişiniz usta eller tarafından taptaze malzemelerle tavada ve ızgarada anında sıcacık pişirilir, enfes bir lezzete kavuşur.';
-                      }
-                    } else if (idx === 2) {
-                      if (!displayTitle) {
-                        displayTitle = 'Hızlı & Sıcak Kurye';
-                      }
-                      if (!displayDesc) {
-                        displayDesc =
-                          'Özel ısı yalıtımlı çantalarımız ve seri kuryelerimizle siparişiniz hiç soğumadan en kısa sürede kapınıza teslim edilir.';
-                      }
+                  if (idx === 0) {
+                    if (!displayTitle) {
+                      displayTitle = 'Tazelik & Doğallık';
                     }
+                    if (!displayDesc) {
+                      displayDesc =
+                        'Çıtır ekmeklerimiz ve yeşilliklerimiz her sabah yerel taze üreticilerden günlük temin edilir, tazeliği ilk lokmada hissettirir.';
+                    }
+                  } else if (idx === 1) {
+                    if (!displayTitle) {
+                      displayTitle = 'Ürünün Hazırlanışı & Lezzeti';
+                    }
+                    if (!displayDesc) {
+                      displayDesc =
+                        'Siparişiniz usta eller tarafından taptaze malzemelerle tavada ve ızgarada anında sıcacık pişirilir, enfes bir lezzete kavuşur.';
+                    }
+                  } else if (idx === 2) {
+                    if (!displayTitle) {
+                      displayTitle = 'Hızlı & Sıcak Kurye';
+                    }
+                    if (!displayDesc) {
+                      displayDesc =
+                        'Özel ısı yalıtımlı çantalarımız ve seri kuryelerimizle siparişiniz hiç soğumadan en kısa sürede kapınıza teslim edilir.';
+                    }
+                  }
 
-                    const isBread = idx === 0 || feat.icon?.includes('bread') || feat.icon?.includes('seedling');
-                    const isPan = !isBread && (idx === 1 || feat.icon?.includes('pan') || feat.icon?.includes('fire'));
-                    const isCourier = !isBread && !isPan && (idx === 2 || feat.icon?.includes('motorcycle'));
-                    const isOrder = !isBread && !isPan && !isCourier && (feat.icon?.includes('bell') || feat.title?.toLowerCase().includes('sipariş'));
+                  const isBread = idx === 0 || feat.icon?.includes('bread') || feat.icon?.includes('seedling');
+                  const isPan = !isBread && (idx === 1 || feat.icon?.includes('pan') || feat.icon?.includes('fire'));
+                  const isCourier = !isBread && !isPan && (idx === 2 || feat.icon?.includes('motorcycle'));
+                  const isOrder = !isBread && !isPan && !isCourier && (feat.icon?.includes('bell') || feat.title?.toLowerCase().includes('sipariş'));
 
-                    return (
-                      <div
-                        key={feat.id || idx}
-                        className="group flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 p-4 sm:p-5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] border border-white/10 hover:border-amber-400/30 backdrop-blur-sm transition-all duration-300"
-                      >
-                        <div className="w-[66px] h-[66px] sm:w-[70px] sm:h-[70px] rounded-2xl bg-stone-900/75 border border-white/10 group-hover:border-amber-400/30 flex items-center justify-center p-1.5 shrink-0 shadow-inner transition-colors">
-                          {isBread ? (
-                            /* 1. SARI DİLİMLENEN EKMEK İKONU (GÜNLÜK MALZEME) */
-                            <div className="sliced-bread-badge w-full h-full">
+                  const isWideBottomTile = arr.length === 3 && idx === 2;
+                  const tileSpanClass = isWideBottomTile ? 'sm:col-span-12' : 'sm:col-span-6';
+                  const tileSurfaceClass =
+                    idx === 0
+                      ? 'bg-amber-50/65 border-amber-200/80 hover:border-amber-300'
+                      : idx === 1
+                        ? 'bg-orange-50/60 border-orange-200/80 hover:border-orange-300'
+                        : 'bg-stone-50/95 border-stone-200/90 hover:border-stone-300';
+                  const badgeNum = String(idx + 1).padStart(2, '0');
+
+                  return (
+                    <div
+                      key={feat.id || idx}
+                      className={`group relative ${tileSpanClass} ${tileSurfaceClass} border rounded-2xl p-5 transition-all duration-200 hover:shadow-sm ${
+                        isWideBottomTile
+                          ? 'flex flex-col sm:flex-row items-start sm:items-center gap-4'
+                          : 'flex flex-col justify-between gap-3.5'
+                      }`}
+                    >
+                      <span className="absolute top-3.5 right-4 text-[11px] font-black tracking-wider text-stone-300 select-none">
+                        {badgeNum}
+                      </span>
+
+                      <div className="w-[60px] h-[60px] rounded-2xl bg-stone-900 border border-stone-800 flex items-center justify-center p-1.5 shrink-0 shadow-sm">
+                        {isBread ? (
+                          /* 1. SARI DİLİMLENEN EKMEK İKONU (GÜNLÜK MALZEME) */
+                          <div className="sliced-bread-badge w-full h-full">
                         <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
                           <defs>
                             {/* Görselindeki Sıcak Altın/Sarı Tonlar */}
@@ -799,21 +736,26 @@ export default function HomePage({
                         </svg>
                       </div>
                     ) : (
-                      <i className={`${feat.icon || 'fa-solid fa-seedling'} text-2xl text-brand-400 drop-shadow`}></i>
+                      <i className={`${feat.icon || 'fa-solid fa-seedling'} text-2xl text-amber-400`}></i>
                     )}
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <h4 className="font-extrabold text-base sm:text-lg text-white tracking-tight">
-                            {displayTitle}
-                          </h4>
-                          <p className="text-stone-300 text-xs sm:text-sm leading-relaxed">
-                            {displayDesc}
-                          </p>
-                        </div>
                       </div>
-                    );
-                  })}
-                </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h4 className="font-extrabold text-base sm:text-lg text-stone-900 tracking-tight pr-6">
+                          {displayTitle}
+                        </h4>
+                        <p className="text-stone-600 text-xs sm:text-sm leading-relaxed">
+                          {displayDesc}
+                        </p>
+                      </div>
+                      {isWideBottomTile && (
+                        <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200/90 text-[11px] font-bold text-stone-700 shrink-0 shadow-2xs">
+                          <i className="fa-solid fa-bolt text-amber-500"></i>
+                          <span>Sıcak Teslimat</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
