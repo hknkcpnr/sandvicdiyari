@@ -133,7 +133,7 @@ export async function POST(request) {
       console.warn('[PostgreSQL PhoneOtp Save Warning]', pgErr.message);
     }
 
-    // 4. E-Posta Gönderimi (Resend / SMTP)
+    // 4. E-Posta Gönderimi (SMTP)
     const emailRes = await sendPasswordResetEmail({
       toEmail: targetEmail,
       userName: foundUser.name,
