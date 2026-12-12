@@ -443,10 +443,10 @@ export default function HomePage({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
               {/* Sol Yapboz Parçası: Temiz & Sessiz 9:16 Dikey Video */}
               <div className="lg:col-span-4 flex justify-center">
-                <div className="w-full max-w-[290px] lg:max-w-none aspect-[9/16] lg:aspect-auto lg:h-full lg:min-h-[470px] rounded-2xl overflow-hidden border border-stone-200/90 bg-stone-950 shadow-md">
+                <div className="w-full max-w-[290px] lg:max-w-none aspect-[9/16] lg:aspect-auto lg:h-full lg:min-h-[470px] rounded-2xl overflow-hidden border border-stone-200/90 bg-white shadow-md">
                   <video
-                    src="/videos/intro.mp4"
-                    poster="/videos/intro-poster.jpg"
+                    src="/videos/intro.mp4?v=2"
+                    poster="/videos/intro-poster.jpg?v=2"
                     autoPlay
                     loop
                     muted
