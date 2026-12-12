@@ -31,13 +31,16 @@ export async function POST(request) {
     const body = await parseJsonBody(request);
     const name = sanitizeText(body.name, 120, 'Ad Soyad', '/api/auth/register');
     const email = sanitizeEmailOrUsername(body.email, false, '/api/auth/register');
-    const phone = sanitizePhone(body.phone || '', false);
+    const phone = sanitizePhone(body.phone || '', true);
     const address = sanitizeText(body.address || '', 400, 'Adres', '/api/auth/register');
     const pass = String(body.pass || '');
     const confirmPass = String(body.confirmPass ?? body.passConfirm ?? body.confirmPassword ?? '');
 
     if (!name || name.length < 2) {
       throw new ValidationError('Lütfen geçerli bir Ad Soyad giriniz.');
+    }
+    if (!address || address.length < 5) {
+      throw new ValidationError('Lütfen açık teslimat adresinizi eksiksiz giriniz.');
     }
     const passwordCheck = validatePasswordStrength(pass, { email, name });
     if (!passwordCheck.valid) {

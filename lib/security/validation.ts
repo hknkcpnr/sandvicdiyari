@@ -2,6 +2,7 @@ import { AuthenticationError, ValidationError, logSecurityEvent } from '@/lib/se
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { getMinOrderAmountForAddress, MIN_ORDER_AMOUNT } from '@/lib/openingHours';
 import { calculateCouponDiscount } from '@/lib/coupons';
+import { getEffectiveMenuDrinks } from '@/lib/productOptionsDefaults';
 import type { OrderItem, Product } from '@/types/database';
 
 // ============================================================================
@@ -137,14 +138,43 @@ export interface ValidatedOrderInput {
   total: number;
 }
 
+export interface AuthoritativeProductOptions {
+  freeSauceLimit?: number;
+  extraSaucePrice?: number;
+  extras?: Array<{ id?: string; name?: string; price?: number; isAvailable?: boolean }>;
+  menuDrinkGroups?: Record<string, Array<{ id?: string; name?: string; price?: number; isAvailable?: boolean }>>;
+  productMenuDrinks?: Record<string, Array<{ id?: string; name?: string; price?: number; isAvailable?: boolean }>>;
+}
+
+function normalizeOptionName(raw: string): string {
+  return String(raw || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('tr-TR');
+}
+
 /**
- * Parses currency-formatted option price additions like "(+₺20)", "(+₺5.00)", or "(+25 TL)"
- * while ignoring non-price numbers such as "(+1x Ekstra Sos)" or free-text customer notes.
+ * Parses option price additions AND cross-checks extras, paid sauces, and paid menu drinks
+ * against authoritative server-side product_options so malicious clients cannot zero out
+ * "+₺180" in details/selectedExtras strings.
  */
-function extractOptionExtraPrice(selectedOptions?: string[], selectedExtras?: unknown): number {
-  let extra = 0;
+function extractOptionExtraPrice(
+  selectedOptions?: string[],
+  selectedExtras?: unknown,
+  dbProduct?: Product,
+  productOptions?: AuthoritativeProductOptions | null
+): number {
+  let parsedTextExtra = 0;
+  let parsedExtrasCost = 0;
+  let parsedSauceCost = 0;
+  let parsedDrinkCost = 0;
   let hasEkstralarSegment = false;
   let foundEkstralarCurrency = false;
+
+  const extraNamesFromText: string[] = [];
+  let totalSauceCountFromText = 0;
+  let drinkNameFromText = '';
 
   if (Array.isArray(selectedOptions)) {
     for (const opt of selectedOptions) {
@@ -157,8 +187,35 @@ function extractOptionExtraPrice(selectedOptions?: string[], selectedExtras?: un
       }
 
       const isEkstralarSeg = lower.startsWith('ekstralar:');
-      if (isEkstralarSeg) hasEkstralarSegment = true;
+      const isSoslarSeg = lower.startsWith('soslar:');
+      const isIcecekSeg = lower.startsWith('içecek:') || lower.startsWith('icecek:');
 
+      if (isEkstralarSeg) {
+        hasEkstralarSegment = true;
+        const bodyPart = str.slice(str.indexOf(':') + 1);
+        for (const piece of bodyPart.split(',')) {
+          const cleanName = normalizeOptionName(piece);
+          if (cleanName) extraNamesFromText.push(cleanName);
+        }
+      } else if (isSoslarSeg) {
+        const summaryIdx = str.indexOf('(+');
+        const sauceListPart =
+          summaryIdx !== -1
+            ? str.slice(str.indexOf(':') + 1, summaryIdx)
+            : str.slice(str.indexOf(':') + 1);
+        const qtyRegex = /\((\d+)\s*x\)/gi;
+        let qm: RegExpExecArray | null;
+        while ((qm = qtyRegex.exec(sauceListPart)) !== null) {
+          const cnt = parseInt(qm[1], 10);
+          if (Number.isFinite(cnt) && cnt > 0 && cnt <= 50) {
+            totalSauceCountFromText += cnt;
+          }
+        }
+      } else if (isIcecekSeg) {
+        drinkNameFromText = normalizeOptionName(str.slice(str.indexOf(':') + 1));
+      }
+
+      let segSum = 0;
       const regex = /\+\s*(?:₺\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:₺|TL))/gi;
       let match: RegExpExecArray | null;
       while ((match = regex.exec(str)) !== null) {
@@ -166,11 +223,16 @@ function extractOptionExtraPrice(selectedOptions?: string[], selectedExtras?: un
         if (numStr) {
           const val = parseFloat(numStr.replace(',', '.'));
           if (!Number.isNaN(val) && val > 0 && val <= 500) {
-            extra += val;
+            segSum += val;
             if (isEkstralarSeg) foundEkstralarCurrency = true;
           }
         }
       }
+
+      if (isEkstralarSeg) parsedExtrasCost += segSum;
+      else if (isSoslarSeg) parsedSauceCost += segSum;
+      else if (isIcecekSeg) parsedDrinkCost += segSum;
+      else parsedTextExtra += segSum;
     }
   }
 
@@ -180,13 +242,80 @@ function extractOptionExtraPrice(selectedOptions?: string[], selectedExtras?: un
       if (ex && typeof ex === 'object') {
         const p = Number((ex as Record<string, unknown>).price);
         if (!Number.isNaN(p) && p > 0 && p <= 500) {
-          extra += p;
+          parsedExtrasCost += p;
         }
       }
     }
   }
 
-  return Math.round(extra * 100) / 100;
+  // SUNUCU TARAFI YETKİLİ FİYAT DOĞRULAMASI (Ekstra Lezzetler + Ücretli Soslar + Menü İçeceği)
+  let authoritativeExtrasCost = 0;
+  let authoritativeSauceCost = 0;
+  let authoritativeDrinkCost = 0;
+
+  if (productOptions && typeof productOptions === 'object') {
+    const catalogExtras = Array.isArray(productOptions.extras) ? productOptions.extras : [];
+    if (catalogExtras.length > 0) {
+      const extraPriceByName = new Map<string, number>();
+      const extraPriceById = new Map<string, number>();
+      for (const ex of catalogExtras) {
+        const p = Math.max(0, Number(ex?.price) || 0);
+        if (ex?.name) extraPriceByName.set(normalizeOptionName(ex.name), p);
+        if (ex?.id) extraPriceById.set(String(ex.id), p);
+      }
+
+      if (extraNamesFromText.length > 0) {
+        for (const exName of extraNamesFromText) {
+          const authPrice = extraPriceByName.get(exName);
+          if (typeof authPrice === 'number' && authPrice > 0) {
+            authoritativeExtrasCost += authPrice;
+          }
+        }
+      } else if (Array.isArray(selectedExtras)) {
+        for (const ex of selectedExtras) {
+          if (ex && typeof ex === 'object') {
+            const rec = ex as Record<string, unknown>;
+            const byId = rec.id ? extraPriceById.get(String(rec.id)) : undefined;
+            const byName = rec.name ? extraPriceByName.get(normalizeOptionName(String(rec.name))) : undefined;
+            const authPrice = byId ?? byName ?? 0;
+            if (authPrice > 0) authoritativeExtrasCost += authPrice;
+          }
+        }
+      }
+    }
+
+    if (totalSauceCountFromText > 0) {
+      const freeLimit =
+        typeof productOptions.freeSauceLimit === 'number' ? Math.max(0, productOptions.freeSauceLimit) : 2;
+      const perSauce =
+        typeof productOptions.extraSaucePrice === 'number' ? Math.max(0, productOptions.extraSaucePrice) : 5;
+      authoritativeSauceCost = Math.max(0, totalSauceCountFromText - freeLimit) * perSauce;
+    }
+
+    if (drinkNameFromText && dbProduct && dbProduct.category === 'menu') {
+      try {
+        const effectiveDrinks = getEffectiveMenuDrinks(
+          dbProduct,
+          productOptions.menuDrinkGroups,
+          productOptions.productMenuDrinks
+        );
+        const matchedDrink = (effectiveDrinks || []).find(
+          (d: { name?: string; price?: number }) => normalizeOptionName(d?.name || '') === drinkNameFromText
+        );
+        if (matchedDrink && Number(matchedDrink.price) > 0) {
+          authoritativeDrinkCost = Number(matchedDrink.price);
+        }
+      } catch {}
+    }
+  }
+
+  const finalExtra =
+    parsedTextExtra +
+    Math.max(parsedExtrasCost, authoritativeExtrasCost) +
+    Math.max(parsedSauceCost, authoritativeSauceCost) +
+    Math.max(parsedDrinkCost, authoritativeDrinkCost);
+
+  return Math.round(finalExtra * 100) / 100;
 }
 
 /**
@@ -196,7 +325,8 @@ function extractOptionExtraPrice(selectedOptions?: string[], selectedExtras?: un
 export function validateAndPriceOrderPayload(
   body: Record<string, unknown>,
   catalogProducts: Product[],
-  endpoint = '/api/orders'
+  endpoint = '/api/orders',
+  productOptions: AuthoritativeProductOptions | null = null
 ): ValidatedOrderInput {
   const isGuest = Boolean(body.isGuest);
   let userEmail = body.userEmail
@@ -328,7 +458,12 @@ export function validateAndPriceOrderPayload(
       }
 
       const basePrice = Number(dbProduct.price) || 0;
-      const optionExtra = extractOptionExtraPrice(sanitizedOptions, itemObj.selectedExtras);
+      const optionExtra = extractOptionExtraPrice(
+        sanitizedOptions,
+        itemObj.selectedExtras,
+        dbProduct,
+        productOptions
+      );
       const clientSentPrice = Number(itemObj.price) || 0;
 
       // Require basePrice + parsed paid option extras; prevent tampering option prices down

@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { db, DEFAULT_PRODUCT_OPTIONS } from '@/lib/db';
 import { prisma, rawPrisma } from '@/lib/prisma';
 import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
 import {
@@ -8,7 +8,9 @@ import {
   setCachedOrders,
   invalidateOrdersCache,
   getCachedAdminSettings,
-  setCachedAdminSettings
+  setCachedAdminSettings,
+  getCachedOptions,
+  setCachedOptions
 } from '@/lib/productCache';
 import { logUserActivity } from '@/lib/activityLogger';
 import {
@@ -221,8 +223,30 @@ export async function POST(request) {
     }
     body.deliveryFee = deliveryQuote ? deliveryQuote.fee : 0;
 
+    // Ekstra lezzet, sos ve menü içeceği yetkili fiyatlarını sunucudan oku (fiyat manipülasyonu koruması)
+    let authoritativeOptions = getCachedOptions();
+    if (!authoritativeOptions) {
+      try {
+        if (rawPrisma && rawPrisma.systemSetting) {
+          const optRec = await rawPrisma.systemSetting.findUnique({ where: { key: 'custom_options' } });
+          if (optRec?.value && typeof optRec.value === 'object') {
+            authoritativeOptions = optRec.value;
+            setCachedOptions(authoritativeOptions);
+          }
+        }
+      } catch {}
+    }
+    if (!authoritativeOptions) {
+      authoritativeOptions = db.getOptions?.() || DEFAULT_PRODUCT_OPTIONS;
+    }
+
     // Server-side validation, XSS/SQLi sanitization, and authoritative price calculation
-    const validatedOrder = validateAndPriceOrderPayload(body, catalogProducts, '/api/orders');
+    const validatedOrder = validateAndPriceOrderPayload(
+      body,
+      catalogProducts,
+      '/api/orders',
+      authoritativeOptions
+    );
 
     // "Belirli tutar üzeri ücretsiz teslimat" kuralı (indirim sonrası ürün tutarına göre)
     if (deliveryQuote && deliveryQuote.fee > 0) {
