@@ -165,7 +165,7 @@ export default function OptionsModal() {
 
   const [selectedDrink, setSelectedDrink] = useState('Ayran');
   const [suggestedDrinkCounts, setSuggestedDrinkCounts] = useState({});
-  const [showMenuExtraDrinks, setShowMenuExtraDrinks] = useState(false);
+  const [activeTab, setActiveTab] = useState('customize'); // 'customize' | 'drinks'
   const [saucesList, setSaucesList] = useState([]);
   const [freeSauceLimit, setFreeSauceLimit] = useState(DEFAULT_PRODUCT_OPTIONS.freeSauceLimit ?? 2);
   const [extraSaucePrice, setExtraSaucePrice] = useState(DEFAULT_PRODUCT_OPTIONS.extraSaucePrice ?? 5);
@@ -181,9 +181,9 @@ export default function OptionsModal() {
 
   useEffect(() => {
     if (isOptionsModalOpen) {
+      setActiveTab('customize');
       setRemovedIngredients([]);
       setSuggestedDrinkCounts({});
-      setShowMenuExtraDrinks(false);
       setNote('');
       setExtras((prev) => (prev || []).map((e) => ({ ...e, checked: false })));
       if (selectedProductForOptions?.category === 'menu') {
@@ -503,15 +503,18 @@ export default function OptionsModal() {
       })
     );
     // Reset form state
+    setActiveTab('customize');
     setNote('');
     setRemovedIngredients([]);
     setSuggestedDrinkCounts({});
-    setShowMenuExtraDrinks(false);
     if (drinkOptions.length > 0) {
       setSelectedDrink(drinkOptions[0]);
     }
     setExtras((prev) => prev.map((e) => ({ ...e, checked: false })));
   };
+
+  const hasDrinkTab = isMenu || (!isDrink && suggestedDrinks.length > 0);
+  const effectiveTab = hasDrinkTab ? activeTab : 'customize';
 
   const prepBadgeText = (() => {
     const raw = String(selectedProductForOptions.prepTime || '15 dk').trim();
@@ -610,32 +613,120 @@ export default function OptionsModal() {
         {/* SAĞ ÖZELLEŞTİRME PANELİ */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#FAF9F7]">
           {/* Masaüstü Üst Başlık */}
-          <div className="hidden lg:flex items-center justify-between px-4 py-2 border-b border-stone-100 bg-white shrink-0">
-            <div className="flex items-center gap-2.5">
+          <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-stone-100 bg-white shrink-0 gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-sm shadow-md shadow-orange-500/25 shrink-0">
-                <i className="fa-solid fa-burger"></i>
+                <i className={`fa-solid ${effectiveTab === 'drinks' ? 'fa-glass-water' : 'fa-burger'}`}></i>
               </span>
-              <div>
-                <h5 className="text-sm sm:text-[15px] font-extrabold text-stone-900 leading-tight">
-                  Siparişini Özelleştir
+              <div className="min-w-0">
+                <h5 className="text-sm sm:text-[15px] font-extrabold text-stone-900 leading-tight truncate">
+                  {effectiveTab === 'drinks' ? 'İçeceğini Seç' : 'Siparişini Özelleştir'}
                 </h5>
-                <p className="text-[11px] text-stone-500 font-medium">
-                  İçerik, sos, ekstra ve içecek tercihlerini seç
+                <p className="text-[11px] text-stone-500 font-medium truncate">
+                  {effectiveTab === 'drinks'
+                    ? 'Siparişinin yanına dilediğin kadar soğuk içecek ekle'
+                    : 'İçerik, sos ve ekstra lezzet tercihlerini seç'}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => dispatch(closeOptionsModal())}
-              className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-              title="Kapat"
-            >
-              <i className="fa-solid fa-xmark text-sm"></i>
-            </button>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {hasDrinkTab && (
+                <div className="inline-flex items-center p-1 rounded-full bg-stone-100 border border-stone-200/80">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('customize')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      effectiveTab === 'customize'
+                        ? 'bg-white text-stone-900 shadow-xs'
+                        : 'text-stone-500 hover:text-stone-800'
+                    }`}
+                  >
+                    <i className="fa-solid fa-sliders text-[11px] text-orange-500"></i>
+                    <span>Özelleştir</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('drinks')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      effectiveTab === 'drinks'
+                        ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    <i className={`fa-solid fa-glass-water text-[11px] ${effectiveTab === 'drinks' ? 'text-white' : 'text-orange-500'}`}></i>
+                    <span>İçeceğini Seç</span>
+                    {totalSuggestedDrinkCount > 0 && (
+                      <span
+                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                          effectiveTab === 'drinks'
+                            ? 'bg-white/25 text-white'
+                            : 'bg-orange-500 text-white'
+                        }`}
+                      >
+                        {totalSuggestedDrinkCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => dispatch(closeOptionsModal())}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                title="Kapat"
+              >
+                <i className="fa-solid fa-xmark text-sm"></i>
+              </button>
+            </div>
           </div>
 
+          {/* Mobil Sekme Çubuğu */}
+          {hasDrinkTab && (
+            <div className="flex lg:hidden items-center gap-1.5 px-3 py-2 bg-white border-b border-stone-100 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('customize')}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  effectiveTab === 'customize'
+                    ? 'bg-stone-900 text-white shadow-xs'
+                    : 'bg-stone-100 text-stone-600'
+                }`}
+              >
+                <i className="fa-solid fa-sliders text-[11px]"></i>
+                <span>Özelleştir</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('drinks')}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  effectiveTab === 'drinks'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-xs'
+                    : 'bg-orange-50 text-orange-700 border border-orange-200/80'
+                }`}
+              >
+                <i className="fa-solid fa-glass-water text-[11px]"></i>
+                <span>İçeceğini Seç</span>
+                {totalSuggestedDrinkCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                      effectiveTab === 'drinks'
+                        ? 'bg-white/25 text-white'
+                        : 'bg-orange-500 text-white'
+                    }`}
+                  >
+                    {totalSuggestedDrinkCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+
           {/* Orta Seçenekler Alanı */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-2.5 sm:px-3.5 sm:py-2.5 text-left touch-pan-y space-y-2">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-2.5 sm:px-3.5 sm:py-3 text-left touch-pan-y space-y-2.5">
+            {effectiveTab === 'customize' ? (
+              <>
             {/* 1. ÜRÜN İÇERİĞİ & SOS SEÇİMİ */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-stretch">
               {productIngredients.length > 0 && (
@@ -862,205 +953,57 @@ export default function OptionsModal() {
               </div>
             </div>
 
-            {/* 3. İÇEÇEĞİNİ SEÇ */}
-            {(isMenu || (!isDrink && suggestedDrinks.length > 0)) && (
-              <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
-                      <i className="fa-solid fa-glass-water text-orange-500 text-xs"></i>
-                      <span>İçeçeğini Seç</span>
-                    </span>
-                    <span className="text-xs font-medium text-stone-400">
-                      Birden fazla seçebilirsiniz
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {totalSuggestedDrinkCount > 0 && (
-                      <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-orange-500 text-white">
-                        {totalSuggestedDrinkCount} Ek (+₺{formatShortPrice(suggestedDrinksCost)})
+            {/* 3. KOMPAKT İÇECEK SEÇİMİ KARTI (AYRI SEKMESİNE GEÇİŞ BUTONU) */}
+            {hasDrinkTab && (
+              <div className="bg-white rounded-2xl border border-stone-200/80 p-3 sm:px-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-500 flex items-center justify-center text-sm shrink-0">
+                    <i className="fa-solid fa-glass-water"></i>
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs sm:text-sm font-extrabold text-stone-900">
+                        İçecek Tercihi
                       </span>
-                    )}
-                    {isMenu && suggestedDrinks.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowMenuExtraDrinks((v) => !v)}
-                        className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-stone-100 hover:bg-orange-50 text-stone-700 hover:text-orange-700 border border-stone-200 hover:border-orange-200 cursor-pointer transition-colors"
-                      >
-                        {showMenuExtraDrinks ? 'Ekstra İçeceği Gizle' : '+ Ekstra İçecek'}
-                      </button>
-                    )}
+                      {isMenu && !isMenuDrinkRemoved && activeMenuDrinkLabel && (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                          Menü: {activeMenuDrinkLabel}
+                        </span>
+                      )}
+                      {totalSuggestedDrinkCount > 0 && (
+                        <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-orange-500 text-white">
+                          +{totalSuggestedDrinkCount} İçecek (+₺{formatShortPrice(suggestedDrinksCost)})
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-stone-500 mt-0.5 truncate">
+                      {selectedSuggestedDrinks.length > 0
+                        ? selectedSuggestedDrinks
+                            .map((e) => `${e.quantity}× ${e.product.name}`)
+                            .join(', ')
+                        : isMenu
+                          ? 'Menü içeceğini değiştirmek veya yanına ek içecek almak için dokun'
+                          : 'Siparişinin yanına soğuk içecek eklemek ister misin?'}
+                    </p>
                   </div>
                 </div>
 
-                {/* Menüye Dahil İçecek Seçimi */}
-                {isMenu && (
-                  activeMenuDrinkItems.length <= 6 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {activeMenuDrinkItems.map((dr) => {
-                        const isSelected = selectedDrink === dr.name;
-                        const drPrice = Math.max(0, Number(dr.price) || 0);
-                        const drImg = resolveMenuDrinkImage(dr.name, suggestedDrinks);
-                        return (
-                          <button
-                            key={dr.id || dr.name}
-                            type="button"
-                            onClick={() => handleSelectMenuDrink(dr.name)}
-                            className={`px-3 py-1.5 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-2.5 min-w-[180px] ${
-                              isSelected
-                                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/25'
-                                : 'bg-white border-stone-200 text-stone-800 hover:border-orange-300'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 min-w-0">
-                              {!isSelected && (
-                                <span className="w-4 h-4 rounded border-2 border-stone-300 shrink-0" />
-                              )}
-                              {drImg && (
-                                <img
-                                  src={drImg}
-                                  alt={dr.name}
-                                  className="w-6 h-6 rounded-lg object-cover bg-white/95 shrink-0 shadow-2xs"
-                                />
-                              )}
-                              <span className="truncate text-xs sm:text-[13px]">{dr.name}</span>
-                            </span>
-                            <span
-                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
-                                isSelected
-                                  ? 'bg-white/25 text-white border border-white/40'
-                                  : drPrice > 0
-                                  ? 'text-orange-500 font-black'
-                                  : 'bg-emerald-50 text-emerald-700'
-                              }`}
-                            >
-                              {drPrice > 0 ? `+₺${formatShortPrice(drPrice)}` : 'Dahil'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <select
-                      value={selectedDrink}
-                      onChange={(e) => handleSelectMenuDrink(e.target.value)}
-                      className="app-select w-full bg-white border border-stone-200 hover:border-orange-400 rounded-xl px-3 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-orange-500 font-bold cursor-pointer transition-all"
-                    >
-                      {activeMenuDrinkItems.map((dr) => {
-                        const drPrice = Math.max(0, Number(dr.price) || 0);
-                        return (
-                          <option key={dr.id || dr.name} value={dr.name}>
-                            {drPrice > 0 ? `${dr.name} (+₺${formatShortPrice(drPrice)})` : `${dr.name} (Dahil)`}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  )
-                )}
-
-                {/* Çoklu & Adetli Soğuk İçecek Seçenekleri */}
-                {(!isMenu || showMenuExtraDrinks || totalSuggestedDrinkCount > 0) && suggestedDrinks.length > 0 && (
-                  <div
-                    className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 ${
-                      isMenu ? 'pt-1.5 border-t border-stone-100' : ''
-                    }`}
-                  >
-                    {suggestedDrinks.map((drinkProd) => {
-                      const count = Number(suggestedDrinkCounts[drinkProd.id]) || 0;
-                      const isSelected = count > 0;
-                      const unitPrice = Number(drinkProd.price || 0);
-
-                      return (
-                        <div
-                          key={drinkProd.id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => {
-                            if (count === 0) handleAdjustSuggestedDrink(drinkProd.id, 1);
-                          }}
-                          onKeyDown={(e) => {
-                            if ((e.key === 'Enter' || e.key === ' ') && count === 0) {
-                              e.preventDefault();
-                              handleAdjustSuggestedDrink(drinkProd.id, 1);
-                            }
-                          }}
-                          className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-2xl border text-left transition-all ${
-                            isSelected
-                              ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/20'
-                              : 'bg-white border-stone-200 hover:border-orange-300 cursor-pointer active:scale-[0.98]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            {!isSelected && (
-                              <span className="w-3.5 h-3.5 rounded border-2 border-stone-300 shrink-0" />
-                            )}
-                            <div className="w-6 h-6 rounded-lg overflow-hidden bg-white/95 border border-stone-200/70 shrink-0">
-                              <img
-                                src={drinkProd.image || '/images/hero_banner.jpg'}
-                                alt={drinkProd.name}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.src = '/images/hero_banner.jpg';
-                                }}
-                              />
-                            </div>
-                            <div className="min-w-0">
-                              <span
-                                className={`text-[11px] font-bold truncate block ${
-                                  isSelected ? 'text-white' : 'text-stone-800'
-                                }`}
-                              >
-                                {drinkProd.name}
-                              </span>
-                              {isSelected && (
-                                <span className="text-[10px] font-bold text-white/90 block leading-tight">
-                                  ₺{formatShortPrice(unitPrice)} / adet
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {isSelected ? (
-                            <div
-                              className="flex items-center gap-1 shrink-0"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => handleAdjustSuggestedDrink(drinkProd.id, -1)}
-                                aria-label={`${drinkProd.name} azalt`}
-                                className="w-5 h-5 rounded-md bg-white/25 hover:bg-white/35 text-white border border-white/40 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
-                              >
-                                -
-                              </button>
-                              <span className="text-xs font-black text-white w-4 text-center">
-                                {count}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleAdjustSuggestedDrink(drinkProd.id, 1)}
-                                aria-label={`${drinkProd.name} artır`}
-                                className="w-5 h-5 rounded-md bg-white text-orange-600 hover:bg-orange-50 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
-                              >
-                                +
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-[11px] font-black text-orange-500 shrink-0">
-                              +₺{formatShortPrice(unitPrice)}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('drinks')}
+                  className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-extrabold text-xs shadow-sm shadow-orange-500/20 transition-all cursor-pointer active:scale-[0.98]"
+                >
+                  <i className="fa-solid fa-glass-water text-[11px]"></i>
+                  <span>
+                    {totalSuggestedDrinkCount > 0 || isMenu ? 'İçeceğini Değiştir / Ekle' : 'İçeceğini Seç'}
+                  </span>
+                  <i className="fa-solid fa-arrow-right text-[11px]"></i>
+                </button>
               </div>
             )}
 
             {/* 4. NOTUN VAR MI? */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-2 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
               <label
                 htmlFor="opt-note"
                 className="text-xs sm:text-sm font-extrabold text-stone-900 mb-1 flex items-center gap-1.5"
@@ -1077,6 +1020,218 @@ export default function OptionsModal() {
                 placeholder="Örn: Ekmek biraz fazla kızarsın..."
               />
             </div>
+              </>
+            ) : (
+              /* AYRI SEKME: İÇECEĞİNİ SEÇ */
+              <div className="space-y-2.5 animate-in fade-in duration-150">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-stone-200/80 px-3 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('customize')}
+                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200/80 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                    <span>Özelleştirmeye Dön</span>
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {totalSuggestedDrinkCount > 0 ? (
+                      <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-orange-500 text-white shadow-2xs">
+                        {totalSuggestedDrinkCount} İçecek Seçildi (+₺{formatShortPrice(suggestedDrinksCost)})
+                      </span>
+                    ) : (
+                      <span className="text-xs font-medium text-stone-500">
+                        Birden fazla içecek seçebilirsiniz
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Menüye Dahil İçecek Seçimi */}
+                {isMenu && (
+                  <div className="bg-white rounded-2xl border border-stone-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                        <i className="fa-solid fa-star text-amber-500 text-xs"></i>
+                        <span>Menüye Dahil İçeceğin</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
+                        1 Adet Seçiniz
+                      </span>
+                    </div>
+
+                    {activeMenuDrinkItems.length <= 6 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {activeMenuDrinkItems.map((dr) => {
+                          const isSelected = selectedDrink === dr.name;
+                          const drPrice = Math.max(0, Number(dr.price) || 0);
+                          const drImg = resolveMenuDrinkImage(dr.name, suggestedDrinks);
+                          return (
+                            <button
+                              key={dr.id || dr.name}
+                              type="button"
+                              onClick={() => handleSelectMenuDrink(dr.name)}
+                              className={`px-3 py-2 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                                isSelected
+                                  ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/25'
+                                  : 'bg-white border-stone-200 text-stone-800 hover:border-orange-300'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                {!isSelected && (
+                                  <span className="w-4 h-4 rounded border-2 border-stone-300 shrink-0" />
+                                )}
+                                {drImg && (
+                                  <img
+                                    src={drImg}
+                                    alt={dr.name}
+                                    className="w-7 h-7 rounded-lg object-cover bg-white/95 shrink-0 shadow-2xs"
+                                  />
+                                )}
+                                <span className="truncate text-xs sm:text-[13px]">{dr.name}</span>
+                              </span>
+                              <span
+                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                                  isSelected
+                                    ? 'bg-white/25 text-white border border-white/40'
+                                    : drPrice > 0
+                                    ? 'text-orange-500 font-black'
+                                    : 'bg-emerald-50 text-emerald-700'
+                                }`}
+                              >
+                                {drPrice > 0 ? `+₺${formatShortPrice(drPrice)}` : 'Dahil'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <select
+                        value={selectedDrink}
+                        onChange={(e) => handleSelectMenuDrink(e.target.value)}
+                        className="app-select w-full bg-white border border-stone-200 hover:border-orange-400 rounded-xl px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-orange-500 font-bold cursor-pointer transition-all"
+                      >
+                        {activeMenuDrinkItems.map((dr) => {
+                          const drPrice = Math.max(0, Number(dr.price) || 0);
+                          return (
+                            <option key={dr.id || dr.name} value={dr.name}>
+                              {drPrice > 0 ? `${dr.name} (+₺${formatShortPrice(drPrice)})` : `${dr.name} (Dahil)`}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
+                  </div>
+                )}
+
+                {/* Çoklu & Adetli Soğuk İçecek Seçenekleri */}
+                {suggestedDrinks.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-stone-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
+                        <i className="fa-solid fa-glass-water text-orange-500 text-xs"></i>
+                        <span>{isMenu ? 'Ekstra Soğuk İçecekler' : 'Soğuk İçecekler'}</span>
+                      </span>
+                      <span className="text-[11px] font-medium text-stone-400">
+                        {suggestedDrinks.length} seçenek
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {suggestedDrinks.map((drinkProd) => {
+                        const count = Number(suggestedDrinkCounts[drinkProd.id]) || 0;
+                        const isSelected = count > 0;
+                        const unitPrice = Number(drinkProd.price || 0);
+
+                        return (
+                          <div
+                            key={drinkProd.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => {
+                              if (count === 0) handleAdjustSuggestedDrink(drinkProd.id, 1);
+                            }}
+                            onKeyDown={(e) => {
+                              if ((e.key === 'Enter' || e.key === ' ') && count === 0) {
+                                e.preventDefault();
+                                handleAdjustSuggestedDrink(drinkProd.id, 1);
+                              }
+                            }}
+                            className={`flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border text-left transition-all ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/20'
+                                : 'bg-white border-stone-200 hover:border-orange-300 cursor-pointer active:scale-[0.98]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {!isSelected && (
+                                <span className="w-4 h-4 rounded border-2 border-stone-300 shrink-0" />
+                              )}
+                              <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/95 border border-stone-200/70 shrink-0">
+                                <img
+                                  src={drinkProd.image || '/images/hero_banner.jpg'}
+                                  alt={drinkProd.name}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.src = '/images/hero_banner.jpg';
+                                  }}
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <span
+                                  className={`text-xs font-bold truncate block ${
+                                    isSelected ? 'text-white' : 'text-stone-800'
+                                  }`}
+                                  title={drinkProd.name}
+                                >
+                                  {drinkProd.name}
+                                </span>
+                                {isSelected && (
+                                  <span className="text-[10px] font-bold text-white/90 block leading-tight">
+                                    ₺{formatShortPrice(unitPrice)} / adet
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {isSelected ? (
+                              <div
+                                className="flex items-center gap-1 shrink-0"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdjustSuggestedDrink(drinkProd.id, -1)}
+                                  aria-label={`${drinkProd.name} azalt`}
+                                  className="w-6 h-6 rounded-lg bg-white/25 hover:bg-white/35 text-white border border-white/40 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
+                                >
+                                  -
+                                </button>
+                                <span className="text-xs font-black text-white w-4 text-center">
+                                  {count}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdjustSuggestedDrink(drinkProd.id, 1)}
+                                  aria-label={`${drinkProd.name} artır`}
+                                  className="w-6 h-6 rounded-lg bg-white text-orange-600 hover:bg-orange-50 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-xs font-black text-orange-500 shrink-0">
+                                +₺{formatShortPrice(unitPrice)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* SABİT ALT BAR */}
