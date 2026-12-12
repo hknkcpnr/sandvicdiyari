@@ -92,6 +92,7 @@ export default function AuthModal() {
   const [regPass, setRegPass] = useState('');
   const [regPassConfirm, setRegPassConfirm] = useState('');
   const [showRegPass, setShowRegPass] = useState(false);
+  const [regMobileStep, setRegMobileStep] = useState(1); // Mobil (<sm): 1 = Hesap, 2 = Adres & Onay
 
   // KVKK Onay Kutusu ve Detay Açılır Penceresi
   const [kvkkConsent, setKvkkConsent] = useState(false);
@@ -136,6 +137,7 @@ export default function AuthModal() {
       setShowForgotPass(false);
       setRegPassConfirm('');
       setShowRegPass(false);
+      setRegMobileStep(1);
       setRegCoords(null);
       setRegGpsLoading(false);
       setRegGpsError('');
@@ -738,9 +740,19 @@ export default function AuthModal() {
   // --------------------------------------------------------------------------
   // KAYIT TAMAMLAMA VE WHATSAPP ONAYINA GEÇİŞ
   // --------------------------------------------------------------------------
-  const handleRegisterSubmit = async (e) => {
-    e.preventDefault();
-    setFormError('');
+  // --------------------------------------------------------------------------
+  // MOBİL KAYIT OL: 1. ADIM -> 2. ADIM GEÇİŞ DOĞRULAMASI
+  // --------------------------------------------------------------------------
+  const validateRegisterStep1 = () => {
+    if (!regName.trim() || regName.trim().length < 2) {
+      setFormError('Lütfen adınızı ve soyadınızı giriniz.');
+      return false;
+    }
+
+    if (!isValidTurkishPhone(regPhone)) {
+      setFormError('Lütfen geçerli bir cep telefonu numarası giriniz (Örn: 0532 123 45 67).');
+      return false;
+    }
 
     const clientEmailCheck = validateEmailClient(regEmail);
     if (!clientEmailCheck.valid) {
@@ -752,33 +764,59 @@ export default function AuthModal() {
         });
       }
       setFormError(clientEmailCheck.error);
-      return;
+      return false;
     }
 
     if (regEmailStatus.state === 'invalid' && regEmailStatus.message) {
       setFormError(regEmailStatus.message);
-      return;
+      return false;
     }
 
     if (usersList.some((u) => u.email.toLowerCase() === regEmail.toLowerCase())) {
       setFormError('Bu e-posta adresi ile zaten bir hesap mevcut.');
-      return;
-    }
-
-    if (!isValidTurkishPhone(regPhone)) {
-      setFormError('Lütfen geçerli bir cep telefonu numarası giriniz (Örn: 0532 123 45 67).');
-      return;
+      return false;
     }
 
     const regPassCheck = validatePasswordStrength(regPass, { email: regEmail, name: regName });
     if (!regPassCheck.valid) {
       setFormError(regPassCheck.error);
-      return;
+      return false;
     }
 
     const regMatchCheck = validatePasswordMatch(regPass, regPassConfirm);
     if (!regMatchCheck.valid) {
       setFormError(regMatchCheck.error);
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleRegisterNextStep = () => {
+    setFormError('');
+    if (!validateRegisterStep1()) return;
+    setRegMobileStep(2);
+  };
+
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setFormError('');
+
+    // Mobilde 1. adımda Enter'a basılırsa doğrudan 2. adıma geç
+    if (typeof window !== 'undefined' && window.innerWidth < 640 && regMobileStep === 1) {
+      handleRegisterNextStep();
+      return;
+    }
+
+    if (!validateRegisterStep1()) {
+      if (typeof window !== 'undefined' && window.innerWidth < 640) {
+        setRegMobileStep(1);
+      }
+      return;
+    }
+
+    if (!regAddress.trim() || regAddress.trim().length < 5) {
+      setFormError('Lütfen açık teslimat adresinizi giriniz (veya Konumumu Al butonunu kullanınız).');
       return;
     }
 
@@ -856,6 +894,7 @@ export default function AuthModal() {
       setRegPass('');
       setRegPassConfirm('');
       setShowRegPass(false);
+      setRegMobileStep(1);
       setKvkkConsent(false);
     } catch (err) {
       setFormError('Sunucuya bağlanırken bir hata oluştu. Lütfen tekrar deneyin.');
@@ -2038,9 +2077,66 @@ export default function AuthModal() {
                 {/* 3. KAYIT OL FORMU (SİMETRİK 2 SÜTUNLU KOMPAKT DÜZEN)         */}
                 {/* ----------------------------------------------------------- */}
                 {authModalTab === 'register' && (
-                  <form onSubmit={handleRegisterSubmit} className="space-y-2.5">
-                    {/* Satır 1: Ad Soyad | Cep Telefonu */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+                  <form onSubmit={handleRegisterSubmit} noValidate className="space-y-2.5">
+                    {/* Mobil Adım Göstergesi (1. Adım -> 2. Adım -> Son Adım) */}
+                    <div className="sm:hidden flex items-center justify-between gap-1.5 bg-white border border-stone-200/90 rounded-2xl p-2 shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError('');
+                          setRegMobileStep(1);
+                        }}
+                        className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition-all cursor-pointer ${
+                          regMobileStep === 1
+                            ? 'bg-amber-500 text-white shadow-xs'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                        }`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-black ${
+                            regMobileStep === 1 ? 'bg-white/25 text-white' : 'bg-emerald-600 text-white'
+                          }`}
+                        >
+                          {regMobileStep > 1 ? <i className="fa-solid fa-check text-[9px]"></i> : '1'}
+                        </span>
+                        <span>Hesap</span>
+                      </button>
+
+                      <i className="fa-solid fa-chevron-right text-[9px] text-stone-300 shrink-0"></i>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (regMobileStep === 1) handleRegisterNextStep();
+                        }}
+                        className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition-all cursor-pointer ${
+                          regMobileStep === 2
+                            ? 'bg-amber-500 text-white shadow-xs'
+                            : 'bg-stone-100 text-stone-500'
+                        }`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-black ${
+                            regMobileStep === 2 ? 'bg-white/25 text-white' : 'bg-stone-200 text-stone-600'
+                          }`}
+                        >
+                          2
+                        </span>
+                        <span>Adres &amp; Onay</span>
+                      </button>
+
+                      <i className="fa-solid fa-chevron-right text-[9px] text-stone-300 shrink-0"></i>
+
+                      <div className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-[11px] font-bold bg-stone-50 text-stone-400">
+                        <span className="w-4 h-4 rounded-full bg-stone-200/80 text-stone-500 text-[10px] flex items-center justify-center font-black">
+                          3
+                        </span>
+                        <span>Son</span>
+                      </div>
+                    </div>
+
+                    {/* Satır 1: Ad Soyad | Cep Telefonu (Mobil: Adım 1) */}
+                    <div className={`${regMobileStep === 1 ? 'grid' : 'hidden sm:grid'} grid-cols-1 sm:grid-cols-2 gap-2.5 items-start`}>
                       <div>
                         <label className="block text-[11px] font-bold text-stone-700 mb-1">
                           Ad Soyad *
@@ -2078,9 +2174,9 @@ export default function AuthModal() {
                       </div>
                     </div>
 
-                    {/* Satır 2: E-Posta Adresi | Bölge / Mahalle */}
+                    {/* Satır 2: E-Posta Adresi (Mobil: Adım 1) | Bölge / Mahalle (Mobil: Adım 2) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
-                      <div className="relative">
+                      <div className={`relative ${regMobileStep === 1 ? 'block' : 'hidden sm:block'}`}>
                         <label className="block text-[11px] font-bold text-stone-700 mb-1">
                           E-Posta Adresi *
                         </label>
@@ -2143,7 +2239,7 @@ export default function AuthModal() {
                         )}
                       </div>
 
-                      <div>
+                      <div className={regMobileStep === 2 ? 'block' : 'hidden sm:block'}>
                         <label className="block text-[11px] font-bold text-stone-700 mb-1">
                           Bölge / Mahalle *
                         </label>
@@ -2161,8 +2257,8 @@ export default function AuthModal() {
                       </div>
                     </div>
 
-                    {/* Satır 3: Şifre | Şifre (Tekrar) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+                    {/* Satır 3: Şifre | Şifre (Tekrar) (Mobil: Adım 1) */}
+                    <div className={`${regMobileStep === 1 ? 'grid' : 'hidden sm:grid'} grid-cols-1 sm:grid-cols-2 gap-2.5 items-start`}>
                       <div className="relative">
                         <label className="block text-[11px] font-bold text-stone-700 mb-1">
                           Şifre *
@@ -2217,6 +2313,28 @@ export default function AuthModal() {
                       </div>
                     </div>
 
+                    {/* Mobil Adım 2 Özet Çubuğu */}
+                    {regMobileStep === 2 && (
+                      <div className="sm:hidden flex items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-2 text-[11px]">
+                        <div className="min-w-0">
+                          <span className="font-extrabold text-stone-900 block truncate">{regName}</span>
+                          <span className="text-[10px] text-stone-600 block truncate">{regEmail} &bull; {regPhone}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormError('');
+                            setRegMobileStep(1);
+                          }}
+                          className="shrink-0 text-[10px] font-extrabold text-amber-800 bg-white border border-amber-200 px-2.5 py-1 rounded-lg cursor-pointer"
+                        >
+                          Düzenle
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Satır 4, 5, 6, 7: Adres, Mesafe, Doğrulama & KVKK (Mobil: Adım 2 | Masaüstü: Her Zaman Görünür) */}
+                    <div className={`${regMobileStep === 2 ? 'space-y-2.5' : 'hidden sm:block sm:space-y-2.5'}`}>
                     {/* Satır 4: Tam Genişlik Açık Adres Kutusu + Telefon GPS Konumu */}
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
@@ -2380,6 +2498,7 @@ export default function AuthModal() {
                         </span>
                       </label>
                     </div>
+                    </div>
 
                     {formError && (
                       <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3 py-2 rounded-xl flex items-center gap-2">
@@ -2388,33 +2507,59 @@ export default function AuthModal() {
                       </div>
                     )}
 
-                    {/* Satır 8: Ana Kayıt Butonu */}
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className={`w-full disabled:bg-stone-300 text-white font-black py-2.5 rounded-xl text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm active:scale-98 ${
-                        regVerifyMethod === 'whatsapp'
-                          ? 'bg-emerald-600 hover:bg-emerald-700'
-                          : 'bg-brand-600 hover:bg-brand-700'
-                      }`}
-                    >
-                      <i
-                        className={`${
-                          isSubmitting
-                            ? 'fa-solid fa-spinner fa-spin'
-                            : regVerifyMethod === 'whatsapp'
-                            ? 'fa-brands fa-whatsapp text-lg'
-                            : 'fa-solid fa-envelope-circle-check text-base'
+                    {/* Mobil Adım 1: Sonraki Butonu */}
+                    {regMobileStep === 1 && (
+                      <button
+                        type="button"
+                        onClick={handleRegisterNextStep}
+                        className="sm:hidden w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black py-3 rounded-xl text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm active:scale-98"
+                      >
+                        <span>Sonraki Adım: Adres &amp; Onay</span>
+                        <i className="fa-solid fa-arrow-right text-xs"></i>
+                      </button>
+                    )}
+
+                    {/* Satır 8: Ana Kayıt Butonu (Mobilde Adım 2'de Geri butonuyla birlikte, Masaüstünde her zaman tam genişlik) */}
+                    <div className={`${regMobileStep === 2 ? 'flex' : 'hidden sm:flex'} items-center gap-2`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError('');
+                          setRegMobileStep(1);
+                        }}
+                        className="sm:hidden shrink-0 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-extrabold text-xs border border-stone-200 transition-colors cursor-pointer flex items-center gap-1.5"
+                      >
+                        <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                        <span>Geri</span>
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className={`flex-1 disabled:bg-stone-300 text-white font-black py-2.5 rounded-xl text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm active:scale-98 ${
+                          regVerifyMethod === 'whatsapp'
+                            ? 'bg-emerald-600 hover:bg-emerald-700'
+                            : 'bg-brand-600 hover:bg-brand-700'
                         }`}
-                      ></i>
-                      <span>
-                        {isSubmitting
-                          ? 'Kaydediliyor...'
-                          : regVerifyMethod === 'whatsapp'
-                          ? 'Kayıt Ol ve WhatsApp ile Onay İste'
-                          : 'Kayıt Ol ve E-Posta Kodu Gönder'}
-                      </span>
-                    </button>
+                      >
+                        <i
+                          className={`${
+                            isSubmitting
+                              ? 'fa-solid fa-spinner fa-spin'
+                              : regVerifyMethod === 'whatsapp'
+                              ? 'fa-brands fa-whatsapp text-lg'
+                              : 'fa-solid fa-envelope-circle-check text-base'
+                          }`}
+                        ></i>
+                        <span>
+                          {isSubmitting
+                            ? 'Kaydediliyor...'
+                            : regVerifyMethod === 'whatsapp'
+                            ? 'Kayıt Ol ve WhatsApp ile Onay İste'
+                            : 'Kayıt Ol ve E-Posta Kodu Gönder'}
+                        </span>
+                      </button>
+                    </div>
                   </form>
                 )}
               </>
