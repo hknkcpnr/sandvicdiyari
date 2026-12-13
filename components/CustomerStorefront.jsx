@@ -38,7 +38,6 @@ const IletisimPage = dynamic(() => import('@/components/pages/IletisimPage'), { 
 import CartDrawer from '@/components/modals/CartDrawer';
 import MessageModal from '@/components/modals/MessageModal';
 import FloatingCartBar from '@/components/FloatingCartBar';
-import FloatingTrackOrderButton from '@/components/FloatingTrackOrderButton';
 
 // Heavy / On-demand Customer Modals (Lazy-loaded)
 const OptionsModal = dynamic(() => import('@/components/modals/OptionsModal'), { ssr: false });
@@ -397,7 +396,6 @@ export default function CustomerStorefront({
       <MessageModal />
       <LiveOrderTracker />
       <FloatingCartBar />
-      <FloatingTrackOrderButton />
       {!currentUser && <DraggableContactButton />}
     </div>
   );

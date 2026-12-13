@@ -107,12 +107,12 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-14 sm:h-20 gap-2 lg:gap-4">
           {/* Logo (Mobilde Kompakt & Minimal, Masaüstünde Ferah) */}
           <button
             onClick={() => dispatch(setActivePage('home'))}
-            className="flex items-center gap-2 sm:gap-3 group shrink-0 text-left cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-3 group shrink-0 text-left cursor-pointer"
           >
             <img
               src="/logo.png?v=2"
@@ -120,10 +120,10 @@ export default function Navbar() {
               className="h-7 sm:h-11 w-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform shrink-0"
             />
             <div className="flex items-baseline gap-1 sm:gap-1.5">
-              <span className="text-base sm:text-2xl font-extrabold tracking-tight text-stone-900">
+              <span className="text-[15px] sm:text-2xl font-extrabold tracking-tight text-stone-900">
                 Sandviç
               </span>
-              <span className="text-base sm:text-2xl font-extrabold tracking-tight text-brand-600">
+              <span className="text-[15px] sm:text-2xl font-extrabold tracking-tight text-brand-600">
                 Diyarı
               </span>
             </div>
@@ -151,8 +151,37 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* Sağ Bölüm (Bildirimler, Sepet ve Kullanıcı) */}
+          {/* Sağ Bölüm (Canlı Sipariş Sorgula, Bildirimler, Sepet ve Kullanıcı) */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 shrink-0">
+            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Mobil & Masaüstü) */}
+            <button
+              type="button"
+              onClick={() => dispatch(openTrackOrderModal())}
+              className="group relative bg-amber-50 hover:bg-amber-100 text-amber-950 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl transition-all border border-amber-300/90 hover:border-amber-400 flex items-center gap-1.5 sm:gap-2 cursor-pointer shrink-0 shadow-2xs active:scale-95"
+              title="Sipariş No ve Telefonunuz ile Canlı Sipariş Sorgula"
+              aria-label="Canlı Sipariş Sorgula"
+            >
+              <span className="relative flex items-center justify-center shrink-0">
+                <i className="fa-solid fa-location-crosshairs text-amber-600 text-xs sm:text-sm group-hover:rotate-45 transition-transform duration-300"></i>
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500 animate-ping opacity-75"></span>
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500"></span>
+              </span>
+              <span className="sm:hidden text-[11px] font-extrabold tracking-tight whitespace-nowrap">
+                Takip
+              </span>
+              <span className="hidden sm:inline xl:hidden text-xs font-extrabold whitespace-nowrap">
+                Sipariş Takip
+              </span>
+              <span className="hidden xl:flex flex-col text-left leading-none">
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-700">
+                  Canlı Sorgula
+                </span>
+                <span className="text-xs font-extrabold text-stone-900 mt-0.5 whitespace-nowrap">
+                  Sipariş Takibi
+                </span>
+              </span>
+            </button>
+
             {/* Müşteri Bildirim Merkezi Zili */}
             <CustomerNotificationBell />
 
@@ -390,24 +419,23 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Hızlı Sipariş Sorgulama Butonu (Oturum kapalıyken görünür) */}
-          {!currentUser && (
-            <div className="pt-2 border-t border-stone-100">
-              <button
-                type="button"
-                onClick={() => {
-                  dispatch(openTrackOrderModal());
-                }}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-xs bg-amber-50 hover:bg-amber-100/90 text-amber-950 border border-amber-300 transition-all cursor-pointer shadow-2xs"
-              >
-                <div className="flex items-center gap-3">
-                  <i className="fa-solid fa-location-crosshairs text-amber-600 text-sm w-4 text-center"></i>
-                  <span>Sipariş Takibi / Sorgula</span>
-                </div>
-                <i className="fa-solid fa-chevron-right text-[10px] text-amber-600"></i>
-              </button>
-            </div>
-          )}
+          {/* Hızlı Sipariş Sorgulama Butonu */}
+          <div className="pt-2 border-t border-stone-100">
+            <button
+              type="button"
+              onClick={() => {
+                dispatch(toggleMobileMenu());
+                dispatch(openTrackOrderModal());
+              }}
+              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-xs bg-amber-50 hover:bg-amber-100/90 text-amber-950 border border-amber-300 transition-all cursor-pointer shadow-2xs"
+            >
+              <div className="flex items-center gap-3">
+                <i className="fa-solid fa-location-crosshairs text-amber-600 text-sm w-4 text-center"></i>
+                <span>Canlı Sipariş Sorgula / Takip</span>
+              </div>
+              <i className="fa-solid fa-chevron-right text-[10px] text-amber-600"></i>
+            </button>
+          </div>
 
           {/* Mobil Kullanıcı Alanı */}
           <div id="mobile-auth-area" className="pt-2 border-t border-stone-100 space-y-1.5">
