@@ -110,6 +110,7 @@ export default function UsersRolesTab({ currentAdmin, onRolesOrUsersUpdated }) {
   const [userEmail, setUserEmail] = useState('');
   const [userPhone, setUserPhone] = useState('');
   const [userPass, setUserPass] = useState('');
+  const [showUserPass, setShowUserPass] = useState(false);
   const [userRoleId, setUserRoleId] = useState('');
   const [userIsActive, setUserIsActive] = useState(true);
   const [userFormError, setUserFormError] = useState('');
@@ -342,6 +343,7 @@ export default function UsersRolesTab({ currentAdmin, onRolesOrUsersUpdated }) {
     setUserEmail('');
     setUserPhone('');
     setUserPass('');
+    setShowUserPass(false);
     setUserRoleId(getDefaultRoleIdForPortal(portalKey));
     setUserIsActive(true);
     setUserFormError('');
@@ -356,6 +358,7 @@ export default function UsersRolesTab({ currentAdmin, onRolesOrUsersUpdated }) {
     setUserEmail(user.email || '');
     setUserPhone(user.phone || '');
     setUserPass('');
+    setShowUserPass(false);
     setUserRoleId(user.roleId || getDefaultRoleIdForPortal(detectedPortal));
     setUserIsActive(user.isActive !== false);
     setUserFormError('');
@@ -1539,14 +1542,26 @@ export default function UsersRolesTab({ currentAdmin, onRolesOrUsersUpdated }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-stone-700 mb-1">Giriş Şifresi</label>
-                  <input
-                    type="text"
-                    required={!editingUser}
-                    value={userPass}
-                    onChange={(e) => setUserPass(e.target.value)}
-                    placeholder={editingUser ? 'Değiştirmek için girin' : 'Şifre belirleyin'}
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-stone-400"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showUserPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required={!editingUser}
+                      value={userPass}
+                      onChange={(e) => setUserPass(e.target.value)}
+                      placeholder={editingUser ? 'Değiştirmek için girin' : 'Şifre belirleyin'}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl pl-3.5 pr-10 py-2.5 text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-stone-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowUserPass((prev) => !prev)}
+                      aria-label={showUserPass ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                      title={showUserPass ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 transition-colors"
+                    >
+                      <i className={`fa-regular ${showUserPass ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                    </button>
+                  </div>
                 </div>
 
                 <div>
