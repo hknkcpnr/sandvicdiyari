@@ -150,30 +150,88 @@ export default function ThemeColorPicker({ variant = 'grid', onThemeChanged }) {
     );
   }
 
-  // AYARLAR SAYFASI İÇİN MİNİMAL & KOMPAKT RENK ŞERİDİ (GRID)
+  // AYARLAR SAYFASI İÇİN GÖRSEL MİNİ-ÖNİZLEMELİ RENK TEMA KARTLARI (GRID)
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
       {PANEL_THEMES.map((theme) => {
         const isSelected = theme.id === currentThemeId;
+        const isDarkTheme = theme.id === 'dark';
+        const tintRgb = theme.brandVars?.[50] || '250 250 249';
+        const softRgb = theme.brandVars?.[100] || '245 245 244';
+        const primaryHex = theme.colorHex;
+
         return (
           <button
             key={theme.id}
             type="button"
             title={`${theme.name} — ${theme.desc}`}
             onClick={() => handleSelectTheme(theme.id)}
-            className={`px-2.5 py-2 rounded-xl border transition-all cursor-pointer flex items-center gap-2 text-left ${isSelected
-                ? 'border-stone-900 bg-stone-900 text-white shadow-2xs'
-                : 'border-stone-200 hover:border-stone-300 bg-white text-stone-800 hover:bg-stone-50'
-              }`}
+            className={`group relative rounded-2xl border overflow-hidden transition-all duration-150 cursor-pointer flex flex-col text-left active:scale-[0.98] ${
+              isSelected
+                ? 'border-brand-600 ring-2 ring-brand-500/25 shadow-md bg-white'
+                : 'border-stone-200/90 hover:border-brand-300 bg-white hover:shadow-xs'
+            }`}
           >
-            <span
-              className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/80 shadow-2xs"
-              style={{ backgroundColor: theme.colorHex }}
-            ></span>
-            <span className={`text-[11px] font-bold truncate flex-1 ${isSelected ? 'text-white' : 'text-stone-800'}`}>
-              {theme.name}
-            </span>
-            {isSelected && <i className="fa-solid fa-check text-[10px] text-white/90 shrink-0"></i>}
+            {/* Mini Arayüz Önizleme Şeridi */}
+            <div
+              className="h-14 w-full p-2 flex flex-col justify-between relative border-b border-black/5"
+              style={{
+                backgroundColor: isDarkTheme ? '#0f1116' : `rgb(${tintRgb})`
+              }}
+            >
+              {/* Üst mini header çubuğu */}
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shadow-2xs"
+                    style={{ backgroundColor: primaryHex }}
+                  ></span>
+                  <span
+                    className="h-1.5 w-8 rounded-full"
+                    style={{
+                      backgroundColor: isDarkTheme ? '#3f3f46' : `rgb(${softRgb})`
+                    }}
+                  ></span>
+                </div>
+                {isSelected ? (
+                  <span
+                    className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] shadow-xs"
+                    style={{ backgroundColor: isDarkTheme ? '#d97706' : primaryHex }}
+                  >
+                    <i className="fa-solid fa-check"></i>
+                  </span>
+                ) : isDarkTheme ? (
+                  <span className="text-[9px] text-amber-400">
+                    <i className="fa-solid fa-moon"></i>
+                  </span>
+                ) : null}
+              </div>
+
+              {/* Alt mini kart / buton önizlemesi */}
+              <div className="flex items-end gap-1.5">
+                <span
+                  className="h-4 flex-1 rounded-md border"
+                  style={{
+                    backgroundColor: isDarkTheme ? '#181c23' : '#ffffff',
+                    borderColor: isDarkTheme ? '#2b313d' : 'rgba(0,0,0,0.06)'
+                  }}
+                ></span>
+                <span
+                  className="h-4 w-7 rounded-md shrink-0 shadow-2xs"
+                  style={{ backgroundColor: isDarkTheme ? '#d97706' : primaryHex }}
+                ></span>
+              </div>
+            </div>
+
+            {/* Tema Adı & Kısa Açıklama */}
+            <div className="p-2.5 space-y-0.5 flex-1 flex flex-col justify-between">
+              <span className="text-[11px] font-extrabold text-stone-900 leading-snug block">
+                {theme.name}
+              </span>
+              <span className="text-[9.5px] font-medium text-stone-400 leading-tight block">
+                {theme.desc}
+              </span>
+            </div>
           </button>
         );
       })}

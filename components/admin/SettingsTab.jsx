@@ -1112,24 +1112,53 @@ export default function SettingsTab({
 
       {/* 2. SEÇİLİ AYAR SAYFASI İÇERİĞİ */}
 
-      {/* SEKME 1: YAZI BOYUTU VE ARAYÜZ ERİŞİLEBİLİRLİĞİ (MİNİMAL TEK EKRAN) */}
+      {/* SEKME 1: ARAYÜZ, GÖRÜNÜM & OPERASYON AYARLARI */}
       {activeSubTab === 'appearance' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          {/* Sol: Yazı Boyutu Seçimi */}
-          <div className="lg:col-span-6 bg-white p-3.5 rounded-xl border border-stone-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
-                <i className="fa-solid fa-font text-brand-600"></i>
-                <span>Yazı Boyutu</span>
-              </h3>
-              <span className="text-[11px] text-stone-400">Panel metin ölçeği</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+          {/* Sol: Yazı Boyutu Seçimi (Görsel Aa Ölçek Önizlemeli) */}
+          <div className="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center text-sm shrink-0">
+                  <i className="fa-solid fa-font"></i>
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
+                    Yazı Boyutu
+                  </h3>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Panel ve tablolardaki genel metin büyüklüğünü seçin
+                  </p>
+                </div>
+              </div>
+              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 shrink-0">
+                {settings.fontSize === 'small' ? 'Küçük' : settings.fontSize === 'large' ? 'Büyük' : 'Standart'}
+              </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               {[
-                { id: 'small', label: 'Küçük', badge: 'Kompakt' },
-                { id: 'medium', label: 'Standart', badge: 'Önerilen' },
-                { id: 'large', label: 'Büyük', badge: 'POS' },
+                {
+                  id: 'small',
+                  label: 'Küçük',
+                  badge: 'Kompakt',
+                  sampleClass: 'text-sm',
+                  desc: 'Daha çok satır sığar'
+                },
+                {
+                  id: 'medium',
+                  label: 'Standart',
+                  badge: 'Önerilen',
+                  sampleClass: 'text-lg',
+                  desc: 'Dengeli günlük kullanım'
+                },
+                {
+                  id: 'large',
+                  label: 'Büyük',
+                  badge: 'POS',
+                  sampleClass: 'text-2xl',
+                  desc: 'Dokunmatik mutfak ekranı'
+                },
               ].map((opt) => {
                 const active = settings.fontSize === opt.id;
                 return (
@@ -1137,40 +1166,85 @@ export default function SettingsTab({
                     key={opt.id}
                     type="button"
                     onClick={() => handleChange('fontSize', opt.id)}
-                    className={`px-2.5 py-2 rounded-lg border text-left transition-all cursor-pointer flex items-center justify-between gap-1 ${
+                    className={`relative p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2 active:scale-[0.98] ${
                       active
-                        ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
-                        : 'bg-stone-50/70 hover:bg-stone-100 border-stone-200 text-stone-800'
+                        ? 'bg-brand-50/70 border-brand-500 ring-2 ring-brand-500/15 shadow-xs'
+                        : 'bg-stone-50/60 hover:bg-stone-50 border-stone-200/90 hover:border-stone-300'
                     }`}
                   >
-                    <span className="font-bold text-xs">{opt.label}</span>
-                    <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                        active ? 'bg-white/20 text-white' : 'bg-white text-stone-500 border border-stone-200/80'
-                      }`}
-                    >
-                      {opt.badge}
-                    </span>
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center font-black leading-none border ${
+                          active
+                            ? 'bg-brand-600 text-white border-brand-600'
+                            : 'bg-white text-stone-700 border-stone-200'
+                        } ${opt.sampleClass}`}
+                      >
+                        Aa
+                      </span>
+                      <span
+                        className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md border ${
+                          active
+                            ? 'bg-brand-600 text-white border-brand-600'
+                            : 'bg-white text-stone-500 border-stone-200'
+                        }`}
+                      >
+                        {opt.badge}
+                      </span>
+                    </div>
+                    <div>
+                      <span className={`font-extrabold text-xs block ${active ? 'text-brand-900' : 'text-stone-900'}`}>
+                        {opt.label}
+                      </span>
+                      <span className="text-[10px] text-stone-500 leading-tight block mt-0.5">
+                        {opt.desc}
+                      </span>
+                    </div>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Sağ: Ekran Satır Yoğunluğu */}
-          <div className="lg:col-span-6 bg-white p-3.5 rounded-xl border border-stone-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
-                <i className="fa-solid fa-table-cells text-brand-600"></i>
-                <span>Liste Yoğunluğu</span>
-              </h3>
-              <span className="text-[11px] text-stone-400">Tablo satır aralığı</span>
+          {/* Sağ: Liste Yoğunluğu (Görsel Satır Önizlemeli) */}
+          <div className="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/70 flex items-center justify-center text-sm shrink-0">
+                  <i className="fa-solid fa-table-cells"></i>
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
+                    Liste Yoğunluğu
+                  </h3>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Sipariş ve ürün listelerindeki satır boşluğunu ayarlayın
+                  </p>
+                </div>
+              </div>
+              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 shrink-0">
+                {settings.density === 'compact' ? 'Yoğun' : 'Ferah'}
+              </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {[
-                { id: 'comfortable', label: 'Standart / Ferah', icon: 'fa-regular fa-square' },
-                { id: 'compact', label: 'Sıkışık / Yoğun', icon: 'fa-solid fa-bars' },
+                {
+                  id: 'comfortable',
+                  label: 'Standart / Ferah',
+                  desc: 'Rahat okuma için geniş satır aralığı',
+                  rows: 3,
+                  rowGap: 'gap-1.5',
+                  rowHeight: 'h-2'
+                },
+                {
+                  id: 'compact',
+                  label: 'Sıkışık / Yoğun',
+                  desc: 'Tek ekranda daha fazla sipariş ve kayıt',
+                  rows: 5,
+                  rowGap: 'gap-1',
+                  rowHeight: 'h-1.5'
+                },
               ].map((den) => {
                 const active = settings.density === den.id;
                 return (
@@ -1178,14 +1252,53 @@ export default function SettingsTab({
                     key={den.id}
                     type="button"
                     onClick={() => handleChange('density', den.id)}
-                    className={`px-3 py-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2 ${
+                    className={`p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2.5 active:scale-[0.98] ${
                       active
-                        ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
-                        : 'bg-stone-50/70 hover:bg-stone-100 border-stone-200 text-stone-800'
+                        ? 'bg-brand-50/70 border-brand-500 ring-2 ring-brand-500/15 shadow-xs'
+                        : 'bg-stone-50/60 hover:bg-stone-50 border-stone-200/90 hover:border-stone-300'
                     }`}
                   >
-                    <i className={`${den.icon} text-xs ${active ? 'text-white' : 'text-stone-500'}`}></i>
-                    <span className="font-bold text-xs truncate">{den.label}</span>
+                    {/* Mini Liste Önizleme */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div
+                        className={`flex-1 rounded-lg border p-2 flex flex-col ${den.rowGap} ${
+                          active ? 'bg-white border-brand-200' : 'bg-white border-stone-200/80'
+                        }`}
+                      >
+                        {Array.from({ length: den.rows }).map((_, rIdx) => (
+                          <div key={rIdx} className="flex items-center gap-1.5">
+                            <span
+                              className={`w-2 ${den.rowHeight} rounded-full shrink-0 ${
+                                active ? 'bg-brand-500' : 'bg-stone-300'
+                              }`}
+                            ></span>
+                            <span
+                              className={`flex-1 ${den.rowHeight} rounded-full ${
+                                active ? 'bg-brand-200/90' : 'bg-stone-200'
+                              }`}
+                            ></span>
+                          </div>
+                        ))}
+                      </div>
+                      <span
+                        className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] shrink-0 ${
+                          active
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-stone-200/80 text-transparent'
+                        }`}
+                      >
+                        <i className="fa-solid fa-check"></i>
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className={`font-extrabold text-xs block ${active ? 'text-brand-900' : 'text-stone-900'}`}>
+                        {den.label}
+                      </span>
+                      <span className="text-[10px] text-stone-500 leading-tight block mt-0.5">
+                        {den.desc}
+                      </span>
+                    </div>
                   </button>
                 );
               })}
@@ -1193,125 +1306,214 @@ export default function SettingsTab({
           </div>
 
           {/* Kurye Modülü ve Görünürlük Ayarı */}
-          <div className="lg:col-span-6 bg-white p-3.5 rounded-xl border border-stone-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
-                <i className="fa-solid fa-motorcycle text-amber-500"></i>
-                <span>Kurye Modülü</span>
-              </h3>
-              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                settings.courierModuleEnabled === true
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-rose-50 text-rose-700 border-rose-200'
-              }`}>
-                {settings.courierModuleEnabled === true ? '● Açık' : '○ Gizli'}
+          <div className="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-200/70 flex items-center justify-center text-sm shrink-0">
+                  <i className="fa-solid fa-motorcycle"></i>
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
+                    Kurye Modülü
+                  </h3>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Kurye atama, /kurye ekranı ve teslimat adımlarının görünürlüğü
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border shrink-0 flex items-center gap-1.5 ${
+                  settings.courierModuleEnabled === true
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    settings.courierModuleEnabled === true ? 'bg-emerald-500' : 'bg-rose-500'
+                  }`}
+                ></span>
+                <span>{settings.courierModuleEnabled === true ? 'Aktif' : 'Gizli'}</span>
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleCourierModuleToggle(true)}
-                className={`px-3 py-2 rounded-lg border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                className={`p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer flex items-start gap-2.5 active:scale-[0.98] ${
                   settings.courierModuleEnabled === true
-                    ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 font-bold'
-                    : 'border-stone-200 hover:border-stone-300 bg-white text-stone-600'
+                    ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/15 shadow-xs'
+                    : 'border-stone-200/90 hover:border-stone-300 bg-stone-50/60 hover:bg-stone-50'
                 }`}
               >
-                <span className="flex items-center gap-1.5 text-xs font-bold truncate">
-                  <i className={`fa-solid fa-motorcycle ${settings.courierModuleEnabled === true ? 'text-emerald-600' : 'text-stone-400'}`}></i>
-                  <span>Kuryeyi Göster</span>
+                <span
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 border ${
+                    settings.courierModuleEnabled === true
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white text-stone-400 border-stone-200'
+                  }`}
+                >
+                  <i className="fa-solid fa-motorcycle"></i>
                 </span>
-                {settings.courierModuleEnabled === true && <i className="fa-solid fa-check text-[10px] text-emerald-600"></i>}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={`text-xs font-extrabold ${settings.courierModuleEnabled === true ? 'text-emerald-950' : 'text-stone-800'}`}>
+                      Kuryeyi Göster
+                    </span>
+                    {settings.courierModuleEnabled === true && (
+                      <i className="fa-solid fa-circle-check text-emerald-600 text-xs shrink-0"></i>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-stone-500 leading-tight block mt-0.5">
+                    Kurye atama ve /kurye portalı aktif olur
+                  </span>
+                </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleCourierModuleToggle(false)}
-                className={`px-3 py-2 rounded-lg border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                className={`p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer flex items-start gap-2.5 active:scale-[0.98] ${
                   settings.courierModuleEnabled === false
-                    ? 'border-rose-600 bg-rose-50/70 text-rose-950 font-bold'
-                    : 'border-stone-200 hover:border-stone-300 bg-white text-stone-600'
+                    ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-500/15 shadow-xs'
+                    : 'border-stone-200/90 hover:border-stone-300 bg-stone-50/60 hover:bg-stone-50'
                 }`}
               >
-                <span className="flex items-center gap-1.5 text-xs font-bold truncate">
-                  <i className={`fa-solid fa-eye-slash ${settings.courierModuleEnabled === false ? 'text-rose-600' : 'text-stone-400'}`}></i>
-                  <span>Tamamen Gizle</span>
-                </span>
-                {settings.courierModuleEnabled === false && <i className="fa-solid fa-check text-[10px] text-rose-600"></i>}
-              </button>
-            </div>
-            <p className="text-[11px] text-stone-400 truncate">
-              Gizlendiğinde kurye atama, /kurye portalı ve kurye aşamaları arayüzden kaldırılır.
-            </p>
-          </div>
-
-          {/* Sipariş Alımını Geçici Durdurma / Acil Yoğunluk Kartı */}
-          <div className="lg:col-span-6 bg-white p-3.5 rounded-xl border border-stone-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
-                <i className="fa-solid fa-hourglass-half text-amber-500"></i>
-                <span>Sipariş Alımı Kontrolü</span>
-              </h3>
-              {(() => {
-                const pauseInfo = getOrderPauseState(settings);
-                return (
-                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    pauseInfo.paused
-                      ? 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  }`}>
-                    {pauseInfo.paused
-                      ? pauseInfo.remainingMinutes > 0
-                        ? `● Durduruldu (${pauseInfo.remainingMinutes} dk)`
-                        : '● Durduruldu (Süresiz)'
-                      : '● Siparişe Açık'}
-                  </span>
-                );
-              })()}
-            </div>
-
-            <div className="grid grid-cols-5 gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleOrderPauseToggle(null)}
-                className={`py-2 px-1.5 rounded-lg text-[11px] font-bold transition-all border cursor-pointer text-center ${
-                  !getOrderPauseState(settings).paused
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                    : 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-700'
-                }`}
-              >
-                Açık
-              </button>
-              {[
-                { mins: 15, label: '15 dk' },
-                { mins: 30, label: '30 dk' },
-                { mins: 60, label: '1 saat' },
-                { mins: 0, label: 'Süresiz' },
-              ].map((opt) => (
-                <button
-                  key={opt.mins}
-                  type="button"
-                  onClick={() => handleOrderPauseToggle(opt.mins)}
-                  className="py-2 px-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-rose-50 hover:text-rose-700 border border-stone-200 hover:border-rose-300 text-stone-700 transition-all cursor-pointer text-center"
+                <span
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 border ${
+                    settings.courierModuleEnabled === false
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-white text-stone-400 border-stone-200'
+                  }`}
                 >
-                  {opt.label}
-                </button>
-              ))}
+                  <i className="fa-solid fa-eye-slash"></i>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={`text-xs font-extrabold ${settings.courierModuleEnabled === false ? 'text-rose-950' : 'text-stone-800'}`}>
+                      Tamamen Gizle
+                    </span>
+                    {settings.courierModuleEnabled === false && (
+                      <i className="fa-solid fa-circle-check text-rose-600 text-xs shrink-0"></i>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-stone-500 leading-tight block mt-0.5">
+                    Kurye aşamaları arayüzden kaldırılır
+                  </span>
+                </div>
+              </button>
             </div>
-            <p className="text-[11px] text-stone-400 truncate">
-              Yoğunluk veya malzeme molasında müşteri siparişini geçici durdurun.
-            </p>
           </div>
 
-          {/* Arayüz Renk Teması & Palet Seçenekleri */}
-          <div className="lg:col-span-12 bg-white p-3.5 rounded-xl border border-stone-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
-                <i className="fa-solid fa-palette text-brand-600"></i>
-                <span>Arayüz Renk Teması</span>
-              </h3>
-              <span className="text-[11px] text-stone-400">7 farklı palet</span>
+          {/* Sipariş Alımı Kontrolü / Acil Yoğunluk Kartı */}
+          <div className="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
+            {(() => {
+              const pauseInfo = getOrderPauseState(settings);
+              return (
+                <>
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-100">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-9 h-9 rounded-xl border flex items-center justify-center text-sm shrink-0 ${
+                          pauseInfo.paused
+                            ? 'bg-rose-50 text-rose-600 border-rose-200/70'
+                            : 'bg-emerald-50 text-emerald-600 border-emerald-200/70'
+                        }`}
+                      >
+                        <i className={`fa-solid ${pauseInfo.paused ? 'fa-pause' : 'fa-hourglass-half'}`}></i>
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
+                          Sipariş Alımı Kontrolü
+                        </h3>
+                        <p className="text-[11px] text-stone-500 mt-0.5">
+                          Yoğunluk veya malzeme molasında müşteri siparişini duraklatın
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border shrink-0 flex items-center gap-1.5 ${
+                        pauseInfo.paused
+                          ? 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          pauseInfo.paused ? 'bg-rose-500' : 'bg-emerald-500'
+                        }`}
+                      ></span>
+                      <span>
+                        {pauseInfo.paused
+                          ? pauseInfo.remainingMinutes > 0
+                            ? `Durduruldu (${pauseInfo.remainingMinutes} dk)`
+                            : 'Durduruldu (Süresiz)'
+                          : 'Siparişe Açık'}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleOrderPauseToggle(null)}
+                      className={`p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col items-center justify-center gap-1 text-center active:scale-[0.98] ${
+                        !pauseInfo.paused
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs ring-2 ring-emerald-500/20'
+                          : 'bg-stone-50/70 hover:bg-emerald-50 border-stone-200 hover:border-emerald-300 text-stone-700 hover:text-emerald-800'
+                      }`}
+                    >
+                      <i className={`fa-solid fa-play text-[11px] ${!pauseInfo.paused ? 'text-white' : 'text-emerald-600'}`}></i>
+                      <span className="text-[11px] font-extrabold leading-none">Açık</span>
+                      <span className={`text-[9px] font-semibold leading-none ${!pauseInfo.paused ? 'text-white/80' : 'text-stone-400'}`}>
+                        Normal
+                      </span>
+                    </button>
+
+                    {[
+                      { mins: 15, label: '15 dk', sub: 'Kısa mola', icon: 'fa-clock' },
+                      { mins: 30, label: '30 dk', sub: 'Yoğunluk', icon: 'fa-clock' },
+                      { mins: 60, label: '1 saat', sub: 'Uzun mola', icon: 'fa-clock' },
+                      { mins: 0, label: 'Süresiz', sub: 'Elle aç', icon: 'fa-hand' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.mins}
+                        type="button"
+                        onClick={() => handleOrderPauseToggle(opt.mins)}
+                        className="p-2.5 rounded-xl bg-stone-50/70 hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-stone-700 hover:text-rose-800 transition-all cursor-pointer flex flex-col items-center justify-center gap-1 text-center active:scale-[0.98]"
+                      >
+                        <i className={`fa-solid ${opt.icon} text-[11px] text-rose-500`}></i>
+                        <span className="text-[11px] font-extrabold leading-none">{opt.label}</span>
+                        <span className="text-[9px] font-semibold text-stone-400 leading-none">{opt.sub}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+
+          {/* Arayüz Renk Teması & Palet Seçenekleri (Görsel Kartlı Tam Palet) */}
+          <div className="lg:col-span-12 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 border border-brand-200/70 flex items-center justify-center text-sm shrink-0">
+                  <i className="fa-solid fa-palette"></i>
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
+                    Arayüz Renk Teması
+                  </h3>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Panelin vurgu rengini ve koyu mod görünümünü tek tıkla değiştirin (müşteri sitesini etkilemez)
+                  </p>
+                </div>
+              </div>
+              <span className="text-[10.5px] font-extrabold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200/70 shrink-0">
+                7 Hazır Tema • Anında Uygulanır
+              </span>
             </div>
             <ThemeColorPicker variant="grid" />
           </div>
