@@ -59,41 +59,54 @@ export default function CheckoutModal() {
   const [customerCoords, setCustomerCoords] = useState(null); // { lat, lng } | null
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState('');
+  const [useDifferentAddress, setUseDifferentAddress] = useState(false);
+  const [savedMemberAddress, setSavedMemberAddress] = useState(null);
+
+  const parseAddressParts = (rawAddress = '') => {
+    let text = String(rawAddress || '').trim();
+    let parsedNeighborhood = DEFAULT_NEIGHBORHOOD_NAME;
+    const bracketMatch = text.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
+    if (bracketMatch) {
+      const matchedNh = findNeighborhoodByName(bracketMatch[1].trim());
+      if (matchedNh) {
+        parsedNeighborhood = matchedNh.name;
+      }
+      text = bracketMatch[2].trim();
+    }
+
+    let parsedFloor = '';
+    let parsedDoor = '';
+    const floorDoorMatch = text.match(
+      /\s*\(Kat:\s*([^,)]+?)\s*,\s*(?:Kapı\/Daire|Kapı|Daire):\s*([^)]+?)\)\s*$/i
+    );
+    if (floorDoorMatch) {
+      const rawFloor = floorDoorMatch[1].trim();
+      const rawDoor = floorDoorMatch[2].trim();
+      parsedFloor = rawFloor === '-' ? '' : rawFloor;
+      parsedDoor = rawDoor === '-' ? '' : rawDoor;
+      text = text.slice(0, floorDoorMatch.index).trim();
+    }
+
+    return {
+      neighborhood: parsedNeighborhood,
+      street: text,
+      floor: parsedFloor,
+      doorNo: parsedDoor
+    };
+  };
 
   useEffect(() => {
     if (currentUser) {
+      const parsed = parseAddressParts(currentUser.address || '');
+      const hasSaved = Boolean(!currentUser.isGuest && parsed.street);
       setName(currentUser.name || '');
       setPhone(formatTurkishPhoneInput(currentUser.phone || ''));
-      let text = String(currentUser.address || '').trim();
-      const bracketMatch = text.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
-      if (bracketMatch) {
-        const matchedNh = findNeighborhoodByName(bracketMatch[1].trim());
-        if (matchedNh) {
-          setNeighborhood(matchedNh.name);
-        } else {
-          setNeighborhood(DEFAULT_NEIGHBORHOOD_NAME);
-        }
-        text = bracketMatch[2].trim();
-      } else {
-        setNeighborhood(DEFAULT_NEIGHBORHOOD_NAME);
-      }
-
-      let parsedFloor = '';
-      let parsedDoor = '';
-      const floorDoorMatch = text.match(
-        /\s*\(Kat:\s*([^,)]+?)\s*,\s*(?:Kapı\/Daire|Kapı|Daire):\s*([^)]+?)\)\s*$/i
-      );
-      if (floorDoorMatch) {
-        const rawFloor = floorDoorMatch[1].trim();
-        const rawDoor = floorDoorMatch[2].trim();
-        parsedFloor = rawFloor === '-' ? '' : rawFloor;
-        parsedDoor = rawDoor === '-' ? '' : rawDoor;
-        text = text.slice(0, floorDoorMatch.index).trim();
-      }
-
-      setAddress(text);
-      setFloor(parsedFloor);
-      setDoorNo(parsedDoor);
+      setNeighborhood(parsed.neighborhood);
+      setAddress(parsed.street);
+      setFloor(parsed.floor);
+      setDoorNo(parsed.doorNo);
+      setSavedMemberAddress(hasSaved ? parsed : null);
+      setUseDifferentAddress(false);
       setErrorMsg('');
     } else {
       setName('');
@@ -102,11 +115,42 @@ export default function CheckoutModal() {
       setAddress('');
       setFloor('');
       setDoorNo('');
+      setSavedMemberAddress(null);
+      setUseDifferentAddress(false);
     }
     setCustomerCoords(null);
     setGpsError('');
     setConfirmationMethod('whatsapp');
   }, [currentUser, isCheckoutModalOpen]);
+
+  const isRegisteredMember = Boolean(currentUser && !currentUser.isGuest);
+  const hasSavedMemberAddress = Boolean(isRegisteredMember && savedMemberAddress?.street);
+  const isUsingSavedAddress = Boolean(hasSavedMemberAddress && !useDifferentAddress);
+  const hasValidSavedContact = Boolean(name.trim() && isValidTurkishPhone(phone));
+
+  const handleSwitchToDifferentAddress = () => {
+    setUseDifferentAddress(true);
+    setAddress('');
+    setFloor('');
+    setDoorNo('');
+    setCustomerCoords(null);
+    setGpsError('');
+    setErrorMsg('');
+  };
+
+  const handleRestoreSavedAddress = () => {
+    if (!savedMemberAddress) return;
+    setUseDifferentAddress(false);
+    setName(currentUser?.name || '');
+    setPhone(formatTurkishPhoneInput(currentUser?.phone || ''));
+    setNeighborhood(savedMemberAddress.neighborhood);
+    setAddress(savedMemberAddress.street);
+    setFloor(savedMemberAddress.floor);
+    setDoorNo(savedMemberAddress.doorNo);
+    setCustomerCoords(null);
+    setGpsError('');
+    setErrorMsg('');
+  };
 
   const handleUseMyLocation = () => {
     setGpsError('');
@@ -446,7 +490,7 @@ export default function CheckoutModal() {
       return;
     }
 
-    if (!floor.trim() || !doorNo.trim()) {
+    if (!isUsingSavedAddress && (!floor.trim() || !doorNo.trim())) {
       setErrorMsg('Lütfen kat ve kapı / daire numaranızı eksiksiz giriniz.');
       return;
     }
@@ -469,8 +513,11 @@ export default function CheckoutModal() {
     setErrorMsg('');
 
     try {
-      const floorDoorLabel = `Kat: ${floor.trim()}, Kapı/Daire: ${doorNo.trim()}`;
-      const fullAddress = `[${neighborhood}] ${address.trim()} (${floorDoorLabel})`;
+      const floorDoorSuffix =
+        floor.trim() || doorNo.trim()
+          ? ` (Kat: ${floor.trim() || '-'}, Kapı/Daire: ${doorNo.trim() || '-'})`
+          : '';
+      const fullAddress = `[${neighborhood}] ${address.trim()}${floorDoorSuffix}`;
       const isGuestMode = Boolean(currentUser?.isGuest);
       const effectiveEmail = String(currentUser?.email || '').trim().toLowerCase();
 
@@ -571,7 +618,7 @@ export default function CheckoutModal() {
           `👤 *Müşteri:* ${name.trim()} (${effectiveEmail})\n` +
           `📞 *Telefon:* ${formattedPhone}\n` +
           `📍 *Mahalle / Bölge:* ${neighborhood}\n` +
-          `🏠 *Adres:* ${address.trim()}\n` +
+          `🏠 *Adres:* ${address.trim()}${floorDoorSuffix}\n` +
           (notes.trim() ? `📝 *Not:* ${notes.trim()}\n` : '') +
           `💳 *Ödeme:* ${paymentMethod}\n\n` +
           `📦 *Ürünler:*\n${itemsText}\n\n` +
@@ -737,168 +784,313 @@ export default function CheckoutModal() {
         )}
 
         <form id="order-form" onSubmit={handleSubmitOrder} className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
-                Ad Soyad <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="order-name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-semibold text-stone-800"
-                placeholder="Ad Soyad"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
-                Telefon Numarası <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="tel"
-                id="order-phone"
-                inputMode="numeric"
-                maxLength={14}
-                required
-                value={phone}
-                onChange={(e) => {
-                  setPhone(formatTurkishPhoneInput(e.target.value));
-                  setErrorMsg('');
-                }}
-                className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-semibold text-stone-800"
-                placeholder="0532 123 45 67"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
-                  Teslimat Bölgesi / Mahalle <span className="text-rose-500">*</span>
-                </label>
-                <span className={`text-[11px] font-bold ${isBelowMinOrder ? 'text-rose-600' : effectiveMinOrder === 0 ? 'text-emerald-600' : 'text-brand-600'}`}>
-                  {effectiveMinOrder === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${effectiveMinOrder.toLocaleString('tr-TR')}`}
-                </span>
-              </div>
-              <select
-                value={neighborhood}
-                onChange={(e) => setNeighborhood(e.target.value)}
-                className="app-select w-full bg-stone-50 hover:bg-white border border-stone-200 hover:border-brand-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-bold text-stone-800 cursor-pointer shadow-2xs transition-all"
-              >
-                {TORBALI_NEIGHBORHOODS.map((nh) => (
-                  <option key={nh.name} value={nh.name}>
-                    {nh.name} &bull; {nh.minAmount === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${nh.minAmount.toLocaleString('tr-TR')}`} ({nh.estimate})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
-                Sipariş Notu{' '}
-                <span className="text-stone-400 font-normal lowercase">(isteğe bağlı)</span>
-              </label>
-              <input
-                type="text"
-                id="order-notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
-                placeholder="Örn: Zile basmayın, acı sos bol olsun..."
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="grid grid-cols-12 gap-2.5 items-end">
-              <div className="col-span-12 sm:col-span-6">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
-                    Açık Adres (Sokak, Cadde, Bina No) <span className="text-rose-500">*</span>
-                  </label>
-                  {customerCoords ? (
-                    <button
-                      type="button"
-                      onClick={() => setCustomerCoords(null)}
-                      className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 cursor-pointer shrink-0"
-                      title="GPS konumunu kaldır"
-                    >
+          {isUsingSavedAddress ? (
+            <>
+              {/* Kayıtlı Üye Adresi Kartı (İkinci kez adres sormaz, isterse başka adres seçtirir) */}
+              <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-stone-50 p-3.5 sm:p-4 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2.5">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 text-sm">
                       <i className="fa-solid fa-location-dot"></i>
-                      <span>Konum Alındı</span>
-                      <i className="fa-solid fa-xmark text-[9px] ml-0.5"></i>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={gpsLoading}
-                      onClick={handleUseMyLocation}
-                      className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-2 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-                      title="Telefon konum izni ile bölgenizi ve açık adresinizi otomatik doldurun"
-                    >
-                      <i className={`fa-solid ${gpsLoading ? 'fa-spinner animate-spin' : 'fa-location-dot'}`}></i>
-                      <span>{gpsLoading ? 'Alınıyor...' : 'Konumumu Al'}</span>
-                    </button>
-                  )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-800">
+                          Kayıtlı Teslimat Adresiniz
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-700">
+                          {neighborhood}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm font-bold text-stone-800 mt-1 leading-snug break-words">
+                        {address}
+                        {(floor.trim() || doorNo.trim()) && (
+                          <span className="text-stone-500 font-semibold">
+                            {' '}• Kat: {floor.trim() || '-'}, Daire: {doorNo.trim() || '-'}
+                          </span>
+                        )}
+                      </p>
+                      {hasValidSavedContact && (
+                        <p className="text-[11px] text-stone-500 font-medium mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <span>
+                            <i className="fa-regular fa-user text-stone-400 mr-1"></i>
+                            {name}
+                          </span>
+                          <span>
+                            <i className="fa-solid fa-phone text-stone-400 mr-1 text-[10px]"></i>
+                            {phone}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <span className={`text-[11px] font-bold shrink-0 ${isBelowMinOrder ? 'text-rose-600' : effectiveMinOrder === 0 ? 'text-emerald-600' : 'text-brand-600'}`}>
+                    {effectiveMinOrder === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${effectiveMinOrder.toLocaleString('tr-TR')}`}
+                  </span>
                 </div>
-                <input
-                  type="text"
-                  id="order-address"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
-                  placeholder="Örn: Hüseyin Kurtuldu Sok. No:32..."
-                />
+
+                {/* Başka Adres Sorusu */}
+                <div className="pt-2.5 border-t border-emerald-200/60 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] sm:text-xs font-semibold text-stone-600 flex items-center gap-1.5">
+                    <i className="fa-solid fa-circle-question text-brand-500"></i>
+                    <span>Başka bir adrese mi sipariş vermek istiyorsunuz?</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSwitchToDifferentAddress}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-brand-50 border border-stone-200 hover:border-brand-300 text-stone-800 hover:text-brand-700 text-[11px] font-extrabold transition-all cursor-pointer shadow-2xs shrink-0"
+                  >
+                    <i className="fa-solid fa-map-pin text-brand-500 text-[10px]"></i>
+                    <span>Evet, Başka Adres Gir</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="col-span-6 sm:col-span-3">
+              {!hasValidSavedContact && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                      Ad Soyad <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="order-name"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-semibold text-stone-800"
+                      placeholder="Ad Soyad"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                      Telefon Numarası <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      id="order-phone"
+                      inputMode="numeric"
+                      maxLength={14}
+                      required
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(formatTurkishPhoneInput(e.target.value));
+                        setErrorMsg('');
+                      }}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-semibold text-stone-800"
+                      placeholder="0532 123 45 67"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
                 <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
-                  Kat <span className="text-rose-500">*</span>
+                  Sipariş Notu{' '}
+                  <span className="text-stone-400 font-normal lowercase">(isteğe bağlı)</span>
                 </label>
                 <input
                   type="text"
-                  id="order-floor"
-                  required
-                  maxLength={20}
-                  value={floor}
-                  onChange={(e) => setFloor(e.target.value)}
-                  className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
-                  placeholder="Örn: 3 / Zemin"
+                  id="order-notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                  placeholder="Örn: Zile basmayın, acı sos bol olsun..."
                 />
               </div>
 
-              <div className="col-span-6 sm:col-span-3">
-                <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
-                  Kapı / Daire No <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="order-door"
-                  required
-                  maxLength={20}
-                  value={doorNo}
-                  onChange={(e) => setDoorNo(e.target.value)}
-                  className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
-                  placeholder="Örn: Daire 7"
+              <DeliveryQuoteBadge
+                state={deliveryState}
+                orderAmount={grandTotal}
+                className="mt-1"
+                hideDistance
+                onSelectDetectedRegion={(nh) => setNeighborhood(nh)}
+              />
+            </>
+          ) : (
+            <>
+              {hasSavedMemberAddress && useDifferentAddress && (
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-brand-50/80 border border-brand-200 rounded-xl px-3 py-2">
+                  <span className="text-[11px] font-bold text-brand-900 flex items-center gap-1.5">
+                    <i className="fa-solid fa-map-location-dot text-brand-600"></i>
+                    <span>Bu sipariş için farklı adres giriyorsunuz (kayıtlı adresiniz değişmez)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRestoreSavedAddress}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-stone-100 border border-brand-200 text-brand-800 text-[11px] font-extrabold transition-colors cursor-pointer shrink-0"
+                  >
+                    <i className="fa-solid fa-rotate-left text-[10px]"></i>
+                    <span>Kayıtlı Adresimi Kullan</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                    Ad Soyad <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="order-name"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-semibold text-stone-800"
+                    placeholder="Ad Soyad"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                    Telefon Numarası <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    id="order-phone"
+                    inputMode="numeric"
+                    maxLength={14}
+                    required
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(formatTurkishPhoneInput(e.target.value));
+                      setErrorMsg('');
+                    }}
+                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-semibold text-stone-800"
+                    placeholder="0532 123 45 67"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
+                      Teslimat Bölgesi / Mahalle <span className="text-rose-500">*</span>
+                    </label>
+                    <span className={`text-[11px] font-bold ${isBelowMinOrder ? 'text-rose-600' : effectiveMinOrder === 0 ? 'text-emerald-600' : 'text-brand-600'}`}>
+                      {effectiveMinOrder === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${effectiveMinOrder.toLocaleString('tr-TR')}`}
+                    </span>
+                  </div>
+                  <select
+                    value={neighborhood}
+                    onChange={(e) => setNeighborhood(e.target.value)}
+                    className="app-select w-full bg-stone-50 hover:bg-white border border-stone-200 hover:border-brand-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-bold text-stone-800 cursor-pointer shadow-2xs transition-all"
+                  >
+                    {TORBALI_NEIGHBORHOODS.map((nh) => (
+                      <option key={nh.name} value={nh.name}>
+                        {nh.name} &bull; {nh.minAmount === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${nh.minAmount.toLocaleString('tr-TR')}`} ({nh.estimate})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                    Sipariş Notu{' '}
+                    <span className="text-stone-400 font-normal lowercase">(isteğe bağlı)</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="order-notes"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                    placeholder="Örn: Zile basmayın, acı sos bol olsun..."
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="grid grid-cols-12 gap-2.5 items-end">
+                  <div className="col-span-12 sm:col-span-6">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
+                        Açık Adres (Sokak, Cadde, Bina No) <span className="text-rose-500">*</span>
+                      </label>
+                      {customerCoords ? (
+                        <button
+                          type="button"
+                          onClick={() => setCustomerCoords(null)}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 cursor-pointer shrink-0"
+                          title="GPS konumunu kaldır"
+                        >
+                          <i className="fa-solid fa-location-dot"></i>
+                          <span>Konum Alındı</span>
+                          <i className="fa-solid fa-xmark text-[9px] ml-0.5"></i>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={gpsLoading}
+                          onClick={handleUseMyLocation}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-2 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                          title="Telefon konum izni ile bölgenizi ve açık adresinizi otomatik doldurun"
+                        >
+                          <i className={`fa-solid ${gpsLoading ? 'fa-spinner animate-spin' : 'fa-location-dot'}`}></i>
+                          <span>{gpsLoading ? 'Alınıyor...' : 'Konumumu Al'}</span>
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      id="order-address"
+                      required
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                      placeholder="Örn: Hüseyin Kurtuldu Sok. No:32..."
+                    />
+                  </div>
+
+                  <div className="col-span-6 sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                      Kat <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="order-floor"
+                      required
+                      maxLength={20}
+                      value={floor}
+                      onChange={(e) => setFloor(e.target.value)}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                      placeholder="Örn: 3 / Zemin"
+                    />
+                  </div>
+
+                  <div className="col-span-6 sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                      Kapı / Daire No <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="order-door"
+                      required
+                      maxLength={20}
+                      value={doorNo}
+                      onChange={(e) => setDoorNo(e.target.value)}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                      placeholder="Örn: Daire 7"
+                    />
+                  </div>
+                </div>
+
+                {gpsError && (
+                  <p className="text-[10px] text-rose-600 font-semibold">{gpsError}</p>
+                )}
+                <DeliveryQuoteBadge
+                  state={deliveryState}
+                  orderAmount={grandTotal}
+                  className="mt-1"
+                  hideDistance
+                  onSelectDetectedRegion={(nh) => setNeighborhood(nh)}
                 />
               </div>
-            </div>
-
-            {gpsError && (
-              <p className="text-[10px] text-rose-600 font-semibold">{gpsError}</p>
-            )}
-            <DeliveryQuoteBadge
-              state={deliveryState}
-              orderAmount={grandTotal}
-              className="mt-1"
-              hideDistance
-              onSelectDetectedRegion={(nh) => setNeighborhood(nh)}
-            />
-          </div>
+            </>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
             <div className="sm:col-span-8">
