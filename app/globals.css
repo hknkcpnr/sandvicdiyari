@@ -112,15 +112,24 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Scrollbar hides */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+/* Tüm modal, çekmece, sekme ve iç kaydırılabilir kutularda çirkin masaüstü scrollbar çubuklarını gizle
+   (fare tekerleği, trackpad ve dokunmatik kaydırma eksiksiz çalışmaya devam eder) */
+.overflow-y-auto,
+.overflow-x-auto,
+.overflow-auto,
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
 }
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.overflow-y-auto::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar,
+.overflow-auto::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* Sidebar scrollbar hide global */

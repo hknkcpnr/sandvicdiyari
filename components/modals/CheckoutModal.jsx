@@ -618,9 +618,9 @@ export default function CheckoutModal() {
   return (
     <div
       id="checkout-modal"
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 bg-stone-900/60 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 bg-stone-900/60 backdrop-blur-sm overflow-y-auto no-scrollbar"
     >
-      <div className="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl relative space-y-3.5 animate-in fade-in zoom-in-95 duration-200 my-auto sm:my-6 max-h-[94vh] sm:max-h-[92vh] overflow-y-auto overscroll-contain">
+      <div className="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl relative space-y-2.5 animate-in fade-in zoom-in-95 duration-200 my-auto max-h-[95vh] overflow-y-auto overscroll-contain no-scrollbar">
         <div className="flex items-center justify-between border-b border-stone-100 pb-3">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 bg-brand-50 text-brand-600 rounded-2xl flex items-center justify-center text-xl shadow-inner border border-brand-200 shrink-0">
