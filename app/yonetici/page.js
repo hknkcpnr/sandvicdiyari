@@ -1177,7 +1177,7 @@ export default function YoneticiPage() {
           </div>
 
           {/* Navigation Items (Mantıksal İlişkili Gruplar Altında) */}
-          <nav className={`p-2.5 space-y-2 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
+          <nav className={`p-2 space-y-1.5 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
             {[
               {
                 category: 'İşletme & Finans',
@@ -1250,8 +1250,8 @@ export default function YoneticiPage() {
             ].map((section, sIdx) => (
               <div key={section.category || sIdx} className="space-y-0.5">
                 {/* Kategori Başlığı */}
-                <div className={`px-2.5 pt-1 pb-0.5 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400 select-none">
+                <div className={`px-2 pt-1 pb-0.5 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-stone-400 select-none">
                     {section.category}
                   </span>
                 </div>
@@ -1277,24 +1277,24 @@ export default function YoneticiPage() {
                               if (sidebarCollapsed) setSidebarCollapsed(false);
                             }}
                             className={`w-full flex items-center ${
-                              sidebarCollapsed ? 'md:justify-center md:h-10 md:px-0 justify-between px-3 py-2' : 'justify-between px-3 py-2'
-                            } rounded-xl font-medium transition-all duration-150 cursor-pointer ${
+                              sidebarCollapsed ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5' : 'justify-between px-2.5 py-1.5'
+                            } rounded-lg font-medium transition-all duration-150 cursor-pointer ${
                               active
                                 ? 'bg-stone-900 text-white font-semibold shadow-xs'
                                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
                             }`}
                           >
-                            <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
+                            <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2' : 'gap-2 min-w-0'}`}>
                               <span
-                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                                   active
                                     ? item.activeIconColor || 'text-amber-300 bg-white/15'
                                     : item.iconColor || 'text-stone-600 bg-stone-100'
                                 }`}
                               >
-                                <i className={`${item.icon} text-xs`}></i>
+                                <i className={`${item.icon} text-[11px]`}></i>
                               </span>
-                              <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
+                              <span className={`truncate text-[11.5px] leading-tight ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                             </div>
                             <i
                               className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-300 ${
@@ -1347,27 +1347,27 @@ export default function YoneticiPage() {
                           setMobileSidebarOpen(false);
                         }}
                         className={`w-full flex items-center ${
-                          sidebarCollapsed ? 'md:justify-center md:h-10 md:px-0 justify-between px-3 py-2' : 'justify-between px-3 py-2'
-                        } rounded-xl font-medium transition-all duration-150 cursor-pointer ${
+                          sidebarCollapsed ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5' : 'justify-between px-2.5 py-1.5'
+                        } rounded-lg font-medium transition-all duration-150 cursor-pointer ${
                           active
                             ? 'bg-stone-900 text-white font-semibold shadow-xs'
                             : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
                         }`}
                       >
-                        <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
+                        <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2' : 'gap-2 min-w-0'}`}>
                           <span
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                            className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                               active
                                 ? item.activeIconColor || 'text-amber-300 bg-white/15'
                                 : item.iconColor || 'text-stone-600 bg-stone-100'
                             }`}
                           >
-                            <i className={`${item.icon} text-xs`}></i>
+                            <i className={`${item.icon} text-[11px]`}></i>
                           </span>
-                          <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
+                          <span className={`truncate text-[11.5px] leading-tight ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                         </div>
                         {item.badge && (
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
+                          <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
                             {item.badge}
                           </span>
                         )}

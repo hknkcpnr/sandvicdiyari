@@ -2473,13 +2473,13 @@ export default function AdminDashboardPage() {
       {/* COLLAPSIBLE SIDEBAR & MOBILE SLIDE-OVER DRAWER */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 bg-white border-r border-stone-200 flex flex-col justify-between transition-all duration-300 ease-in-out overflow-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden
-          ${mobileSidebarOpen ? 'translate-x-0 w-80 max-w-[90vw] shadow-2xl' : '-translate-x-full md:translate-x-0'}
-          ${sidebarCollapsed ? 'md:w-20' : 'md:w-80'}
+          ${mobileSidebarOpen ? 'translate-x-0 w-72 max-w-[85vw] shadow-2xl' : '-translate-x-full md:translate-x-0'}
+          ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'}
         `}
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Logo Header */}
-          <div className="h-16 px-4 flex items-center justify-between border-b border-stone-100 bg-stone-50/50">
+          <div className="h-14 px-3.5 flex items-center justify-between border-b border-stone-100 bg-stone-50/50">
             <div className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? 'md:justify-center md:w-full' : ''}`}>
               <button
                 type="button"
@@ -2492,7 +2492,7 @@ export default function AdminDashboardPage() {
                 <img
                   src="/logo.png?v=2"
                   alt="Sandviç Diyarı Logo"
-                  className="h-8 w-auto object-contain drop-shadow-xs"
+                  className="h-7 w-auto object-contain drop-shadow-xs"
                 />
               </button>
               <div className={`min-w-0 flex-1 ${sidebarCollapsed ? 'md:hidden' : ''}`}>
@@ -2515,7 +2515,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Navigation Items (Kategorize Edilmiş Mantıksal Gruplar) */}
-          <nav className={`p-3 space-y-2.5 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
+          <nav className={`p-2 space-y-1.5 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
             {[
               {
                 category: 'Canlı Operasyon',
@@ -2674,14 +2674,14 @@ export default function AdminDashboardPage() {
                 : null;
 
               return (
-                <div key={section.category || sIdx} className="space-y-1">
+                <div key={section.category || sIdx} className="space-y-0.5">
                   {/* Kategori Başlığı: Canlı Operasyon sabit açık, diğerleri açılır-kapanır */}
                   {isCollapsible ? (
                     <button
                       type="button"
                       onClick={() => toggleMenuSection(section.category)}
                       aria-expanded={isSectionOpen}
-                      className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors cursor-pointer select-none ${
+                      className={`w-full px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer select-none ${
                         sidebarCollapsed ? 'md:hidden' : ''
                       } ${
                         hasActiveChild && !isSectionOpen
@@ -2692,14 +2692,14 @@ export default function AdminDashboardPage() {
                       <span className="flex items-center gap-2 min-w-0">
                         {section.icon && (
                           <span
-                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                               section.sectionIconColor || 'text-stone-500 bg-stone-100'
                             }`}
                           >
-                            <i className={`${section.icon} text-[11px]`}></i>
+                            <i className={`${section.icon} text-[10px]`}></i>
                           </span>
                         )}
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider truncate">
+                        <span className="text-[10px] font-bold uppercase tracking-wider truncate">
                           {section.category}
                         </span>
                       </span>
@@ -2710,15 +2710,15 @@ export default function AdminDashboardPage() {
                           </span>
                         )}
                         <i
-                          className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-200 ${
+                          className={`fa-solid fa-chevron-down text-[9.5px] transition-transform duration-200 ${
                             isSectionOpen ? 'rotate-180 text-stone-600' : 'text-stone-400'
                           }`}
                         ></i>
                       </span>
                     </button>
                   ) : (
-                    <div className={`px-2.5 pt-1.5 pb-1 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400 select-none">
+                    <div className={`px-2 pt-1 pb-0.5 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
+                      <span className="text-[9.5px] font-bold uppercase tracking-wider text-stone-400 select-none">
                         {section.category}
                       </span>
                     </div>
@@ -2741,7 +2741,7 @@ export default function AdminDashboardPage() {
                         : ''
                     }
                   >
-                    <div className={`${isCollapsible ? 'overflow-hidden' : ''} space-y-1`}>
+                    <div className={`${isCollapsible ? 'overflow-hidden' : ''} ${isCollapsible && !sidebarCollapsed ? 'pl-1.5' : ''} space-y-0.5`}>
                       {filteredItems.map((item) => {
                         const active = currentTab === item.id;
                         return (
@@ -2754,36 +2754,36 @@ export default function AdminDashboardPage() {
                             title={item.label}
                             className={`w-full flex items-center ${
                               sidebarCollapsed
-                                ? 'md:justify-center md:h-11 md:px-0 justify-between px-3 py-2.5'
-                                : 'justify-between px-3 py-2.5'
-                            } rounded-xl font-medium transition-all duration-150 cursor-pointer relative group ${
+                                ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5'
+                                : 'justify-between px-2.5 py-1.5'
+                            } rounded-lg font-medium transition-all duration-150 cursor-pointer relative group ${
                               active
                                 ? 'bg-brand-600 text-white font-semibold shadow-xs'
                                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
                             }`}
                           >
-                            <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2.5' : 'gap-2.5 min-w-0'}`}>
+                            <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2' : 'gap-2 min-w-0'}`}>
                               <span
-                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                                   active
                                     ? item.activeIconColor || 'text-white bg-white/15'
                                     : item.iconColor || 'text-stone-600 bg-stone-100'
                                 }`}
                               >
-                                <i className={`${item.icon} ${sidebarCollapsed ? 'md:text-sm text-xs' : 'text-xs'}`}></i>
+                                <i className={`${item.icon} ${sidebarCollapsed ? 'md:text-xs text-[11px]' : 'text-[11px]'}`}></i>
                               </span>
-                              <span className={`truncate text-xs ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
+                              <span className={`truncate text-[11.5px] leading-tight ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                             </div>
 
                             {item.badge && (
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
+                              <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
                                 {item.badge}
                               </span>
                             )}
 
                             {sidebarCollapsed && item.badge && (
                               <span
-                                className="hidden md:block absolute top-2 right-3 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"
+                                className="hidden md:block absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"
                                 title={String(item.badge)}
                               ></span>
                             )}
@@ -2799,13 +2799,13 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Footer controls */}
-        <div className={`p-2.5 pb-4 border-t border-stone-100 space-y-1 ${sidebarCollapsed ? 'md:px-2 md:flex md:flex-col md:items-center' : ''}`}>
+        <div className={`p-2 pb-3 border-t border-stone-100 space-y-1 ${sidebarCollapsed ? 'md:px-2 md:flex md:flex-col md:items-center' : ''}`}>
           <div className="space-y-1 w-full">
-            <div className={`px-2.5 py-1 text-[11px] text-stone-400 truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>
+            <div className={`px-2 py-1 text-[10.5px] text-stone-400 truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>
               <div>
                 Yetkili: <strong className="text-stone-700">{adminUser?.name || 'Yönetici'}</strong>
               </div>
-              <span className="inline-block mt-0.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2 py-0.2 rounded-md">
+              <span className="inline-block mt-0.5 text-[9.5px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-1.5 py-0.2 rounded-md">
                 {adminUser?.role || 'Süper Yönetici'}
               </span>
             </div>
@@ -2816,12 +2816,12 @@ export default function AdminDashboardPage() {
               <a
                 href="/yonetici"
                 onClick={() => setMobileSidebarOpen(false)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 font-bold transition-colors ${
-                  sidebarCollapsed ? 'md:w-10 md:h-10 md:justify-center md:px-0' : ''
+                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 font-bold transition-colors ${
+                  sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
                 }`}
                 title="Yönetici Merkezi (Kasa, Kullanıcılar & Sistem Ayarları)"
               >
-                <i className="fa-solid fa-crown text-xs w-4 text-center text-indigo-600"></i>
+                <i className="fa-solid fa-crown text-[11px] w-4 text-center text-indigo-600"></i>
                 <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Yönetici Merkezi (/yonetici)</span>
               </a>
             )}
@@ -2831,12 +2831,12 @@ export default function AdminDashboardPage() {
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setMobileSidebarOpen(false)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 bg-amber-50/70 hover:bg-amber-100/80 font-bold transition-colors ${
-                  sidebarCollapsed ? 'md:w-10 md:h-10 md:justify-center md:px-0' : ''
+                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-amber-700 bg-amber-50/70 hover:bg-amber-100/80 font-bold transition-colors ${
+                  sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
                 }`}
                 title="Kurye Teslimat Panelini Aç"
               >
-                <i className="fa-solid fa-motorcycle text-xs w-4 text-center text-amber-600"></i>
+                <i className="fa-solid fa-motorcycle text-[11px] w-4 text-center text-amber-600"></i>
                 <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Kurye Paneli (/kurye)</span>
               </a>
             )}
@@ -2845,12 +2845,12 @@ export default function AdminDashboardPage() {
               target="_blank"
               rel="noreferrer"
               onClick={() => setMobileSidebarOpen(false)}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors ${
-                sidebarCollapsed ? 'md:w-10 md:h-10 md:justify-center md:px-0' : ''
+              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors ${
+                sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
               }`}
               title="Müşteri Sitesini Aç"
             >
-              <i className="fa-solid fa-arrow-up-right-from-square text-xs w-4 text-center"></i>
+              <i className="fa-solid fa-arrow-up-right-from-square text-[11px] w-4 text-center"></i>
               <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Müşteri Sitesini Aç</span>
             </a>
             <button
@@ -2858,12 +2858,12 @@ export default function AdminDashboardPage() {
                 setMobileSidebarOpen(false);
                 handleLogout();
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left ${
-                sidebarCollapsed ? 'md:w-10 md:h-10 md:justify-center md:px-0' : ''
+              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left ${
+                sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
               }`}
               title="Oturumu Kapat"
             >
-              <i className="fa-solid fa-arrow-right-from-bracket text-xs w-4 text-center"></i>
+              <i className="fa-solid fa-arrow-right-from-bracket text-[11px] w-4 text-center"></i>
               <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Oturumu Kapat</span>
             </button>
           </div>
@@ -2872,7 +2872,7 @@ export default function AdminDashboardPage() {
 
       {/* MAIN CONTAINER (Full width on mobile, offset on desktop) */}
       <div className={`flex-1 min-w-0 w-full flex flex-col min-h-screen transition-all duration-300 ease-in-out pb-24 md:pb-6 ${
-        sidebarCollapsed ? 'md:ml-20' : 'md:ml-80'
+        sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
       }`}>
         {/* KITCHEN LOUD CONTINUOUS POS BELL & EMERGENCY VISUAL ALERT */}
         <KitchenPosBell
