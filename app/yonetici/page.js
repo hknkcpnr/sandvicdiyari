@@ -6,7 +6,7 @@ import ActivityLogsTab from '@/components/admin/ActivityLogsTab';
 import SiteContentEditorTab from '@/components/admin/SiteContentEditorTab';
 import SettingsTab from '@/components/admin/SettingsTab';
 import ThemeColorPicker from '@/components/admin/ThemeColorPicker';
-import { applyPanelTheme, getSavedTheme } from '@/lib/themeColors';
+import { applyPanelTheme, clearPanelTheme, getSavedTheme } from '@/lib/themeColors';
 import { fetchAdminUsersCached, invalidateAdminUsersCache } from '@/lib/adminUsersCache';
 
 const ADMIN_SESSION_KEY = 'sandwich_admin_session';
@@ -126,6 +126,7 @@ export default function YoneticiPage() {
 
     const handleStorageChange = () => {
       try {
+        applyPanelTheme(getSavedTheme());
         const fresh = localStorage.getItem(ADMIN_SETTINGS_KEY);
         if (fresh) {
           setAdminSettings((prev) => ({ ...prev, ...JSON.parse(fresh) }));
@@ -148,6 +149,7 @@ export default function YoneticiPage() {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('sd_courier_module_updated', handleStorageChange);
+      clearPanelTheme();
     };
   }, []);
 
@@ -1137,7 +1139,7 @@ export default function YoneticiPage() {
   ];
 
   return (
-    <div className={`min-h-screen bg-stone-50 text-stone-800 font-poppins flex flex-col md:flex-row ${fontSizeClass}`}>
+    <div className={`panel-themed-root min-h-screen bg-brand-50/40 text-stone-800 font-poppins flex flex-col md:flex-row transition-colors duration-200 ${fontSizeClass}`}>
       {/* Mobile Sidebar Backdrop */}
       {mobileSidebarOpen && (
         <div
@@ -1146,16 +1148,16 @@ export default function YoneticiPage() {
         />
       )}
 
-      {/* SIDEBAR (/panel ile birebir aynı beyaz/taş arayüz) */}
+      {/* SIDEBAR (/panel ile birebir aynı temalı arayüz) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-white border-r border-stone-200 flex flex-col justify-between shrink-0 transition-all duration-300 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 md:z-auto overflow-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 bg-white border-r border-brand-200/60 flex flex-col justify-between shrink-0 transition-all duration-300 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 md:z-auto overflow-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
           mobileSidebarOpen ? 'translate-x-0 w-72 shadow-2xl' : '-translate-x-full'
         } ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'}`}
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Brand Header */}
           <div
-            className={`h-16 px-4 border-b border-stone-100 bg-stone-50/50 flex items-center ${
+            className={`h-16 px-4 border-b border-brand-100 bg-brand-50/60 flex items-center ${
               sidebarCollapsed ? 'md:justify-center md:px-2 justify-between' : 'justify-between gap-2'
             }`}
           >
@@ -1292,7 +1294,7 @@ export default function YoneticiPage() {
                               sidebarCollapsed ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5' : 'justify-between px-2.5 py-1.5'
                             } rounded-lg font-medium transition-all duration-150 cursor-pointer ${
                               active
-                                ? 'bg-stone-900 text-white font-semibold shadow-xs'
+                                ? 'bg-brand-600 text-white font-semibold shadow-xs'
                                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
                             }`}
                           >
@@ -1362,7 +1364,7 @@ export default function YoneticiPage() {
                           sidebarCollapsed ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5' : 'justify-between px-2.5 py-1.5'
                         } rounded-lg font-medium transition-all duration-150 cursor-pointer ${
                           active
-                            ? 'bg-stone-900 text-white font-semibold shadow-xs'
+                            ? 'bg-brand-600 text-white font-semibold shadow-xs'
                             : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
                         }`}
                       >
@@ -1463,20 +1465,20 @@ export default function YoneticiPage() {
 
       {/* MAIN CONTENT AREA (/panel ile aynı topbar & container) */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 min-h-14 sm:h-16 bg-white/95 backdrop-blur-xs border-b border-stone-200 px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2.5">
+        <header className="sticky top-0 z-30 min-h-14 sm:h-16 bg-white/95 backdrop-blur-xs border-t-[3px] border-t-brand-600 border-b border-brand-200/60 px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2.5 transition-colors">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden h-9 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-stone-900 flex items-center gap-1.5 text-xs font-extrabold cursor-pointer shrink-0 shadow-2xs"
+              className="md:hidden h-9 px-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-900 flex items-center gap-1.5 text-xs font-extrabold cursor-pointer shrink-0 shadow-2xs"
             >
-              <i className="fa-solid fa-bars"></i>
+              <i className="fa-solid fa-bars text-brand-600"></i>
               <span>Menü</span>
             </button>
             <button
               type="button"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
-              className="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200/80 text-stone-700 hover:text-stone-950 text-xs transition-all cursor-pointer shrink-0 active:scale-95 shadow-2xs"
+              className="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200/80 text-brand-700 hover:text-brand-900 text-xs transition-all cursor-pointer shrink-0 active:scale-95 shadow-2xs"
               title={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
               aria-label={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
             >

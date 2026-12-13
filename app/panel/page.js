@@ -8,7 +8,7 @@ import { showMessageModal, setReviews, updateReviewStatus, removeReview } from '
 import MessageModal from '@/components/modals/MessageModal';
 import KitchenPosBell, { playKitchenBellSound, speakProductPreview } from '@/components/admin/KitchenPosBell';
 import ThemeColorPicker from '@/components/admin/ThemeColorPicker';
-import { applyPanelTheme, getSavedTheme } from '@/lib/themeColors';
+import { applyPanelTheme, clearPanelTheme, getSavedTheme } from '@/lib/themeColors';
 import BlurredAmount from '@/components/admin/BlurredAmount';
 import SettingsTab, { DEFAULT_ADMIN_SETTINGS } from '@/components/admin/SettingsTab';
 import AdminPagination from '@/components/admin/AdminPagination';
@@ -465,6 +465,7 @@ export default function AdminDashboardPage() {
 
     const handleStorageChange = () => {
       try {
+        applyPanelTheme(getSavedTheme());
         const fresh = localStorage.getItem('sandwich_admin_settings');
         if (fresh) {
           setAdminSettings({ ...DEFAULT_ADMIN_SETTINGS, ...JSON.parse(fresh) });
@@ -481,7 +482,7 @@ export default function AdminDashboardPage() {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('sd_courier_module_updated', handleStorageChange);
-      document.documentElement.removeAttribute('data-panel-theme');
+      clearPanelTheme();
     };
   }, []);
 
@@ -2460,7 +2461,7 @@ export default function AdminDashboardPage() {
       : 'text-xs';
 
   return (
-    <div className={`min-h-screen w-full max-w-full overflow-x-hidden bg-stone-50 text-stone-900 flex font-poppins ${fontSizeClass} selection:bg-brand-500 selection:text-white`}>
+    <div className={`panel-themed-root min-h-screen w-full max-w-full overflow-x-hidden bg-brand-50/40 text-stone-900 flex font-poppins ${fontSizeClass} selection:bg-brand-500 selection:text-white transition-colors duration-200`}>
       {/* MOBILE BACKDROP OVERLAY */}
       {mobileSidebarOpen && (
         <div
@@ -2472,14 +2473,14 @@ export default function AdminDashboardPage() {
 
       {/* COLLAPSIBLE SIDEBAR & MOBILE SLIDE-OVER DRAWER */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-white border-r border-stone-200 flex flex-col justify-between transition-all duration-300 ease-in-out overflow-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden
+        className={`fixed inset-y-0 left-0 z-50 bg-white border-r border-brand-200/60 flex flex-col justify-between transition-all duration-300 ease-in-out overflow-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden
           ${mobileSidebarOpen ? 'translate-x-0 w-72 max-w-[85vw] shadow-2xl' : '-translate-x-full md:translate-x-0'}
           ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'}
         `}
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Logo Header */}
-          <div className="h-14 px-3.5 flex items-center justify-between border-b border-stone-100 bg-stone-50/50">
+          <div className="h-14 px-3.5 flex items-center justify-between border-b border-brand-100 bg-brand-50/60">
             <div className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? 'md:justify-center md:w-full' : ''}`}>
               <button
                 type="button"
@@ -2883,7 +2884,7 @@ export default function AdminDashboardPage() {
         />
 
         {/* TOP BAR & QUICK ACTIONS */}
-        <header className="min-h-14 sm:h-16 py-2 bg-white border-b border-stone-200 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-xs">
+        <header className="min-h-14 sm:h-16 py-2 bg-white border-t-[3px] border-t-brand-600 border-b border-brand-200/60 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-xs transition-colors">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             {/* Mobile Hamburger Drawer Button */}
             <button
@@ -3190,8 +3191,8 @@ export default function AdminDashboardPage() {
                     onClick={() => setOrderStageFilter(st.id)}
                     className={`px-2.5 py-1.5 rounded-lg font-medium text-xs transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
                       orderStageFilter === st.id
-                        ? 'bg-stone-900 text-white font-semibold shadow-2xs'
-                        : 'text-stone-600 hover:bg-stone-100'
+                        ? 'bg-brand-600 text-white font-semibold shadow-xs'
+                        : 'text-stone-600 hover:bg-brand-50 hover:text-brand-800'
                     }`}
                   >
                     <span>{st.label}</span>
@@ -3200,7 +3201,7 @@ export default function AdminDashboardPage() {
                         st.alert
                           ? 'bg-red-500 text-white animate-pulse'
                           : orderStageFilter === st.id
-                          ? 'bg-stone-800 text-stone-200'
+                          ? 'bg-white/20 text-white'
                           : 'bg-stone-100 text-stone-500'
                       }`}
                     >
@@ -3754,8 +3755,8 @@ export default function AdminDashboardPage() {
                     onClick={() => setProductFilter(c.id)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       productFilter === c.id
-                        ? 'bg-stone-900 text-white font-semibold shadow-2xs'
-                        : 'bg-stone-50 text-stone-600 hover:bg-stone-100'
+                        ? 'bg-brand-600 text-white font-semibold shadow-xs'
+                        : 'bg-stone-50 text-stone-600 hover:bg-brand-50 hover:text-brand-800'
                     }`}
                   >
                     {c.label}

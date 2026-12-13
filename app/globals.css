@@ -83,17 +83,68 @@
   --brand-900: 88 28 135;
 }
 [data-panel-theme="dark"] {
-  --panel-accent-color: #18181b;
-  --brand-50: 244 244 245;
-  --brand-100: 228 228 231;
-  --brand-200: 212 212 216;
+  --panel-accent-color: #d97706;
+  --brand-50: 39 39 42;
+  --brand-100: 52 52 58;
+  --brand-200: 68 68 76;
   --brand-300: 161 161 170;
-  --brand-400: 113 113 122;
-  --brand-500: 82 82 91;
-  --brand-600: 39 39 42;
-  --brand-700: 24 24 27;
-  --brand-800: 24 24 27;
-  --brand-900: 9 9 11;
+  --brand-400: 212 212 216;
+  --brand-500: 245 158 11;
+  --brand-600: 217 119 6;
+  --brand-700: 251 191 36;
+  --brand-800: 254 243 199;
+  --brand-900: 255 251 235;
+}
+
+/* Panel & Yönetici: Karbon Titanyum Gerçek Koyu Tema (Müşteri vitrinini etkilemez) */
+[data-panel-theme="dark"] .panel-themed-root {
+  background-color: #0f1116 !important;
+  color: #f4f4f5 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root aside,
+[data-panel-theme="dark"] .panel-themed-root header,
+[data-panel-theme="dark"] .panel-themed-root .bg-white,
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/95 {
+  background-color: #181c23 !important;
+  border-color: #2b313d !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/50,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/80,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-100,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-100\/90 {
+  background-color: #20252f !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-stone-100,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-200,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-200\/90,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-300 {
+  border-color: #2d3442 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-stone-900,
+[data-panel-theme="dark"] .panel-themed-root .text-stone-800 {
+  color: #f4f4f5 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-stone-700,
+[data-panel-theme="dark"] .panel-themed-root .text-stone-600 {
+  color: #d4d4d8 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-stone-500,
+[data-panel-theme="dark"] .panel-themed-root .text-stone-400 {
+  color: #9ca3af !important;
+}
+[data-panel-theme="dark"] .panel-themed-root input:not([type="checkbox"]):not([type="radio"]),
+[data-panel-theme="dark"] .panel-themed-root select,
+[data-panel-theme="dark"] .panel-themed-root textarea {
+  background-color: #11141a !important;
+  border-color: #323947 !important;
+  color: #f4f4f5 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-200:hover {
+  background-color: #282e3b !important;
 }
 
 .theme-accent-bg {
