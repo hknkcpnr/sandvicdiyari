@@ -3051,21 +3051,21 @@ export default function YoneticiPage() {
 
         {/* TAB 2: KULLANICILAR & ROLLER */}
         {activeTab === 'users' && (
-          <div className="p-3 sm:p-6 lg:p-8 w-full min-w-0">
+          <div className="p-2.5 sm:p-4 lg:p-5 w-full min-w-0">
             <UsersRolesTab adminUser={adminUser} onNotify={showToast} />
           </div>
         )}
 
         {/* TAB 2.5: İŞLEM LOGLARI */}
         {activeTab === 'logs' && (
-          <div className="p-3 sm:p-6 lg:p-8 w-full min-w-0">
+          <div className="p-2.5 sm:p-4 lg:p-5 w-full min-w-0">
             <ActivityLogsTab showToast={showToast} currentAdmin={adminUser} />
           </div>
         )}
 
         {/* TAB 3: SAYFA DÜZENLERİ & VİTRİN */}
         {activeTab === 'site_content' && (
-          <div className="p-3 sm:p-6 lg:p-8 w-full min-w-0">
+          <div className="p-2.5 sm:p-4 lg:p-5 w-full min-w-0">
             <SiteContentEditorTab
               initialSubTab={selectedSiteContentSubTab}
               onSubTabChange={setSelectedSiteContentSubTab}

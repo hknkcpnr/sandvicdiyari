@@ -985,7 +985,7 @@ export default function SettingsTab({
   const currentMeta = SETTINGS_PAGES[activeSubTab] || SETTINGS_PAGES.appearance;
 
   return (
-    <div className="p-2.5 sm:p-4 lg:p-5 space-y-3 w-full min-w-0 max-w-6xl mx-auto font-poppins animate-in fade-in duration-150">
+    <div className="p-2.5 sm:p-4 lg:p-5 space-y-3.5 w-full min-w-0 font-poppins animate-in fade-in duration-150">
       {/* 1. KOMPAKT ÜST SEKME & KAYDET BARI */}
       <div className="bg-white px-2.5 py-2 rounded-xl border border-stone-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none min-w-0">
@@ -2422,7 +2422,7 @@ export default function SettingsTab({
                         Aramanızla eşleşen bölge bulunamadı.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2.5">
                         {visibleRegions.map((nh) => {
                           const estRoadKm = Math.round(haversineKm(normalized.storeLat, normalized.storeLng, nh.lat, nh.lng) * 1.35 * 10) / 10;
                           const customRegionMin = settings.regionMinAmounts?.[nh.name];
