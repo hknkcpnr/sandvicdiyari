@@ -3159,10 +3159,10 @@ export default function AdminDashboardPage() {
         {/* TAB 1: SİPARİŞ YÖNETİMİ & OPERASYON */}
         {currentTab === 'orders' && (
           <div className="p-2.5 sm:p-4 lg:p-5 space-y-2.5 w-full min-w-0">
-            {/* Operational Stage Tabs (Mobile Dropdown / Desktop Pills) */}
-            <div className="bg-white p-1.5 rounded-xl border border-stone-200/90 shadow-2xs w-full">
+            {/* Operational Stage Tabs (Mobile Dropdown / Desktop Compact Square Tiles) */}
+            <div className="w-full">
               {/* MOBİL: Ekrana tam oturan Açılır Menü */}
-              <div className="sm:hidden">
+              <div className="sm:hidden bg-white p-1.5 rounded-xl border border-stone-200/90 shadow-2xs">
                 <select
                   value={orderStageFilter}
                   onChange={(e) => setOrderStageFilter(e.target.value)}
@@ -3177,39 +3177,50 @@ export default function AdminDashboardPage() {
                 </select>
               </div>
 
-              {/* MASAÜSTÜ: Yatay Buton Sekmeleri */}
-              <div className="hidden sm:flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {/* MASAÜSTÜ: Kompakt Kare Sekme Kartları */}
+              <div className={`hidden sm:grid ${isCourierEnabled ? 'grid-cols-3 lg:grid-cols-6' : 'grid-cols-5'} gap-2`}>
                 {[
-                  { id: 'all', label: 'Tüm Siparişler', count: orders.length },
-                  { id: 'new', label: '🔔 Yeni', count: newOrdersCount, alert: newOrdersCount > 0 },
-                  { id: 'kitchen', label: '🍳 Hazırlanıyor', count: kitchenCount },
-                  ...(isCourierEnabled ? [{ id: 'courier', label: '🛵 Kuryede', count: courierCount }] : []),
-                  { id: 'completed', label: '✅ Teslim Edilen', count: completedCount },
-                  { id: 'cancelled', label: '❌ İptal Edilen', count: cancelledCount },
-                ].map((st) => (
-                  <button
-                    key={st.id}
-                    onClick={() => setOrderStageFilter(st.id)}
-                    className={`px-2.5 py-1.5 rounded-lg font-medium text-xs transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
-                      orderStageFilter === st.id
-                        ? 'bg-brand-600 text-white font-semibold shadow-xs'
-                        : 'text-stone-600 hover:bg-brand-50 hover:text-brand-800'
-                    }`}
-                  >
-                    <span>{st.label}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                        st.alert
-                          ? 'bg-red-500 text-white animate-pulse'
-                          : orderStageFilter === st.id
-                          ? 'bg-white/20 text-white'
-                          : 'bg-stone-100 text-stone-500'
+                  { id: 'all', label: 'Tüm Siparişler', icon: 'fa-solid fa-box-open', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: orders.length },
+                  { id: 'new', label: 'Yeni', icon: 'fa-solid fa-bell', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: newOrdersCount, alert: newOrdersCount > 0 },
+                  { id: 'kitchen', label: 'Hazırlanıyor', icon: 'fa-solid fa-fire-burner', iconBg: 'bg-orange-50 text-orange-600 border-orange-200/70', count: kitchenCount },
+                  ...(isCourierEnabled ? [{ id: 'courier', label: 'Kuryede', icon: 'fa-solid fa-motorcycle', iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70', count: courierCount }] : []),
+                  { id: 'completed', label: 'Teslim Edilen', icon: 'fa-solid fa-circle-check', iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70', count: completedCount },
+                  { id: 'cancelled', label: 'İptal Edilen', icon: 'fa-solid fa-circle-xmark', iconBg: 'bg-rose-50 text-rose-600 border-rose-200/70', count: cancelledCount },
+                ].map((st) => {
+                  const isActive = orderStageFilter === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setOrderStageFilter(st.id)}
+                      className={`group relative min-h-[66px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                        isActive
+                          ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                          : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                       }`}
                     >
-                      {st.count}
-                    </span>
-                  </button>
-                ))}
+                      <span
+                        className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                          st.alert
+                            ? 'bg-red-500 text-white animate-pulse'
+                            : isActive
+                            ? 'bg-white/20 text-white'
+                            : 'bg-stone-100 text-stone-600'
+                        }`}
+                      >
+                        {st.count}
+                      </span>
+                      <span
+                        className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                          isActive ? 'bg-white/20 text-white border-white/25' : st.iconBg
+                        }`}
+                      >
+                        <i className={st.icon}></i>
+                      </span>
+                      <span className="text-[11px] font-extrabold leading-tight">{st.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -3726,44 +3737,63 @@ export default function AdminDashboardPage() {
         {/* TAB 2: MENÜ & ÜRÜNLER (WITH IMAGE UPLOAD!) */}
         {currentTab === 'products' && (
           <div className="p-2.5 sm:p-4 lg:p-5 space-y-3 w-full min-w-0">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 rounded-xl border border-stone-200/90 shadow-2xs w-full">
-              {/* MOBİL: Kategori Seçici Açılır Menü */}
-              <div className="sm:hidden w-full">
-                <select
-                  value={productFilter}
-                  onChange={(e) => setProductFilter(e.target.value)}
-                  className="app-select w-full bg-stone-50 hover:bg-white border border-stone-300 hover:border-brand-500 text-stone-900 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer shadow-2xs"
-                >
-                  <option value="all">Tüm Ürünler ({products.length})</option>
-                  <option value="menu">🍱 Menüler (Avantajlı)</option>
-                  <option value="sandwich">🥪 Sandviçler (Bireysel)</option>
-                  <option value="snack">🍟 Atıştırmalıklar</option>
-                  <option value="drink">🥤 İçecekler</option>
-                </select>
-              </div>
+            {/* MOBİL: Kategori Seçici Açılır Menü */}
+            <div className="sm:hidden bg-white p-1.5 rounded-xl border border-stone-200/90 shadow-2xs w-full">
+              <select
+                value={productFilter}
+                onChange={(e) => setProductFilter(e.target.value)}
+                className="app-select w-full bg-stone-50 hover:bg-white border border-stone-300 hover:border-brand-500 text-stone-900 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer shadow-2xs"
+              >
+                <option value="all">Tüm Ürünler ({products.length})</option>
+                <option value="menu">🍱 Menüler (Avantajlı)</option>
+                <option value="sandwich">🥪 Sandviçler (Bireysel)</option>
+                <option value="snack">🍟 Atıştırmalıklar</option>
+                <option value="drink">🥤 İçecekler</option>
+              </select>
+            </div>
 
-              {/* MASAÜSTÜ: Yatay Buton Sekmeleri */}
-              <div className="hidden sm:flex items-center gap-1 overflow-x-auto no-scrollbar">
-                {[
-                  { id: 'all', label: 'Tüm Ürünler' },
-                  { id: 'menu', label: '🍱 Menüler' },
-                  { id: 'sandwich', label: '🥪 Sandviçler' },
-                  { id: 'snack', label: '🍟 Atıştırmalıklar' },
-                  { id: 'drink', label: '🥤 İçecekler' },
-                ].map((c) => (
+            {/* MASAÜSTÜ: Kompakt Kare Kategori Sekmeleri */}
+            <div className="hidden sm:grid grid-cols-5 gap-2">
+              {[
+                { id: 'all', label: 'Tüm Ürünler', icon: 'fa-solid fa-utensils', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: products.length },
+                { id: 'menu', label: 'Menüler', icon: 'fa-solid fa-box', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: products.filter((p) => p.category === 'menu').length },
+                { id: 'sandwich', label: 'Sandviçler', icon: 'fa-solid fa-burger', iconBg: 'bg-orange-50 text-orange-600 border-orange-200/70', count: products.filter((p) => p.category === 'sandwich').length },
+                { id: 'snack', label: 'Atıştırmalıklar', icon: 'fa-solid fa-bowl-food', iconBg: 'bg-rose-50 text-rose-600 border-rose-200/70', count: products.filter((p) => p.category === 'snack').length },
+                { id: 'drink', label: 'İçecekler', icon: 'fa-solid fa-mug-hot', iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70', count: products.filter((p) => p.category === 'drink').length },
+              ].map((c) => {
+                const isActive = productFilter === c.id;
+                return (
                   <button
                     key={c.id}
+                    type="button"
                     onClick={() => setProductFilter(c.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      productFilter === c.id
-                        ? 'bg-brand-600 text-white font-semibold shadow-xs'
-                        : 'bg-stone-50 text-stone-600 hover:bg-brand-50 hover:text-brand-800'
+                    className={`group relative min-h-[66px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                      isActive
+                        ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                        : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                     }`}
                   >
-                    {c.label}
+                    <span
+                      className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      {c.count}
+                    </span>
+                    <span
+                      className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                        isActive ? 'bg-white/20 text-white border-white/25' : c.iconBg
+                      }`}
+                    >
+                      <i className={c.icon}></i>
+                    </span>
+                    <span className="text-[11px] font-extrabold leading-tight">{c.label}</span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 bg-white p-2 rounded-xl border border-stone-200/90 shadow-2xs w-full">
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full sm:w-auto">
                 <button
@@ -3979,45 +4009,70 @@ export default function AdminDashboardPage() {
         {/* TAB 3: GERİ BİLDİRİMLER & MÜŞTERİ DEĞERLENDİRMELERİ ONAY MERKEZİ */}
         {currentTab === 'reviews' && (
           <div className="p-2.5 sm:p-4 lg:p-5 space-y-3 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-            {/* 1. TEK SATIR KOMPAKT BAŞLIK + ALT SEKMELER */}
-            <div className="bg-white px-2.5 py-2 rounded-xl border border-stone-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+            {/* 1. KOMPAKT KARE KARTLI ALT SEKMELER */}
+            <div className="flex flex-col sm:flex-row items-stretch gap-2">
+              <div className="flex-1 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setReviewsSubTab('reviews')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  className={`group relative min-h-[66px] sm:min-h-[70px] px-3 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                     reviewsSubTab === 'reviews'
-                      ? 'bg-brand-600 text-white shadow-2xs'
-                      : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                      ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                      : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                   }`}
                 >
-                  <i className="fa-regular fa-star"></i>
-                  <span>Restoran Yorumları ({adminReviews.length})</span>
-                  {adminReviews.filter((r) => r.isApproved !== true).length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white animate-pulse">
-                      {adminReviews.filter((r) => r.isApproved !== true).length} Yeni
+                  <span className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                    {adminReviews.filter((r) => r.isApproved !== true).length > 0 && (
+                      <span className="px-1.5 h-5 rounded-full text-[9.5px] font-extrabold bg-amber-500 text-white animate-pulse flex items-center">
+                        {adminReviews.filter((r) => r.isApproved !== true).length} Yeni
+                      </span>
+                    )}
+                    <span
+                      className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                        reviewsSubTab === 'reviews' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      {adminReviews.length}
                     </span>
-                  )}
+                  </span>
+                  <span
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                      reviewsSubTab === 'reviews'
+                        ? 'bg-white/20 text-white border-white/25'
+                        : 'bg-yellow-50 text-yellow-600 border-yellow-200/70'
+                    }`}
+                  >
+                    <i className="fa-solid fa-star"></i>
+                  </span>
+                  <span className="text-[11px] font-extrabold leading-tight">Restoran Yorumları</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setReviewsSubTab('feedbacks')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  className={`group relative min-h-[66px] sm:min-h-[70px] px-3 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                     reviewsSubTab === 'feedbacks'
-                      ? 'bg-brand-600 text-white shadow-2xs'
-                      : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                      ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                      : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                   }`}
                 >
-                  <i className="fa-regular fa-envelope"></i>
-                  <span>İletişim Mesajları ({adminFeedbacks.length})</span>
-                  {adminFeedbacks.length > 0 && (
-                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  <span
+                    className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
                       reviewsSubTab === 'feedbacks' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'
-                    }`}>
-                      {adminFeedbacks.length}
-                    </span>
-                  )}
+                    }`}
+                  >
+                    {adminFeedbacks.length}
+                  </span>
+                  <span
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                      reviewsSubTab === 'feedbacks'
+                        ? 'bg-white/20 text-white border-white/25'
+                        : 'bg-sky-50 text-sky-600 border-sky-200/70'
+                    }`}
+                  >
+                    <i className="fa-solid fa-envelope"></i>
+                  </span>
+                  <span className="text-[11px] font-extrabold leading-tight">İletişim Mesajları</span>
                 </button>
               </div>
 
@@ -4028,10 +4083,12 @@ export default function AdminDashboardPage() {
                   fetchFeedbacks();
                 }}
                 disabled={loadingReviews || loadingFeedbacks}
-                className="bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ml-auto"
+                className="sm:w-28 min-h-[44px] sm:min-h-[70px] px-3 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-stone-700 font-extrabold text-[11px] flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs"
                 title="Yenile"
               >
-                <i className={`fa-solid fa-arrows-rotate text-[11px] ${loadingReviews || loadingFeedbacks ? 'fa-spin text-brand-600' : ''}`}></i>
+                <span className="w-7 h-7 rounded-lg bg-stone-100 border border-stone-200 flex items-center justify-center text-xs">
+                  <i className={`fa-solid fa-arrows-rotate ${loadingReviews || loadingFeedbacks ? 'fa-spin text-brand-600' : 'text-stone-600'}`}></i>
+                </span>
                 <span>Yenile</span>
               </button>
             </div>

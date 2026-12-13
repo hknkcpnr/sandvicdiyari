@@ -387,36 +387,56 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
 
   return (
     <div className="space-y-3 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-      {/* 1. ÜST BÖLÜM GEÇİŞ SEKMELERİ (KOMPAKT YATAY PILL MENÜ) */}
-      <div className="bg-white p-1.5 rounded-xl border border-stone-200/90 shadow-2xs overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-1 min-w-max">
-          {SECTIONS.map((sec) => {
-            const isActive = activeSubTab === sec.id;
-            const isVisible = sec.getVisibility(content);
+      {/* 1. ÜST BÖLÜM GEÇİŞ SEKMELERİ (KOMPAKT KARE KARTLAR) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        {SECTIONS.map((sec, idx) => {
+          const isActive = activeSubTab === sec.id;
+          const isVisible = sec.getVisibility(content);
+          const iconColors = [
+            'bg-amber-50 text-amber-600 border-amber-200/70',
+            'bg-rose-50 text-rose-600 border-rose-200/70',
+            'bg-orange-50 text-orange-600 border-orange-200/70',
+            'bg-emerald-50 text-emerald-600 border-emerald-200/70',
+            'bg-yellow-50 text-yellow-600 border-yellow-200/70',
+            'bg-indigo-50 text-indigo-600 border-indigo-200/70',
+            'bg-sky-50 text-sky-600 border-sky-200/70'
+          ];
+          const iconBg = iconColors[idx % iconColors.length];
 
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => handleSubTabChange(sec.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer ${
-                  isActive
-                    ? 'bg-brand-600 text-white shadow-2xs'
-                    : 'text-stone-600 hover:text-stone-950 hover:bg-stone-100'
+          return (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => handleSubTabChange(sec.id)}
+              className={`group relative min-h-[68px] sm:min-h-[72px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                isActive
+                  ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                  : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+              }`}
+            >
+              <span
+                className={`absolute top-2 right-2 w-2 h-2 rounded-full shrink-0 ${
+                  isVisible
+                    ? isActive
+                      ? 'bg-emerald-300 ring-2 ring-white/30'
+                      : 'bg-emerald-500'
+                    : 'bg-stone-300'
+                }`}
+                title={isVisible ? 'Sitede Yayında' : 'Sitede Gizli'}
+              ></span>
+              <span
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                  isActive ? 'bg-white/20 text-white border-white/25' : iconBg
                 }`}
               >
-                <i className={`${sec.icon} ${isActive ? 'text-white' : 'text-stone-400'}`}></i>
-                <span>{sec.shortTitle}</span>
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    isVisible ? 'bg-emerald-400' : 'bg-stone-300'
-                  }`}
-                  title={isVisible ? 'Sitede Yayında' : 'Sitede Gizli'}
-                ></span>
-              </button>
-            );
-          })}
-        </div>
+                <i className={sec.icon}></i>
+              </span>
+              <span className="text-[11px] font-extrabold leading-tight line-clamp-1">
+                {sec.shortTitle}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* 2. EYLEM & DURUM KONTROL ŞERİDİ */}

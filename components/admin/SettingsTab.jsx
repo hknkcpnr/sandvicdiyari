@@ -1053,14 +1053,14 @@ export default function SettingsTab({
                 key={tab.id}
                 type="button"
                 onClick={() => handleSubTabSwitch(tab.id)}
-                className={`group min-h-[88px] sm:min-h-[96px] p-3 rounded-2xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center shadow-2xs active:scale-[0.98] ${
+                className={`group min-h-[68px] sm:min-h-[74px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                   isActive
-                    ? 'bg-brand-600 border-brand-600 text-white shadow-md ring-2 ring-brand-500/20'
+                    ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                     : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                 }`}
               >
                 <span
-                  className={`w-9 h-9 rounded-xl border flex items-center justify-center text-sm transition-transform duration-150 group-hover:scale-105 ${
+                  className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
                     isActive
                       ? 'bg-white/20 text-white border-white/25'
                       : tab.iconBg
@@ -1068,11 +1068,11 @@ export default function SettingsTab({
                 >
                   <i className={tab.icon}></i>
                 </span>
-                <span className="text-[11.5px] font-extrabold leading-tight">
+                <span className="text-[11px] font-extrabold leading-tight">
                   {tab.label}
                 </span>
                 <span
-                  className={`text-[10px] font-semibold leading-none ${
+                  className={`text-[9.5px] font-semibold leading-none ${
                     isActive ? 'text-white/80' : 'text-stone-400'
                   }`}
                 >
@@ -1088,13 +1088,13 @@ export default function SettingsTab({
             type="button"
             disabled={isSavingCustNotif}
             onClick={handleSave}
-            className={`lg:w-32 min-h-[54px] lg:min-h-[96px] px-4 py-3 rounded-2xl border font-extrabold text-xs transition-all cursor-pointer flex lg:flex-col items-center justify-center gap-2 lg:gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-50 shrink-0 ${
+            className={`lg:w-28 min-h-[48px] lg:min-h-[74px] px-3 py-2 rounded-xl border font-extrabold text-xs transition-all cursor-pointer flex lg:flex-col items-center justify-center gap-2 lg:gap-1 shadow-xs active:scale-[0.98] disabled:opacity-50 shrink-0 ${
               savedSuccess
                 ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white'
                 : 'bg-stone-900 hover:bg-black border-stone-900 text-white'
             }`}
           >
-            <span className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-sm">
+            <span className="w-7 h-7 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center text-xs">
               <i
                 className={`fa-solid ${
                   isSavingCustNotif
@@ -1105,7 +1105,7 @@ export default function SettingsTab({
                 }`}
               ></i>
             </span>
-            <span className="text-[11.5px] leading-tight">
+            <span className="text-[11px] leading-tight">
               {isSavingCustNotif ? 'Kaydediliyor...' : savedSuccess ? 'Kaydedildi' : 'Kaydet'}
             </span>
           </button>

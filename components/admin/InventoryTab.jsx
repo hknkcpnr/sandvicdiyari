@@ -470,7 +470,52 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
         </div>
       </div>
 
-      {/* 3. FILTERS & SEARCH */}
+      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR) & ARAMA */}
+      <div className="hidden sm:grid grid-cols-4 gap-2">
+        {[
+          { id: 'all', label: 'Tümü', icon: 'fa-solid fa-boxes-stacked', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: summary.total },
+          { id: 'in_stock', label: 'Satışta Olanlar', icon: 'fa-solid fa-circle-check', iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70', count: summary.inStock },
+          { id: 'low_stock', label: 'Kritik Azalanlar', icon: 'fa-solid fa-triangle-exclamation', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: summary.lowStock, alert: summary.lowStock > 0 },
+          { id: 'out_of_stock', label: 'Tükendi / Kapalı', icon: 'fa-solid fa-ban', iconBg: 'bg-rose-50 text-rose-600 border-rose-200/70', count: summary.outOfStock, alert: summary.outOfStock > 0 },
+        ].map((st) => {
+          const isActive = statusFilter === st.id;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setStatusFilter(st.id)}
+              className={`group relative min-h-[64px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                isActive
+                  ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                  : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+              }`}
+            >
+              {typeof st.count !== 'undefined' && (
+                <span
+                  className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                    st.alert && !isActive
+                      ? 'bg-rose-500 text-white'
+                      : isActive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {st.count}
+                </span>
+              )}
+              <span
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                  isActive ? 'bg-white/20 text-white border-white/25' : st.iconBg
+                }`}
+              >
+                <i className={st.icon}></i>
+              </span>
+              <span className="text-[11px] font-extrabold leading-tight">{st.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="bg-white p-2.5 rounded-xl border border-stone-200/90 shadow-2xs space-y-2">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
           {/* Search Box */}
@@ -481,7 +526,7 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
               placeholder="Ürün adı veya etiket ara..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-stone-400 font-medium text-stone-800"
+              className="w-full pl-9 pr-8 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 font-medium text-stone-800"
             />
             {searchQuery && (
               <button
@@ -493,46 +538,18 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
             )}
           </div>
 
-          {/* Status Filter Buttons (Mobile Select / Desktop Pills) */}
-          <div className="w-full md:w-auto">
-            <div className="sm:hidden w-full">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="app-select w-full bg-stone-50 hover:bg-white border border-stone-300 hover:border-brand-500 text-stone-900 text-xs font-bold rounded-2xl px-4 py-2.5 cursor-pointer shadow-xs focus:ring-3 focus:ring-brand-500/15"
-              >
-                <option value="all">Tüm Durumlar</option>
-                <option value="in_stock">🟢 Satışta Olanlar</option>
-                <option value="low_stock">⚠️ Kritik Azalanlar ({summary.lowStock})</option>
-                <option value="out_of_stock">🔴 Tükendi / Kapalı ({summary.outOfStock})</option>
-              </select>
-            </div>
-
-            <div className="hidden sm:flex items-center gap-1.5 justify-start md:justify-end overflow-x-auto no-scrollbar pb-1 md:pb-0">
-              {[
-                { id: 'all', label: 'Tümü' },
-                { id: 'in_stock', label: '🟢 Satışta Olanlar' },
-                { id: 'low_stock', label: '⚠️ Kritik Azalanlar', count: summary.lowStock },
-                { id: 'out_of_stock', label: '🔴 Tükendi / Kapalı', count: summary.outOfStock },
-              ].map((st) => (
-                <button
-                  key={st.id}
-                  onClick={() => setStatusFilter(st.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
-                    statusFilter === st.id
-                      ? 'bg-stone-900 text-white shadow-xs'
-                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200/80'
-                  }`}
-                >
-                  <span>{st.label}</span>
-                  {typeof st.count !== 'undefined' && st.count > 0 && (
-                    <span className="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-black">
-                      {st.count}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+          {/* Mobile Status Filter */}
+          <div className="sm:hidden w-full">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="app-select w-full bg-stone-50 hover:bg-white border border-stone-300 hover:border-brand-500 text-stone-900 text-xs font-bold rounded-2xl px-4 py-2.5 cursor-pointer shadow-xs focus:ring-3 focus:ring-brand-500/15"
+            >
+              <option value="all">Tüm Durumlar</option>
+              <option value="in_stock">🟢 Satışta Olanlar</option>
+              <option value="low_stock">⚠️ Kritik Azalanlar ({summary.lowStock})</option>
+              <option value="out_of_stock">🔴 Tükendi / Kapalı ({summary.outOfStock})</option>
+            </select>
           </div>
         </div>
 
@@ -562,7 +579,7 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
                 onClick={() => setCategoryFilter(c.id)}
                 className={`px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   categoryFilter === c.id
-                    ? 'bg-amber-500 text-stone-950 font-bold shadow-xs'
+                    ? 'bg-brand-600 text-white font-bold shadow-xs'
                     : 'bg-stone-50 text-stone-600 hover:bg-stone-100 border border-stone-200/60'
                 }`}
               >

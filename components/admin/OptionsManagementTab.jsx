@@ -666,48 +666,68 @@ export default function OptionsManagementTab() {
         </div>
       </div>
 
-      {/* 2. KONTROL BARI & SEKMELER */}
-      <div className="bg-white p-2 rounded-xl border border-stone-200/90 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2">
-        <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('sauces')}
-            className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-              activeSubTab === 'sauces'
-                ? 'bg-white text-stone-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            <i className="fa-solid fa-bottle-droplet text-amber-500"></i>
-            <span>Soslar ({sauces.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('extras')}
-            className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-              activeSubTab === 'extras'
-                ? 'bg-white text-stone-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            <i className="fa-solid fa-cheese text-orange-500"></i>
-            <span>Ekstra Lezzetler ({extras.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('drinks')}
-            className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-              activeSubTab === 'drinks'
-                ? 'bg-white text-stone-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            <i className="fa-solid fa-cup-straw text-sky-600"></i>
-            <span>Menü İçecekleri</span>
-          </button>
-        </div>
+      {/* 2. KOMPAKT KARE KARTLI SEKMELER */}
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          {
+            id: 'sauces',
+            label: 'Soslar',
+            icon: 'fa-solid fa-bottle-droplet',
+            iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70',
+            count: sauces.length
+          },
+          {
+            id: 'extras',
+            label: 'Ekstra Lezzetler',
+            icon: 'fa-solid fa-cheese',
+            iconBg: 'bg-orange-50 text-orange-600 border-orange-200/70',
+            count: extras.length
+          },
+          {
+            id: 'drinks',
+            label: 'Menü İçecekleri',
+            icon: 'fa-solid fa-mug-hot',
+            iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70',
+            count: null
+          }
+        ].map((tab) => {
+          const isActive = activeSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveSubTab(tab.id)}
+              className={`group relative min-h-[66px] sm:min-h-[70px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                isActive
+                  ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                  : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+              }`}
+            >
+              {tab.count !== null && (
+                <span
+                  className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
+              <span
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                  isActive ? 'bg-white/20 text-white border-white/25' : tab.iconBg
+                }`}
+              >
+                <i className={tab.icon}></i>
+              </span>
+              <span className="text-[11px] font-extrabold leading-tight">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+      {/* 2.5 ARAMA, FİLTRE VE EKLE BARI */}
+      <div className="bg-white p-2 rounded-xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 flex-1">
           <div className="relative flex-1 sm:w-52">
             <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
             <input

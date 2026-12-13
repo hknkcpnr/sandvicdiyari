@@ -676,59 +676,79 @@ export default function MembersTab({ onCustomerUpdated }) {
         </div>
       </div>
 
-      {/* 3. ARAMA VE FİLTRELEME ÇUBUĞU */}
-      <div className="bg-white p-2 rounded-xl border border-stone-200/90 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-        {/* Durum Filtreleme Sekmeleri */}
-        <div className="flex items-center gap-0.5 bg-stone-100/80 p-0.5 rounded-lg overflow-x-auto scrollbar-none">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              statusFilter === 'all' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            Tümü ({stats.total})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('pending')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-              statusFilter === 'pending'
-                ? 'bg-amber-500 text-white shadow-2xs'
-                : 'text-amber-800 hover:text-amber-950'
-            }`}
-          >
-            <span>Onay Bekleyenler</span>
-            {stats.pending > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                statusFilter === 'pending' ? 'bg-white text-amber-800' : 'bg-amber-200 text-amber-900'
-              }`}>
-                {stats.pending}
+      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {[
+          {
+            id: 'all',
+            label: 'Tüm Üyeler',
+            icon: 'fa-solid fa-users',
+            iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70',
+            count: stats.total
+          },
+          {
+            id: 'pending',
+            label: 'Onay Bekleyenler',
+            icon: 'fa-solid fa-hourglass-half',
+            iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70',
+            count: stats.pending,
+            alert: stats.pending > 0
+          },
+          {
+            id: 'active',
+            label: 'Aktif Üyeler',
+            icon: 'fa-solid fa-user-check',
+            iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70',
+            count: stats.active
+          },
+          {
+            id: 'blocked',
+            label: 'Engellenenler',
+            icon: 'fa-solid fa-user-slash',
+            iconBg: 'bg-rose-50 text-rose-600 border-rose-200/70',
+            count: stats.blocked
+          }
+        ].map((st) => {
+          const isActive = statusFilter === st.id;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setStatusFilter(st.id)}
+              className={`group relative min-h-[66px] sm:min-h-[70px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                isActive
+                  ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                  : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+              }`}
+            >
+              <span
+                className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                  st.alert && !isActive
+                    ? 'bg-amber-500 text-white animate-pulse'
+                    : isActive
+                    ? 'bg-white/20 text-white'
+                    : 'bg-stone-100 text-stone-600'
+                }`}
+              >
+                {st.count}
               </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('active')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              statusFilter === 'active' ? 'bg-white text-emerald-800 shadow-2xs' : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            Aktifler ({stats.active})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('blocked')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              statusFilter === 'blocked' ? 'bg-white text-rose-800 shadow-2xs' : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            Engellenenler ({stats.blocked})
-          </button>
-        </div>
+              <span
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                  isActive ? 'bg-white/20 text-white border-white/25' : st.iconBg
+                }`}
+              >
+                <i className={st.icon}></i>
+              </span>
+              <span className="text-[11px] font-extrabold leading-tight">{st.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
+      {/* 3.5 ARAMA VE YENİLE ÇUBUĞU */}
+      <div className="bg-white p-2 rounded-xl border border-stone-200/90 shadow-2xs flex items-center justify-between gap-2">
         {/* Arama Kutusu ve Yenile */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 w-full">
           <div className="relative flex-1 sm:w-56">
             <i className="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-[11px]"></i>
             <input

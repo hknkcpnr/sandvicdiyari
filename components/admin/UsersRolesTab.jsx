@@ -918,43 +918,81 @@ export default function UsersRolesTab({ currentAdmin, onRolesOrUsersUpdated }) {
 
   return (
     <div className="space-y-3 w-full min-w-0 font-poppins">
-      {/* 1. KOMPAKT GEÇİŞ SEKMELERİ (TEK SATIR PILL MENÜ) */}
-      <div className="bg-white p-1.5 rounded-xl border border-stone-200/90 shadow-2xs overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-1 min-w-max">
-          {[
-            { id: 'panel', label: 'Restoran Personeli', icon: 'fa-solid fa-kitchen-set', count: panelUsers.length },
-            ...(courierModuleEnabled === true
-              ? [{ id: 'kurye', label: 'Kurye Ekibi', icon: 'fa-solid fa-motorcycle', count: courierUsers.length }]
-              : []),
-            { id: 'yonetici', label: 'Süper Yöneticiler', icon: 'fa-solid fa-crown', count: superAdminUsers.length },
-            { id: 'customers', label: 'Müşteri Hesapları', icon: 'fa-solid fa-users', count: customers.length },
-            { id: 'roles', label: 'Yetki & Roller', icon: 'fa-solid fa-shield-halved', count: roles.length },
-          ].map((t) => {
-            const active = subTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-brand-600 text-white shadow-2xs'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+      {/* 1. KOMPAKT KARE KARTLI GEÇİŞ SEKMELERİ */}
+      <div
+        className={`grid grid-cols-2 ${
+          courierModuleEnabled === true ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-4'
+        } gap-2`}
+      >
+        {[
+          {
+            id: 'panel',
+            label: 'Restoran Personeli',
+            icon: 'fa-solid fa-kitchen-set',
+            iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70',
+            count: panelUsers.length
+          },
+          ...(courierModuleEnabled === true
+            ? [{
+                id: 'kurye',
+                label: 'Kurye Ekibi',
+                icon: 'fa-solid fa-motorcycle',
+                iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70',
+                count: courierUsers.length
+              }]
+            : []),
+          {
+            id: 'yonetici',
+            label: 'Süper Yöneticiler',
+            icon: 'fa-solid fa-crown',
+            iconBg: 'bg-violet-50 text-violet-600 border-violet-200/70',
+            count: superAdminUsers.length
+          },
+          {
+            id: 'customers',
+            label: 'Müşteri Hesapları',
+            icon: 'fa-solid fa-users',
+            iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70',
+            count: customers.length
+          },
+          {
+            id: 'roles',
+            label: 'Yetki & Roller',
+            icon: 'fa-solid fa-shield-halved',
+            iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/70',
+            count: roles.length
+          },
+        ].map((t) => {
+          const active = subTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id)}
+              className={`group relative min-h-[68px] sm:min-h-[72px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                active
+                  ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                  : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+              }`}
+            >
+              <span
+                className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                  active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                 }`}
               >
-                <i className={`${t.icon} text-[11px] ${active ? 'text-white' : 'text-stone-400'}`}></i>
-                <span>{t.label}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
-                  }`}
-                >
-                  {t.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                {t.count}
+              </span>
+              <span
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                  active ? 'bg-white/20 text-white border-white/25' : t.iconBg
+                }`}
+              >
+                <i className={t.icon}></i>
+              </span>
+              <span className="text-[11px] font-extrabold leading-tight">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* 2. EYLEM & ARAMA ŞERİDİ */}
