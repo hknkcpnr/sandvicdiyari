@@ -153,33 +153,17 @@ export default function Navbar() {
 
           {/* Sağ Bölüm (Canlı Sipariş Sorgula, Bildirimler, Sepet ve Kullanıcı) */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 shrink-0">
-            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Mobil & Masaüstü) */}
+            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Tek Satır & Sade İkonlu) */}
             <button
               type="button"
               onClick={() => dispatch(openTrackOrderModal())}
-              className="group relative bg-amber-50 hover:bg-amber-100 text-amber-950 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl transition-all border border-amber-300/90 hover:border-amber-400 flex items-center gap-1.5 sm:gap-2 cursor-pointer shrink-0 shadow-2xs active:scale-95"
+              className="group px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/80 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               title="Sipariş No ve Telefonunuz ile Canlı Sipariş Sorgula"
-              aria-label="Canlı Sipariş Sorgula"
+              aria-label="Sipariş Takibi"
             >
-              <span className="relative flex items-center justify-center shrink-0">
-                <i className="fa-solid fa-location-crosshairs text-amber-600 text-xs sm:text-sm group-hover:rotate-45 transition-transform duration-300"></i>
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500 animate-ping opacity-75"></span>
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500"></span>
-              </span>
-              <span className="sm:hidden text-[11px] font-extrabold tracking-tight whitespace-nowrap">
-                Takip
-              </span>
-              <span className="hidden sm:inline xl:hidden text-xs font-extrabold whitespace-nowrap">
-                Sipariş Takip
-              </span>
-              <span className="hidden xl:flex flex-col text-left leading-none">
-                <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-700">
-                  Canlı Sorgula
-                </span>
-                <span className="text-xs font-extrabold text-stone-900 mt-0.5 whitespace-nowrap">
-                  Sipariş Takibi
-                </span>
-              </span>
+              <i className="fa-solid fa-location-crosshairs text-amber-600 text-xs sm:text-sm"></i>
+              <span className="sm:hidden text-[11px] font-bold">Takip</span>
+              <span className="hidden sm:inline text-xs lg:text-sm font-bold">Sipariş Takibi</span>
             </button>
 
             {/* Müşteri Bildirim Merkezi Zili */}
