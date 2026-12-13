@@ -62,6 +62,7 @@ export default function ThemeColorPicker({ variant = 'grid', onThemeChanged }) {
         <div className="flex items-center justify-between gap-1.5">
           {PANEL_THEMES.map((theme) => {
             const isSelected = theme.id === currentThemeId;
+            const isDarkItem = theme.id === 'dark';
             return (
               <button
                 key={theme.id}
@@ -69,12 +70,16 @@ export default function ThemeColorPicker({ variant = 'grid', onThemeChanged }) {
                 onClick={() => handleSelectTheme(theme.id)}
                 title={theme.name}
                 className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer shrink-0 ${isSelected
-                    ? 'ring-2 ring-offset-2 ring-stone-900 scale-105'
+                    ? 'ring-2 ring-offset-2 ring-amber-500 scale-105'
                     : 'opacity-85 hover:opacity-100 hover:scale-110'
-                  }`}
+                  } ${isDarkItem ? 'border border-amber-400/75' : ''}`}
                 style={{ backgroundColor: theme.colorHex }}
               >
-                {isSelected && <i className="fa-solid fa-check text-[9px] text-white drop-shadow"></i>}
+                {isSelected ? (
+                  <i className={`fa-solid fa-check text-[9px] drop-shadow ${isDarkItem ? 'text-amber-400' : 'text-white'}`}></i>
+                ) : isDarkItem ? (
+                  <i className="fa-solid fa-moon text-[9px] text-amber-400"></i>
+                ) : null}
               </button>
             );
           })}
@@ -94,9 +99,15 @@ export default function ThemeColorPicker({ variant = 'grid', onThemeChanged }) {
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-100/90 hover:bg-stone-200/90 border border-stone-200/90 transition-all cursor-pointer text-xs font-bold text-stone-700 shadow-2xs active:scale-95"
         >
           <span
-            className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs border border-white"
+            className={`w-3.5 h-3.5 rounded-full shrink-0 shadow-xs flex items-center justify-center ${
+              activeThemeObj.id === 'dark' ? 'border border-amber-400' : 'border border-white'
+            }`}
             style={{ backgroundColor: activeThemeObj.colorHex }}
-          ></span>
+          >
+            {activeThemeObj.id === 'dark' && (
+              <i className="fa-solid fa-moon text-[7px] text-amber-400"></i>
+            )}
+          </span>
           <span className="hidden sm:inline text-[11px] font-extrabold">{activeThemeObj.name}</span>
           <i className="fa-solid fa-palette text-[11px] text-stone-400"></i>
         </button>
@@ -125,9 +136,15 @@ export default function ThemeColorPicker({ variant = 'grid', onThemeChanged }) {
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="w-4 h-4 rounded-full shrink-0 shadow-xs border-2 border-white"
+                        className={`w-4 h-4 rounded-full shrink-0 shadow-xs flex items-center justify-center ${
+                          theme.id === 'dark' ? 'border border-amber-400' : 'border-2 border-white'
+                        }`}
                         style={{ backgroundColor: theme.colorHex }}
-                      ></span>
+                      >
+                        {theme.id === 'dark' && (
+                          <i className="fa-solid fa-moon text-[8px] text-amber-400"></i>
+                        )}
+                      </span>
                       <div className="min-w-0">
                         <span className="text-xs font-bold block truncate leading-tight">
                           {theme.name}
@@ -183,13 +200,15 @@ export default function ThemeColorPicker({ variant = 'grid', onThemeChanged }) {
               <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1">
                   <span
-                    className="w-2.5 h-2.5 rounded-full shadow-2xs"
-                    style={{ backgroundColor: primaryHex }}
+                    className={`w-2.5 h-2.5 rounded-full shadow-2xs ${
+                      isDarkTheme ? 'border border-amber-400/80' : ''
+                    }`}
+                    style={{ backgroundColor: isDarkTheme ? '#f59e0b' : primaryHex }}
                   ></span>
                   <span
                     className="h-1.5 w-8 rounded-full"
                     style={{
-                      backgroundColor: isDarkTheme ? '#3f3f46' : `rgb(${softRgb})`
+                      backgroundColor: isDarkTheme ? '#334155' : `rgb(${softRgb})`
                     }}
                   ></span>
                 </div>

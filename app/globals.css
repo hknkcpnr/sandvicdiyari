@@ -83,68 +83,587 @@
   --brand-900: 88 28 135;
 }
 [data-panel-theme="dark"] {
-  --panel-accent-color: #d97706;
-  --brand-50: 39 39 42;
-  --brand-100: 52 52 58;
-  --brand-200: 68 68 76;
-  --brand-300: 161 161 170;
-  --brand-400: 212 212 216;
+  --panel-accent-color: #f59e0b;
+  --brand-50: 24 31 46;
+  --brand-100: 34 43 62;
+  --brand-200: 52 65 92;
+  --brand-300: 148 163 184;
+  --brand-400: 251 191 36;
   --brand-500: 245 158 11;
   --brand-600: 217 119 6;
   --brand-700: 251 191 36;
-  --brand-800: 254 243 199;
-  --brand-900: 255 251 235;
+  --brand-800: 253 230 138;
+  --brand-900: 254 243 199;
 }
 
-/* Panel & Yönetici: Karbon Titanyum Gerçek Koyu Tema (Müşteri vitrinini etkilemez) */
+/* ==========================================================================
+   PANEL & YÖNETİCİ: KARBON TİTANYUM GERÇEK KOYU TEMA
+   (Derin obsidyen yüzeyler + siyah üzerinde parlayan yarı saydam renkli rozetler.
+    Yalnızca .panel-themed-root içinde geçerlidir; müşteri vitrinini etkilemez.)
+   ========================================================================== */
 [data-panel-theme="dark"] .panel-themed-root {
-  background-color: #0f1116 !important;
-  color: #f4f4f5 !important;
+  background-color: #0b0e14 !important;
+  color: #f1f5f9 !important;
+  color-scheme: dark;
 }
+
+/* Ana Yüzeyler: Sidebar, Header, Kartlar & Modallar */
 [data-panel-theme="dark"] .panel-themed-root aside,
 [data-panel-theme="dark"] .panel-themed-root header,
 [data-panel-theme="dark"] .panel-themed-root .bg-white,
-[data-panel-theme="dark"] .panel-themed-root .bg-white\/95 {
-  background-color: #181c23 !important;
-  border-color: #2b313d !important;
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/95,
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/90,
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/85,
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/80,
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/60,
+[data-panel-theme="dark"] .panel-themed-root .bg-white\/50 {
+  background-color: #131822 !important;
+  border-color: #232c3d !important;
 }
+
+/* İkincil Yüzeyler: Pasif Seçenek Kutuları, Tablo Başlıkları, İç Paneller */
 [data-panel-theme="dark"] .panel-themed-root .bg-stone-50,
 [data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/50,
 [data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/60,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/70,
 [data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/80,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-50\/90,
 [data-panel-theme="dark"] .panel-themed-root .bg-stone-100,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-100\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-100\/80,
 [data-panel-theme="dark"] .panel-themed-root .bg-stone-100\/90 {
-  background-color: #20252f !important;
+  background-color: #1a2130 !important;
 }
+
+/* Üçüncül Yüzeyler: İnce Çubuklar, Rozet İzleri & Pasif Butonlar */
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-200,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-200\/90,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-300 {
+  background-color: #242e42 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .disabled\:bg-stone-300:disabled {
+  background-color: #1c2331 !important;
+  color: #64748b !important;
+}
+
+/* Koyu Aksiyon Butonları (Kaydet, Sipariş No Rozetleri vb.) */
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-900,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-800,
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-800\/90 {
+  background-color: #253044 !important;
+  border-color: #3a4a66 !important;
+  color: #f8fafc !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-stone-900:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-black:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-900:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-800:hover {
+  background-color: #31405a !important;
+  border-color: #4f6488 !important;
+}
+
+/* Marka / Aktif Kart Vurgusu (Sıcak Kehribar Altın Cam Tonu) */
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-50\/50,
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-50\/60,
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-50\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-50\/80 {
+  background-color: rgba(245, 158, 11, 0.13) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-100,
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-brand-200\/90 {
+  background-color: rgba(245, 158, 11, 0.24) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-brand-100,
+[data-panel-theme="dark"] .panel-themed-root .border-brand-200,
+[data-panel-theme="dark"] .panel-themed-root .border-brand-200\/60,
+[data-panel-theme="dark"] .panel-themed-root .border-brand-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-brand-200\/80 {
+  border-color: rgba(245, 158, 11, 0.34) !important;
+}
+
+/* Yarı Saydam Mücevher Tonlu İkon Kutuları, Rozetler & Durum Kartları */
+/* 1) Kehribar & Sarı (Amber / Yellow) */
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50\/10,
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50\/20,
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50\/40,
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50\/60,
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-50\/90,
+[data-panel-theme="dark"] .panel-themed-root .bg-yellow-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-amber-200,
+[data-panel-theme="dark"] .panel-themed-root .border-amber-200\/60,
+[data-panel-theme="dark"] .panel-themed-root .border-amber-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-amber-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-amber-300,
+[data-panel-theme="dark"] .panel-themed-root .border-amber-300\/40,
+[data-panel-theme="dark"] .panel-themed-root .border-amber-300\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-yellow-200\/70 {
+  border-color: rgba(245, 158, 11, 0.34) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-amber-600,
+[data-panel-theme="dark"] .panel-themed-root .text-amber-700,
+[data-panel-theme="dark"] .panel-themed-root .text-yellow-600 {
+  color: #fbbf24 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-amber-800,
+[data-panel-theme="dark"] .panel-themed-root .text-amber-900,
+[data-panel-theme="dark"] .panel-themed-root .text-amber-950 {
+  color: #fde68a !important;
+}
+
+/* 2) Turuncu (Orange) */
+[data-panel-theme="dark"] .panel-themed-root .bg-orange-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-orange-50\/20,
+[data-panel-theme="dark"] .panel-themed-root .bg-orange-50\/50,
+[data-panel-theme="dark"] .panel-themed-root .bg-orange-50\/55 {
+  background-color: rgba(249, 115, 22, 0.14) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-orange-100 {
+  background-color: rgba(249, 115, 22, 0.22) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-orange-200,
+[data-panel-theme="dark"] .panel-themed-root .border-orange-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-orange-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-orange-300 {
+  border-color: rgba(251, 146, 60, 0.34) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-orange-600,
+[data-panel-theme="dark"] .panel-themed-root .text-orange-700 {
+  color: #fb923c !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-orange-800,
+[data-panel-theme="dark"] .panel-themed-root .text-orange-900 {
+  color: #fdba74 !important;
+}
+
+/* 3) Zümrüt & Yeşil (Emerald / Green) */
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50\/35,
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50\/40,
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50\/50,
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50\/80,
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-50\/90,
+[data-panel-theme="dark"] .panel-themed-root .bg-green-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-emerald-200,
+[data-panel-theme="dark"] .panel-themed-root .border-emerald-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-emerald-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-emerald-200\/90,
+[data-panel-theme="dark"] .panel-themed-root .border-emerald-300,
+[data-panel-theme="dark"] .panel-themed-root .border-green-200 {
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-emerald-600,
+[data-panel-theme="dark"] .panel-themed-root .text-emerald-700,
+[data-panel-theme="dark"] .panel-themed-root .text-green-700 {
+  color: #34d399 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-emerald-800,
+[data-panel-theme="dark"] .panel-themed-root .text-emerald-900,
+[data-panel-theme="dark"] .panel-themed-root .text-emerald-950 {
+  color: #6ee7b7 !important;
+}
+
+/* 4) Yakut & Kırmızı (Rose / Red) */
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50\/10,
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50\/15,
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50\/30,
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50\/40,
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50\/50,
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-50\/80,
+[data-panel-theme="dark"] .panel-themed-root .bg-red-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-red-50\/20,
+[data-panel-theme="dark"] .panel-themed-root .bg-red-50\/30,
+[data-panel-theme="dark"] .panel-themed-root .bg-red-50\/50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-rose-100,
+[data-panel-theme="dark"] .panel-themed-root .bg-red-100 {
+  background-color: rgba(244, 63, 94, 0.22) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-rose-200,
+[data-panel-theme="dark"] .panel-themed-root .border-rose-200\/60,
+[data-panel-theme="dark"] .panel-themed-root .border-rose-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-rose-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-rose-300,
+[data-panel-theme="dark"] .panel-themed-root .border-red-100,
+[data-panel-theme="dark"] .panel-themed-root .border-red-200,
+[data-panel-theme="dark"] .panel-themed-root .border-red-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-red-300 {
+  border-color: rgba(251, 113, 133, 0.36) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-rose-600,
+[data-panel-theme="dark"] .panel-themed-root .text-rose-700,
+[data-panel-theme="dark"] .panel-themed-root .text-red-600,
+[data-panel-theme="dark"] .panel-themed-root .text-red-700 {
+  color: #fb7185 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-rose-800,
+[data-panel-theme="dark"] .panel-themed-root .text-rose-900,
+[data-panel-theme="dark"] .panel-themed-root .text-rose-950,
+[data-panel-theme="dark"] .panel-themed-root .text-red-800,
+[data-panel-theme="dark"] .panel-themed-root .text-red-900 {
+  color: #fda4af !important;
+}
+
+/* 5) İndigo (Indigo — Yönetici Merkezi, Depolama & Roller) */
+[data-panel-theme="dark"] .panel-themed-root .bg-indigo-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-indigo-50\/15,
+[data-panel-theme="dark"] .panel-themed-root .bg-indigo-50\/50,
+[data-panel-theme="dark"] .panel-themed-root .bg-indigo-50\/80 {
+  background-color: rgba(99, 102, 241, 0.16) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-indigo-100 {
+  background-color: rgba(99, 102, 241, 0.25) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-indigo-200,
+[data-panel-theme="dark"] .panel-themed-root .border-indigo-200\/60,
+[data-panel-theme="dark"] .panel-themed-root .border-indigo-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-indigo-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-indigo-300 {
+  border-color: rgba(129, 140, 248, 0.36) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-indigo-600,
+[data-panel-theme="dark"] .panel-themed-root .text-indigo-700 {
+  color: #818cf8 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-indigo-800,
+[data-panel-theme="dark"] .panel-themed-root .text-indigo-900,
+[data-panel-theme="dark"] .panel-themed-root .text-indigo-950 {
+  color: #c7d2fe !important;
+}
+
+/* 6) Menekşe & Mor (Violet / Purple — Ses & Bildirim, İşlem Logları) */
+[data-panel-theme="dark"] .panel-themed-root .bg-violet-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-violet-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-purple-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-purple-50\/15,
+[data-panel-theme="dark"] .panel-themed-root .bg-purple-50\/40 {
+  background-color: rgba(139, 92, 246, 0.16) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-purple-100 {
+  background-color: rgba(139, 92, 246, 0.25) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-violet-200,
+[data-panel-theme="dark"] .panel-themed-root .border-violet-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-purple-200,
+[data-panel-theme="dark"] .panel-themed-root .border-purple-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-purple-300 {
+  border-color: rgba(167, 139, 250, 0.36) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-violet-600,
+[data-panel-theme="dark"] .panel-themed-root .text-violet-700,
+[data-panel-theme="dark"] .panel-themed-root .text-purple-600,
+[data-panel-theme="dark"] .panel-themed-root .text-purple-700 {
+  color: #a78bfa !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-violet-800,
+[data-panel-theme="dark"] .panel-themed-root .text-purple-800,
+[data-panel-theme="dark"] .panel-themed-root .text-purple-900,
+[data-panel-theme="dark"] .panel-themed-root .text-purple-950 {
+  color: #ddd6fe !important;
+}
+
+/* 7) Gök & Okyanus Mavisi (Sky / Blue — Fiş Baskı, Detay, Liste Yoğunluğu) */
+[data-panel-theme="dark"] .panel-themed-root .bg-sky-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-sky-50\/20,
+[data-panel-theme="dark"] .panel-themed-root .bg-sky-50\/50,
+[data-panel-theme="dark"] .panel-themed-root .bg-sky-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-sky-50\/70,
+[data-panel-theme="dark"] .panel-themed-root .bg-blue-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-blue-50\/15,
+[data-panel-theme="dark"] .panel-themed-root .bg-blue-50\/60 {
+  background-color: rgba(14, 165, 233, 0.15) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-sky-100,
+[data-panel-theme="dark"] .panel-themed-root .bg-blue-100 {
+  background-color: rgba(14, 165, 233, 0.24) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-sky-200,
+[data-panel-theme="dark"] .panel-themed-root .border-sky-200\/60,
+[data-panel-theme="dark"] .panel-themed-root .border-sky-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-sky-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-sky-300,
+[data-panel-theme="dark"] .panel-themed-root .border-blue-100,
+[data-panel-theme="dark"] .panel-themed-root .border-blue-200,
+[data-panel-theme="dark"] .panel-themed-root .border-blue-300 {
+  border-color: rgba(56, 189, 248, 0.34) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-sky-600,
+[data-panel-theme="dark"] .panel-themed-root .text-sky-700,
+[data-panel-theme="dark"] .panel-themed-root .text-blue-600,
+[data-panel-theme="dark"] .panel-themed-root .text-blue-700 {
+  color: #38bdf8 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-sky-800,
+[data-panel-theme="dark"] .panel-themed-root .text-sky-900,
+[data-panel-theme="dark"] .panel-themed-root .text-sky-950,
+[data-panel-theme="dark"] .panel-themed-root .text-blue-800 {
+  color: #7dd3fc !important;
+}
+
+/* 8) Turkuaz & Pembe (Teal / Cyan / Pink — Stok Yönetimi, QR Kodlar, Vitrin) */
+[data-panel-theme="dark"] .panel-themed-root .bg-teal-50,
+[data-panel-theme="dark"] .panel-themed-root .bg-teal-50\/55,
+[data-panel-theme="dark"] .panel-themed-root .bg-cyan-50 {
+  background-color: rgba(20, 184, 166, 0.15) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-teal-200\/70 {
+  border-color: rgba(45, 212, 191, 0.34) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-teal-600 {
+  color: #2dd4bf !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-cyan-600 {
+  color: #22d3ee !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .bg-pink-50 {
+  background-color: rgba(236, 72, 153, 0.15) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .border-pink-200\/70 {
+  border-color: rgba(244, 114, 182, 0.34) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-pink-600 {
+  color: #f472b6 !important;
+}
+
+/* Açık Renk Gradyanları Koyu Obsidyen Cam Tonuna Dönüştür */
+[data-panel-theme="dark"] .panel-themed-root .from-amber-50,
+[data-panel-theme="dark"] .panel-themed-root .via-amber-100\/60,
+[data-panel-theme="dark"] .panel-themed-root .via-orange-50\/70,
+[data-panel-theme="dark"] .panel-themed-root .to-emerald-50,
+[data-panel-theme="dark"] .panel-themed-root .to-white {
+  background-image: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(19, 24, 34, 0.96)) !important;
+}
+
+/* Kenarlık & Ayırıcılar */
 [data-panel-theme="dark"] .panel-themed-root .border-stone-100,
 [data-panel-theme="dark"] .panel-themed-root .border-stone-200,
-[data-panel-theme="dark"] .panel-themed-root .border-stone-200\/90,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-200\/60,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-200\/70,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-200\/75,
 [data-panel-theme="dark"] .panel-themed-root .border-stone-200\/80,
+[data-panel-theme="dark"] .panel-themed-root .border-stone-200\/90,
 [data-panel-theme="dark"] .panel-themed-root .border-stone-300 {
-  border-color: #2d3442 !important;
+  border-color: #263043 !important;
 }
+[data-panel-theme="dark"] .panel-themed-root .divide-stone-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1f2737 !important;
+}
+
+/* Metin Kontrastları */
+[data-panel-theme="dark"] .panel-themed-root .text-stone-950,
 [data-panel-theme="dark"] .panel-themed-root .text-stone-900,
 [data-panel-theme="dark"] .panel-themed-root .text-stone-800 {
-  color: #f4f4f5 !important;
+  color: #f8fafc !important;
 }
 [data-panel-theme="dark"] .panel-themed-root .text-stone-700,
-[data-panel-theme="dark"] .panel-themed-root .text-stone-600 {
-  color: #d4d4d8 !important;
+[data-panel-theme="dark"] .panel-themed-root .text-stone-600,
+[data-panel-theme="dark"] .panel-themed-root .text-slate-700 {
+  color: #cbd5e1 !important;
 }
 [data-panel-theme="dark"] .panel-themed-root .text-stone-500,
 [data-panel-theme="dark"] .panel-themed-root .text-stone-400 {
-  color: #9ca3af !important;
+  color: #94a3b8 !important;
 }
-[data-panel-theme="dark"] .panel-themed-root input:not([type="checkbox"]):not([type="radio"]),
+[data-panel-theme="dark"] .panel-themed-root .text-brand-600,
+[data-panel-theme="dark"] .panel-themed-root .text-brand-700 {
+  color: #fbbf24 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .text-brand-800,
+[data-panel-theme="dark"] .panel-themed-root .text-brand-900 {
+  color: #fef3c7 !important;
+}
+
+/* Form Girdileri, Seçim Kutuları & Kaydırıcılar */
+[data-panel-theme="dark"] .panel-themed-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 [data-panel-theme="dark"] .panel-themed-root select,
 [data-panel-theme="dark"] .panel-themed-root textarea {
-  background-color: #11141a !important;
-  border-color: #323947 !important;
-  color: #f4f4f5 !important;
+  background-color: #0e121b !important;
+  border-color: #2c374c !important;
+  color: #f1f5f9 !important;
 }
+[data-panel-theme="dark"] .panel-themed-root input::placeholder,
+[data-panel-theme="dark"] .panel-themed-root textarea::placeholder {
+  color: #64748b !important;
+}
+[data-panel-theme="dark"] .panel-themed-root select option {
+  background-color: #131822;
+  color: #f1f5f9;
+}
+[data-panel-theme="dark"] .panel-themed-root .focus\:bg-white:focus,
+[data-panel-theme="dark"] .panel-themed-root .focus\:bg-amber-50\/50:focus {
+  background-color: #111622 !important;
+  border-color: #f59e0b !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .custom-range {
+  background: #253044 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .custom-range::-webkit-slider-thumb {
+  background: #f59e0b !important;
+  border-color: #131822 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .custom-range::-moz-range-thumb {
+  background: #f59e0b !important;
+  border-color: #131822 !important;
+}
+
+/* Hover Durumları (Asla Beyaz Parlama Yapmaz, Doygun Renkli Butonları Korur) */
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-white:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-50\/50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-50\/60:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-50\/70:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-50\/80:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-50\/90:hover,
 [data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-100:hover,
-[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-200:hover {
-  background-color: #282e3b !important;
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-100\/60:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-100\/90:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-200:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-200\/50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-200\/60:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-200\/80:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-200\/90:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-stone-300:hover {
+  background-color: #222b3e !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-amber-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-amber-50\/85:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-amber-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-amber-100\/80:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-brand-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-brand-50\/30:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-brand-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-brand-100\/70:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-orange-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-orange-50\/85:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-orange-100\/80:hover {
+  background-color: rgba(245, 158, 11, 0.24) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-emerald-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-emerald-50\/70:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-emerald-50\/85:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-emerald-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-emerald-100\/80:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-teal-50\/85:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-teal-100\/80:hover {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-50\/60:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-50\/80:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-100\/80:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-200:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-red-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-pink-100\/80:hover {
+  background-color: rgba(244, 63, 94, 0.26) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-indigo-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-indigo-100\/80:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-purple-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-violet-50\/85:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-violet-100\/80:hover {
+  background-color: rgba(129, 140, 248, 0.26) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-sky-50:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-sky-50\/85:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-sky-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-blue-100:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-blue-100\/80:hover {
+  background-color: rgba(14, 165, 233, 0.25) !important;
+}
+
+/* Grup Hover İkon Kutuları (Sidebar / Kart Hover) */
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-amber-100\/80,
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-orange-100\/80,
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-yellow-100\/80 {
+  background-color: rgba(245, 158, 11, 0.24) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-emerald-100\/80,
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-teal-100\/80,
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-cyan-100\/80 {
+  background-color: rgba(16, 185, 129, 0.24) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-rose-100\/80,
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-pink-100\/80 {
+  background-color: rgba(244, 63, 94, 0.24) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-indigo-100\/80,
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-violet-100\/80 {
+  background-color: rgba(129, 140, 248, 0.24) !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .group:hover .group-hover\:bg-blue-100\/80 {
+  background-color: rgba(14, 165, 233, 0.24) !important;
+}
+
+/* Doygun Renkli Aksiyon Buton Hover Koruması (Detay, Fiş, WhatsApp, Sil vb.) */
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-sky-600:hover {
+  background-color: #0284c7 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-violet-600:hover {
+  background-color: #7c3aed !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-emerald-600:hover {
+  background-color: #059669 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-emerald-700:hover {
+  background-color: #047857 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-600:hover {
+  background-color: #e11d48 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-rose-700:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-red-700:hover {
+  background-color: #be123c !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-amber-500:hover {
+  background-color: #f59e0b !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-amber-700:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-brand-700:hover {
+  background-color: #b45309 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-indigo-700:hover {
+  background-color: #4338ca !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:bg-purple-700:hover {
+  background-color: #6b21a8 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:text-stone-950:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:text-stone-900:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:text-stone-800:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:text-stone-700:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:text-white:hover {
+  color: #ffffff !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:border-stone-200:hover,
+[data-panel-theme="dark"] .panel-themed-root .hover\:border-stone-300:hover {
+  border-color: #3b4a66 !important;
+}
+[data-panel-theme="dark"] .panel-themed-root .hover\:border-brand-300:hover {
+  border-color: rgba(245, 158, 11, 0.55) !important;
 }
 
 .theme-accent-bg {
