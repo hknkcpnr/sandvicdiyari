@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import ThemeColorPicker from './ThemeColorPicker';
 import SiteContentEditorTab from './SiteContentEditorTab';
+import QrManagementSection from './QrManagementSection';
 import { playKitchenBellSound } from './KitchenPosBell';
 import { DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS } from '@/lib/notificationDefaults';
 import { BANNER_THEMES } from '@/components/CustomerAnnouncementBanner';
@@ -91,6 +92,14 @@ const SETTINGS_PAGES = {
     badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     icon: 'fa-solid fa-hard-drive',
     desc: 'Sistemin diskte kapladığı alan, çok sayfalı Excel (.xlsx) yedeği ve tam sistem arşivlemesi.',
+  },
+  qr: {
+    id: 'qr',
+    title: 'QR Kod & Masa Kartı Yönetimi',
+    badge: 'Dijital Menü & Kayıt QR',
+    badgeColor: 'bg-amber-50 text-amber-800 border-amber-200',
+    icon: 'fa-solid fa-qrcode',
+    desc: 'Menüye, Kayıt Ol ekranına ve kampanyalara doğrudan giden yüksek çözünürlüklü QR kodları ve baskı kartlarını indirin.',
   },
 };
 
@@ -993,6 +1002,7 @@ export default function SettingsTab({
             { id: 'delivery', label: 'Teslimat & Mesafe', icon: 'fa-solid fa-route' },
             { id: 'sound', label: 'Ses & Bildirim', icon: 'fa-solid fa-bell' },
             { id: 'receipt', label: 'Fiş Baskı', icon: 'fa-solid fa-print' },
+            { id: 'qr', label: 'QR Kodlar', icon: 'fa-solid fa-qrcode' },
             { id: 'system', label: 'Depolama & Yedek', icon: 'fa-solid fa-database' },
             { id: 'site_content', label: 'Vitrin', icon: 'fa-solid fa-paintbrush' },
           ].map((tab) => {
@@ -1015,7 +1025,7 @@ export default function SettingsTab({
           })}
         </div>
 
-        {activeSubTab !== 'site_content' && (
+        {activeSubTab !== 'site_content' && activeSubTab !== 'qr' && (
           <div className="flex items-center gap-2 shrink-0 ml-auto">
             {savedSuccess && (
               <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1 animate-in fade-in">
@@ -2931,6 +2941,14 @@ export default function SettingsTab({
             </div>
           </div>
         </div>
+      )}
+
+      {/* SEKME: QR KOD & MASA KARTI YÖNETİMİ */}
+      {activeSubTab === 'qr' && (
+        <QrManagementSection
+          storeName={settings.storeName || 'Sandviç Diyarı'}
+          showToast={showToast}
+        />
       )}
 
       {/* SEKME: MÜŞTERİ SAYFASI & VİTRİN DÜZENLERİ */}
