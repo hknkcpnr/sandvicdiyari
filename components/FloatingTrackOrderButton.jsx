@@ -1,80 +1,76 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { openTrackOrderModal } from '@/store/slices/uiSlice';
 
 export default function FloatingTrackOrderButton() {
   const dispatch = useDispatch();
-  const { isCartOpen } = useSelector((state) => state.ui || {});
-  const { currentUser } = useSelector((state) => state.auth || {});
-  const [hasActiveLiveOrder, setHasActiveLiveOrder] = useState(false);
+  const { isCartOpen, isTrackOrderModalOpen } = useSelector((state) => state.ui || {});
+  const [expanded, setExpanded] = useState(false);
+  const containerRef = useRef(null);
+  const lastPointerTypeRef = useRef('mouse');
 
-  // Canlı sipariş takip çubuğunun açık olup olmadığını kontrol et
+  // Açıkken dışarıya tıklanır/dokunulursa tekrar yalnızca ikon durumuna küçült
   useEffect(() => {
-    const checkActiveOrder = () => {
-      try {
-        const rawLast = localStorage.getItem('sd_last_order');
-        if (rawLast) {
-          const parsed = JSON.parse(rawLast);
-          if (parsed?.id && parsed.status && parsed.status !== 'Teslim Edildi' && parsed.status !== 'İptal Edildi') {
-            setHasActiveLiveOrder(true);
-            return;
-          }
-        }
-        setHasActiveLiveOrder(false);
-      } catch {
-        setHasActiveLiveOrder(false);
+    if (!expanded) return undefined;
+
+    const handleOutsidePointerDown = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setExpanded(false);
       }
     };
 
-    checkActiveOrder();
-    window.addEventListener('storage', checkActiveOrder);
-    window.addEventListener('sd_order_created', checkActiveOrder);
-    window.addEventListener('sd_order_updated', checkActiveOrder);
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [expanded]);
 
-    const interval = setInterval(checkActiveOrder, 3000);
+  if (isCartOpen || isTrackOrderModalOpen) return null;
 
-    return () => {
-      window.removeEventListener('storage', checkActiveOrder);
-      window.removeEventListener('sd_order_created', checkActiveOrder);
-      window.removeEventListener('sd_order_updated', checkActiveOrder);
-      clearInterval(interval);
-    };
-  }, []);
-
-  // Sepet çekmecesi açıkken veya kullanıcı oturumu açıkken gizle
-  if (isCartOpen || currentUser) return null;
+  const handleClick = () => {
+    if (lastPointerTypeRef.current !== 'mouse' && !expanded) {
+      setExpanded(true);
+      return;
+    }
+    setExpanded(false);
+    dispatch(openTrackOrderModal());
+  };
 
   return (
-    <div
-      className={`fixed right-3 sm:right-5 z-30 transition-all duration-300 ${
-        hasActiveLiveOrder ? 'bottom-22 sm:bottom-24' : 'bottom-4 sm:bottom-5'
-      }`}
-    >
+    <div ref={containerRef} className="fixed right-0 top-1/2 -translate-y-1/2 z-40">
       <button
         type="button"
-        onClick={() => dispatch(openTrackOrderModal())}
-        className="group flex items-center gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white/95 hover:bg-white text-stone-800 hover:text-amber-900 border border-stone-200/90 hover:border-amber-400/80 shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:shadow-[0_12px_35px_rgba(245,158,11,0.22)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-95"
-        title="Sipariş No ve Telefonunuz ile Anlık Takip Edin"
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') setExpanded(true);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') setExpanded(false);
+        }}
+        onPointerDown={(e) => {
+          lastPointerTypeRef.current = e.pointerType || 'mouse';
+        }}
+        onClick={handleClick}
+        className="group flex items-center rounded-l-2xl bg-white/95 hover:bg-amber-50/95 border border-r-0 border-amber-300/90 shadow-[0_8px_28px_rgba(15,23,42,0.16)] backdrop-blur-md transition-all duration-300 cursor-pointer active:scale-95"
+        title="Sipariş Takibi"
         aria-label="Sipariş Takibi"
+        aria-expanded={expanded}
       >
-        <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors border border-amber-200/60 shadow-2xs">
-          <i className="fa-solid fa-location-crosshairs text-xs sm:text-sm group-hover:rotate-45 transition-transform duration-300"></i>
-          <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+        <span className="w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
+          <span className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm flex items-center justify-center">
+            <i className="fa-solid fa-location-dot text-sm sm:text-base"></i>
           </span>
         </span>
 
-        <div className="text-left leading-tight pr-1">
-          <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">
-            Canlı Sorgula
-          </span>
-          <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 group-hover:text-amber-950 block">
+        <span
+          className={`overflow-hidden flex items-center transition-all duration-300 ease-out ${
+            expanded ? 'max-w-[165px] opacity-100 pr-3.5' : 'max-w-0 opacity-0 pr-0'
+          }`}
+        >
+          <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 whitespace-nowrap tracking-tight">
             Sipariş Takibi
           </span>
-        </div>
+          <i className="fa-solid fa-chevron-right text-[10px] text-amber-600 ml-1.5 shrink-0"></i>
+        </span>
       </button>
     </div>
   );

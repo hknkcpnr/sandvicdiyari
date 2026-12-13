@@ -328,18 +328,6 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Masaüstünde En Sağda, Mobilde Açılır Menüde) */}
-            <button
-              type="button"
-              onClick={() => dispatch(openTrackOrderModal())}
-              className="hidden md:flex group items-center gap-2 bg-amber-50 hover:bg-amber-500 text-amber-900 hover:text-white px-3.5 py-2.5 rounded-2xl font-bold text-xs tracking-wide border border-amber-300/90 hover:border-amber-500 shadow-2xs hover:shadow-md transition-all cursor-pointer shrink-0 whitespace-nowrap active:scale-95"
-              title="Sipariş No ve Telefonunuz ile Canlı Sipariş Sorgula"
-              aria-label="Sipariş Takibi"
-            >
-              <i className="fa-solid fa-location-crosshairs text-amber-600 group-hover:text-white text-xs transition-colors"></i>
-              <span>Sipariş Takibi</span>
-            </button>
-
             {/* Mobil Menü Butonu (Ferah & İri İkonlu) */}
             <button
               onClick={() => dispatch(toggleMobileMenu())}
@@ -413,7 +401,7 @@ export default function Navbar() {
               className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-xs bg-amber-50 hover:bg-amber-100/90 text-amber-950 border border-amber-300 transition-all cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-3">
-                <i className="fa-solid fa-location-crosshairs text-amber-600 text-sm w-4 text-center"></i>
+                <i className="fa-solid fa-location-dot text-amber-600 text-sm w-4 text-center"></i>
                 <span>Canlı Sipariş Sorgula / Takip</span>
               </div>
               <i className="fa-solid fa-chevron-right text-[10px] text-amber-600"></i>

@@ -105,7 +105,7 @@ export default function TrackOrderModal() {
           />
           <div className="relative z-10 flex items-center gap-3">
             <span className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-400 flex items-center justify-center text-base shadow-inner">
-              <i className="fa-solid fa-location-crosshairs"></i>
+              <i className="fa-solid fa-location-dot"></i>
             </span>
             <div>
               <h3 className="font-bold text-sm sm:text-base tracking-tight leading-tight text-white">
