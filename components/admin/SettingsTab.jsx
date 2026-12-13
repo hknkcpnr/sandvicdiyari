@@ -2443,10 +2443,17 @@ export default function SettingsTab({
                       } else {
                         delete nextMap[matchedDefault.name];
                       }
+                      const nextEstimates = { ...(prev.regionEstimates || {}) };
+                      if (cleanEstimate && cleanEstimate !== matchedDefault.estimate) {
+                        nextEstimates[matchedDefault.name] = cleanEstimate;
+                      } else {
+                        delete nextEstimates[matchedDefault.name];
+                      }
                       return {
                         ...prev,
                         removedRegions: nextRemoved,
-                        regionMinAmounts: nextMap
+                        regionMinAmounts: nextMap,
+                        regionEstimates: nextEstimates
                       };
                     });
                   } else {
@@ -2480,6 +2487,8 @@ export default function SettingsTab({
                   setSettings((prev) => {
                     const nextMap = { ...(prev.regionMinAmounts || {}) };
                     delete nextMap[nh.name];
+                    const nextEstimates = { ...(prev.regionEstimates || {}) };
+                    delete nextEstimates[nh.name];
                     if (nh.isCustom) {
                       const nextCustom = (Array.isArray(prev.customRegions) ? prev.customRegions : []).filter(
                         (c) => normalizeTurkishText(c.name) !== normTarget
@@ -2487,7 +2496,8 @@ export default function SettingsTab({
                       return {
                         ...prev,
                         customRegions: nextCustom,
-                        regionMinAmounts: nextMap
+                        regionMinAmounts: nextMap,
+                        regionEstimates: nextEstimates
                       };
                     }
                     const prevRemoved = Array.isArray(prev.removedRegions) ? prev.removedRegions : [];
@@ -2497,7 +2507,8 @@ export default function SettingsTab({
                     return {
                       ...prev,
                       removedRegions: nextRemoved,
-                      regionMinAmounts: nextMap
+                      regionMinAmounts: nextMap,
+                      regionEstimates: nextEstimates
                     };
                   });
                   setSavedSuccess(false);
@@ -2514,14 +2525,28 @@ export default function SettingsTab({
                   setSavedSuccess(false);
                 };
 
-                const handleUpdateCustomEstimate = (regionName, nextEst) => {
-                  const normTarget = normalizeTurkishText(regionName);
-                  setSettings((prev) => ({
-                    ...prev,
-                    customRegions: (Array.isArray(prev.customRegions) ? prev.customRegions : []).map((c) =>
-                      normalizeTurkishText(c.name) === normTarget ? { ...c, estimate: nextEst } : c
-                    )
-                  }));
+                const handleUpdateRegionEstimate = (nh, nextEst) => {
+                  if (nh.isCustom) {
+                    const normTarget = normalizeTurkishText(nh.name);
+                    setSettings((prev) => ({
+                      ...prev,
+                      customRegions: (Array.isArray(prev.customRegions) ? prev.customRegions : []).map((c) =>
+                        normalizeTurkishText(c.name) === normTarget ? { ...c, estimate: nextEst } : c
+                      ),
+                      regionEstimates: {
+                        ...(prev.regionEstimates || {}),
+                        [nh.name]: nextEst
+                      }
+                    }));
+                  } else {
+                    setSettings((prev) => ({
+                      ...prev,
+                      regionEstimates: {
+                        ...(prev.regionEstimates || {}),
+                        [nh.name]: nextEst
+                      }
+                    }));
+                  }
                   setSavedSuccess(false);
                 };
 
@@ -2749,23 +2774,49 @@ export default function SettingsTab({
                                     <td className="py-2 px-3 whitespace-nowrap">
                                       <div className="flex items-center gap-2 text-[11px] text-stone-500">
                                         {estRoadKm !== null && estRoadKm !== undefined && (
-                                          <span className="font-semibold text-stone-600">
+                                          <span className="font-semibold text-stone-500 w-14">
                                             ~{estRoadKm} km
                                           </span>
                                         )}
-                                        {nh.isCustom ? (
-                                          <input
-                                            type="text"
-                                            value={nh.estimate || ''}
-                                            onChange={(e) => handleUpdateCustomEstimate(nh.name, e.target.value)}
-                                            className="w-24 bg-stone-50 border border-stone-200 rounded-md px-2 py-0.5 text-[11px] font-medium text-stone-700 focus:outline-none focus:border-brand-500"
-                                            placeholder="30-40 dk"
-                                          />
-                                        ) : (
-                                          <span className="text-[10.5px] px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 font-semibold">
-                                            {nh.estimate}
-                                          </span>
-                                        )}
+                                        {(() => {
+                                          const rawEst = settings.regionEstimates?.[nh.name];
+                                          const displayEst = rawEst !== undefined ? rawEst : (nh.estimate || '');
+                                          const hasEstOverride =
+                                            !nh.isCustom &&
+                                            rawEst !== undefined &&
+                                            String(rawEst).trim() !== '' &&
+                                            String(rawEst).trim() !== nh.defaultEstimate;
+                                          return (
+                                            <div className="flex items-center gap-1">
+                                              <input
+                                                type="text"
+                                                maxLength={32}
+                                                value={displayEst}
+                                                onChange={(e) => handleUpdateRegionEstimate(nh, e.target.value)}
+                                                title={`${nh.name} tahmini teslimat süresi (örn. 20-30 dk)`}
+                                                className="w-24 sm:w-28 bg-white border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-bold text-stone-800 focus:outline-none focus:border-brand-500 shadow-2xs"
+                                                placeholder="30-40 dk"
+                                              />
+                                              {hasEstOverride && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setSettings((prev) => {
+                                                      const nextEstimates = { ...(prev.regionEstimates || {}) };
+                                                      delete nextEstimates[nh.name];
+                                                      return { ...prev, regionEstimates: nextEstimates };
+                                                    });
+                                                    setSavedSuccess(false);
+                                                  }}
+                                                  title={`Varsayılan süreye (${nh.defaultEstimate}) sıfırla`}
+                                                  className="w-6 h-6 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center text-[10px] cursor-pointer transition-colors"
+                                                >
+                                                  <i className="fa-solid fa-rotate-left"></i>
+                                                </button>
+                                              )}
+                                            </div>
+                                          );
+                                        })()}
                                       </div>
                                     </td>
                                     <td className="py-2 px-3 whitespace-nowrap">
