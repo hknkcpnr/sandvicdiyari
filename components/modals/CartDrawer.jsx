@@ -20,6 +20,129 @@ function extractCartItemSelections(item) {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  // Çoklu menü özelleştirmesi (2, 3, 4 kişilik menülerde 1. Menü / 2. Menü / ...)
+  const hasStructuredSlots =
+    Array.isArray(item?.menuCustomizations) && item.menuCustomizations.length > 1;
+  const hasPrefixedSegments = segments.some((seg) => /^\[\d+\.\s*Menü\]/i.test(seg));
+
+  if (hasStructuredSlots || hasPrefixedSegments) {
+    const otherDetails = [];
+    let menuSlots = [];
+
+    if (hasStructuredSlots) {
+      menuSlots = item.menuCustomizations
+        .map((slot, idx) => ({
+          label: slot.label || `${slot.menuIndex || idx + 1}. Menü`,
+          removedIngredients: Array.isArray(slot.removedIngredients)
+            ? slot.removedIngredients
+            : [],
+          sauces: Array.isArray(slot.sauces)
+            ? slot.sauces.map((s) => ({
+                id: s.id || s.name,
+                name: s.name,
+                count: Number(s.count) || 1,
+                image: resolveSauceImage(s) || '',
+              }))
+            : [],
+          extras: Array.isArray(slot.extras)
+            ? slot.extras.map((e) => ({
+                id: e.id || e.name,
+                name: e.name,
+                price: Number(e.price) || 0,
+                image: resolveExtraImage(e) || '',
+              }))
+            : [],
+          extraSauceFee: Number(slot.extraSauceFee) || 0,
+        }))
+        .filter(
+          (slot) =>
+            slot.removedIngredients.length > 0 ||
+            slot.sauces.length > 0 ||
+            slot.extras.length > 0
+        );
+
+      segments.forEach((seg) => {
+        if (!/^\[\d+\.\s*Menü\]/i.test(seg)) {
+          otherDetails.push(seg);
+        }
+      });
+    } else {
+      const slotMap = new Map();
+      segments.forEach((seg) => {
+        const prefixMatch = seg.match(/^\[(\d+\.\s*Menü)\]\s*(.+)$/i);
+        if (!prefixMatch) {
+          otherDetails.push(seg);
+          return;
+        }
+        const label = prefixMatch[1];
+        const rest = prefixMatch[2].trim();
+        if (!slotMap.has(label)) {
+          slotMap.set(label, {
+            label,
+            removedIngredients: [],
+            sauces: [],
+            extras: [],
+            extraSauceFee: 0,
+          });
+        }
+        const slot = slotMap.get(label);
+        if (rest.startsWith('Çıkarılanlar:')) {
+          const list = rest
+            .slice('Çıkarılanlar:'.length)
+            .split(',')
+            .map((p) => p.trim())
+            .filter(Boolean);
+          slot.removedIngredients.push(...list);
+        } else if (rest.startsWith('Soslar:')) {
+          let body = rest.slice('Soslar:'.length).trim();
+          const feeMatch = body.match(/\s*\((\+\d+x\s+Ekstra Sos:[^)]*)\)$/i);
+          if (feeMatch) {
+            body = body.slice(0, feeMatch.index).trim();
+          }
+          body
+            .split(',')
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .forEach((part) => {
+              const countMatch = part.match(/^(.+?)\s*\((\d+)x\)$/i);
+              const name = countMatch ? countMatch[1].trim() : part;
+              const count = countMatch ? Math.max(1, parseInt(countMatch[2], 10) || 1) : 1;
+              slot.sauces.push({
+                id: name,
+                name,
+                count,
+                image: resolveSauceImage({ name }) || '',
+              });
+            });
+        } else if (rest.startsWith('Ekstralar:')) {
+          rest
+            .slice('Ekstralar:'.length)
+            .split(',')
+            .map((rawPart) => rawPart.trim())
+            .filter(Boolean)
+            .forEach((rawPart) => {
+              const priceMatch = rawPart.match(
+                /\(\+\s*(?:₺\s*)?(\d+(?:[.,]\d+)?)\s*(?:₺|TL)?\s*\)$/i
+              );
+              const parsedPrice = priceMatch
+                ? parseFloat(priceMatch[1].replace(',', '.')) || 0
+                : 0;
+              const cleanName = priceMatch ? rawPart.slice(0, priceMatch.index).trim() : rawPart;
+              slot.extras.push({
+                id: cleanName,
+                name: cleanName,
+                price: parsedPrice,
+                image: resolveExtraImage({ name: cleanName }) || '',
+              });
+            });
+        }
+      });
+      menuSlots = Array.from(slotMap.values());
+    }
+
+    return { sauces: [], extras: [], otherDetails, menuSlots };
+  }
+
   const hasStructuredSauces = Array.isArray(item?.selectedSauces) && item.selectedSauces.length > 0;
   const hasStructuredExtras = Array.isArray(item?.selectedExtras) && item.selectedExtras.length > 0;
 
@@ -92,7 +215,7 @@ function extractCartItemSelections(item) {
     }
   });
 
-  return { sauces, extras, otherDetails };
+  return { sauces, extras, otherDetails, menuSlots: [] };
 }
 
 const FALLBACK_CROSS_SELLS = [
@@ -285,7 +408,7 @@ export default function CartDrawer() {
             ) : (
               <>
                 {items.map((item) => {
-                  const { sauces, extras, otherDetails } = extractCartItemSelections(item);
+                  const { sauces, extras, otherDetails, menuSlots } = extractCartItemSelections(item);
                   return (
                     <div key={item.cartKey} className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
                       <img
@@ -302,6 +425,55 @@ export default function CartDrawer() {
                         <span className="text-xs font-semibold text-brand-600 block mt-0.5">
                           ₺{Number(item.price || 0).toFixed(2)}
                         </span>
+                        {menuSlots.length > 0 && (
+                          <div className="mt-1.5 space-y-1.5">
+                            {menuSlots.map((slot, slotIdx) => (
+                              <div
+                                key={`${slot.label}-${slotIdx}`}
+                                className="rounded-xl bg-stone-50 border border-stone-200/80 p-1.5 space-y-1"
+                              >
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[9px] font-black uppercase tracking-wide bg-amber-500 text-white px-1.5 py-0.5 rounded-md leading-none">
+                                    {slot.label}
+                                  </span>
+                                  {slot.removedIngredients.length > 0 && (
+                                    <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 rounded-md leading-tight">
+                                      Çıkarılan: {slot.removedIngredients.join(', ')}
+                                    </span>
+                                  )}
+                                </div>
+                                {(slot.sauces.length > 0 || slot.extras.length > 0) && (
+                                  <div className="flex flex-wrap gap-1">
+                                    {slot.sauces.map((s, sIdx) => (
+                                      <span
+                                        key={`${s.id || s.name}-${sIdx}`}
+                                        className="inline-flex items-center gap-1 bg-amber-50/90 border border-amber-200/80 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 leading-none"
+                                      >
+                                        <span>{s.name}</span>
+                                        <span className="text-[9px] font-extrabold text-amber-700">
+                                          {s.count}x
+                                        </span>
+                                      </span>
+                                    ))}
+                                    {slot.extras.map((ex, exIdx) => (
+                                      <span
+                                        key={`${ex.id || ex.name}-${exIdx}`}
+                                        className="inline-flex items-center gap-1 bg-emerald-50/90 border border-emerald-200/80 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 leading-none"
+                                      >
+                                        <span>{ex.name}</span>
+                                        {ex.price > 0 && (
+                                          <span className="text-[9px] font-extrabold text-emerald-700">
+                                            +₺{ex.price}
+                                          </span>
+                                        )}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                         {otherDetails.length > 0 && (
                           <p className="text-[10px] text-stone-500 mt-1 leading-relaxed bg-stone-50 p-1.5 rounded-lg border border-stone-100">
                             {otherDetails.join(' | ')}

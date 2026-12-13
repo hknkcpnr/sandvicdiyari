@@ -30,6 +30,14 @@ const INLINE_INGREDIENT_LIMIT = 4;
 const INLINE_SAUCE_LIMIT = 2;
 const INLINE_EXTRA_LIMIT = 6;
 
+function createEmptyMenuSlots(count) {
+  return Array.from({ length: Math.max(1, count) }, () => ({
+    removedIngredients: [],
+    sauceCounts: {},
+    extraKeys: [],
+  }));
+}
+
 function hasConcreteFoodIngredients(list) {
   if (!Array.isArray(list) || list.length === 0) return false;
   return list.some((item) => {
@@ -287,15 +295,25 @@ export default function OptionsModal() {
   const [optionsLoaded, setOptionsLoaded] = useState(false);
   const [note, setNote] = useState('');
   const [removedIngredients, setRemovedIngredients] = useState([]);
+  const [activeMenuIndex, setActiveMenuIndex] = useState(0);
+  const [menuSlots, setMenuSlots] = useState(() => createEmptyMenuSlots(1));
+  const [copiedAllFeedback, setCopiedAllFeedback] = useState(false);
 
   useEffect(() => {
     if (isOptionsModalOpen) {
+      const nextSlotCount =
+        selectedProductForOptions?.category === 'menu'
+          ? Math.max(1, Math.min(4, parseInt(getMenuSizeTier(selectedProductForOptions), 10) || 1))
+          : 1;
       setProductQty(1);
       setActiveOverlay(null);
       setDrinkSearch('');
       setRemovedIngredients([]);
       setSuggestedDrinkCounts({});
       setNote('');
+      setActiveMenuIndex(0);
+      setMenuSlots(createEmptyMenuSlots(nextSlotCount));
+      setCopiedAllFeedback(false);
       setExtras((prev) => (prev || []).map((e) => ({ ...e, checked: false })));
       if (selectedProductForOptions?.category === 'menu') {
         const tierDrinks = getEffectiveMenuDrinks(
@@ -447,6 +465,52 @@ export default function OptionsModal() {
   const isMenu = selectedProductForOptions.category === 'menu';
   const isDrink = selectedProductForOptions.category === 'drink';
   const menuTier = isMenu ? getMenuSizeTier(selectedProductForOptions) : '1';
+  const menuSlotCount = isMenu ? Math.max(1, Math.min(4, parseInt(menuTier, 10) || 1)) : 1;
+  const isMultiMenu = isMenu && menuSlotCount > 1;
+  const safeMenuIndex = isMultiMenu
+    ? Math.max(0, Math.min(activeMenuIndex, menuSlotCount - 1))
+    : 0;
+  const activeMenuLabel = `${safeMenuIndex + 1}. Menü`;
+
+  const normalizedMenuSlots = Array.from({ length: menuSlotCount }, (_, idx) => {
+    const existing = menuSlots[idx];
+    return existing
+      ? {
+          removedIngredients: Array.isArray(existing.removedIngredients)
+            ? existing.removedIngredients
+            : [],
+          sauceCounts:
+            existing.sauceCounts && typeof existing.sauceCounts === 'object'
+              ? existing.sauceCounts
+              : {},
+          extraKeys: Array.isArray(existing.extraKeys) ? existing.extraKeys : [],
+        }
+      : { removedIngredients: [], sauceCounts: {}, extraKeys: [] };
+  });
+  const activeSlot = normalizedMenuSlots[safeMenuIndex];
+
+  const updateActiveSlot = (updater) => {
+    setMenuSlots((prev) => {
+      const next = Array.from({ length: menuSlotCount }, (_, idx) => {
+        const existing = prev[idx];
+        return existing
+          ? {
+              removedIngredients: Array.isArray(existing.removedIngredients)
+                ? existing.removedIngredients
+                : [],
+              sauceCounts:
+                existing.sauceCounts && typeof existing.sauceCounts === 'object'
+                  ? { ...existing.sauceCounts }
+                  : {},
+              extraKeys: Array.isArray(existing.extraKeys) ? [...existing.extraKeys] : [],
+            }
+          : { removedIngredients: [], sauceCounts: {}, extraKeys: [] };
+      });
+      next[safeMenuIndex] = updater(next[safeMenuIndex]);
+      return next;
+    });
+  };
+
   const portionBadgeLabel = isMenu
     ? `${menuTier} Kişilik`
     : selectedProductForOptions.category === 'sandwich'
@@ -474,7 +538,7 @@ export default function OptionsModal() {
     ? String(selectedMenuDrinkObj?.name || selectedDrink || '').trim()
     : '';
   const isMenuDrinkRemoved = Boolean(
-    isMenu && activeMenuDrinkLabel && removedIngredients.includes(activeMenuDrinkLabel)
+    isMenu && !isMultiMenu && activeMenuDrinkLabel && removedIngredients.includes(activeMenuDrinkLabel)
   );
   const drinkExtraCost =
     isMenu && !isMenuDrinkRemoved ? Math.max(0, Number(selectedMenuDrinkObj?.price) || 0) : 0;
@@ -528,26 +592,93 @@ export default function OptionsModal() {
   const availableSauces = (saucesList || []).filter((s) => s.isAvailable !== false);
   const availableExtras = (extras || []).filter((e) => e.isAvailable !== false);
 
-  const totalSauceCount = Object.values(sauceCounts || {}).reduce(
-    (sum, c) => sum + (Number(c) || 0),
-    0
-  );
+  const activeRemovedIngredients = isMultiMenu
+    ? activeSlot.removedIngredients
+    : removedIngredients;
+  const activeSauceCounts = isMultiMenu ? activeSlot.sauceCounts : (sauceCounts || {});
+
+  const isExtraSelectedForActive = (extra) => {
+    const key = extra.id || extra.name;
+    return isMultiMenu ? activeSlot.extraKeys.includes(key) : Boolean(extra.checked);
+  };
+
+  const menuSlotSummaries = isMultiMenu
+    ? normalizedMenuSlots.map((slot, idx) => {
+        const slotSauceCount = Object.values(slot.sauceCounts || {}).reduce(
+          (sum, c) => sum + (Number(c) || 0),
+          0
+        );
+        const slotPaidSauceCount = Math.max(0, slotSauceCount - freeSauceLimit);
+        const slotExtraSauceCost = slotPaidSauceCount * extraSaucePrice;
+        const slotExtrasList = availableExtras.filter((e) =>
+          slot.extraKeys.includes(e.id || e.name)
+        );
+        const slotExtrasCost = slotExtrasList.reduce(
+          (sum, e) => sum + (Number(e.price) || 0),
+          0
+        );
+        const removedCount = slot.removedIngredients.length;
+        const extrasCount = slotExtrasList.length;
+        const addedPrice = slotExtrasCost + slotExtraSauceCost;
+        return {
+          index: idx,
+          label: `${idx + 1}. Menü`,
+          removedCount,
+          sauceCount: slotSauceCount,
+          paidSauceCount: slotPaidSauceCount,
+          extraSauceCost: slotExtraSauceCost,
+          extrasList: slotExtrasList,
+          extrasCount,
+          extrasCost: slotExtrasCost,
+          addedPrice,
+          isCustomized: removedCount > 0 || slotSauceCount > 0 || extrasCount > 0,
+        };
+      })
+    : [];
+
+  const activeSlotSummary = isMultiMenu ? menuSlotSummaries[safeMenuIndex] : null;
+
+  const totalSauceCount = isMultiMenu
+    ? activeSlotSummary?.sauceCount || 0
+    : Object.values(sauceCounts || {}).reduce((sum, c) => sum + (Number(c) || 0), 0);
   const paidSauceCount = Math.max(0, totalSauceCount - freeSauceLimit);
   const extraSauceCost = paidSauceCount * extraSaucePrice;
 
-  const checkedExtrasList = availableExtras.filter((e) => e.checked);
+  const checkedExtrasList = isMultiMenu
+    ? activeSlotSummary?.extrasList || []
+    : availableExtras.filter((e) => e.checked);
   const selectedExtrasCount = checkedExtrasList.length;
   const extrasCost = checkedExtrasList.reduce((sum, e) => sum + (Number(e.price) || 0), 0);
 
+  const allSlotsExtrasCost = isMultiMenu
+    ? menuSlotSummaries.reduce((sum, st) => sum + st.extrasCost, 0)
+    : extrasCost;
+  const allSlotsExtraSauceCost = isMultiMenu
+    ? menuSlotSummaries.reduce((sum, st) => sum + st.extraSauceCost, 0)
+    : extraSauceCost;
+  const allSlotsExtrasCount = isMultiMenu
+    ? menuSlotSummaries.reduce((sum, st) => sum + st.extrasCount, 0)
+    : selectedExtrasCount;
+
   const unitCustomizedPrice =
     Number(selectedProductForOptions.price || 0) +
-    extrasCost +
-    extraSauceCost +
+    allSlotsExtrasCost +
+    allSlotsExtraSauceCost +
     drinkExtraCost;
 
   const grandSelectionTotal = unitCustomizedPrice * productQty + suggestedDrinksCost;
 
   const handleToggleExtraByItem = (targetExtra) => {
+    if (isMultiMenu) {
+      const targetKey = targetExtra.id || targetExtra.name;
+      updateActiveSlot((slot) => ({
+        ...slot,
+        extraKeys: slot.extraKeys.includes(targetKey)
+          ? slot.extraKeys.filter((k) => k !== targetKey)
+          : [...slot.extraKeys, targetKey],
+      }));
+      return;
+    }
     setExtras((prev) =>
       prev.map((e) =>
         (e.id && e.id === targetExtra.id) || e.name === targetExtra.name
@@ -557,9 +688,54 @@ export default function OptionsModal() {
     );
   };
 
+  const handleAdjustSauce = (sauceKey, delta) => {
+    if (isMultiMenu) {
+      updateActiveSlot((slot) => {
+        const current = Number(slot.sauceCounts?.[sauceKey]) || 0;
+        const nextVal = Math.max(0, Math.min(20, current + delta));
+        const nextCounts = { ...(slot.sauceCounts || {}) };
+        if (nextVal <= 0) {
+          delete nextCounts[sauceKey];
+        } else {
+          nextCounts[sauceKey] = nextVal;
+        }
+        return { ...slot, sauceCounts: nextCounts };
+      });
+      return;
+    }
+    dispatch(adjustSauceCount({ sauceKey, delta }));
+  };
+
+  const handleApplyActiveSlotToAll = () => {
+    if (!isMultiMenu) return;
+    const source = activeSlot;
+    setMenuSlots(
+      Array.from({ length: menuSlotCount }, () => ({
+        removedIngredients: [...source.removedIngredients],
+        sauceCounts: { ...source.sauceCounts },
+        extraKeys: [...source.extraKeys],
+      }))
+    );
+    setCopiedAllFeedback(true);
+    setTimeout(() => setCopiedAllFeedback(false), 1800);
+  };
+
+  const handleResetActiveSlot = () => {
+    if (!isMultiMenu) return;
+    updateActiveSlot(() => ({
+      removedIngredients: [],
+      sauceCounts: {},
+      extraKeys: [],
+    }));
+  };
+
   const rawProductIngredients = extractProductIngredients(selectedProductForOptions, allProducts);
   const productIngredients = (() => {
-    if (!isMenu || !activeMenuDrinkLabel) return rawProductIngredients;
+    if (!isMenu) return rawProductIngredients;
+    if (isMultiMenu) {
+      return rawProductIngredients.filter((item) => !isMenuDrinkIngredientLabel(item));
+    }
+    if (!activeMenuDrinkLabel) return rawProductIngredients;
 
     let replacedDrink = false;
     const next = [];
@@ -578,7 +754,7 @@ export default function OptionsModal() {
 
   const includedIngredientCount = Math.max(
     0,
-    productIngredients.filter((ing) => !removedIngredients.includes(ing)).length
+    productIngredients.filter((ing) => !activeRemovedIngredients.includes(ing)).length
   );
 
   const inlineIngredients = productIngredients.slice(0, INLINE_INGREDIENT_LIMIT);
@@ -588,15 +764,24 @@ export default function OptionsModal() {
   const hiddenSauceCount = Math.max(0, availableSauces.length - INLINE_SAUCE_LIMIT);
   const hiddenSelectedSauceCount = availableSauces
     .slice(INLINE_SAUCE_LIMIT)
-    .reduce((sum, s) => sum + (Number(sauceCounts[s.id || s.key || s.name]) || 0), 0);
+    .reduce((sum, s) => sum + (Number(activeSauceCounts[s.id || s.key || s.name]) || 0), 0);
 
   const inlineExtras = availableExtras.slice(0, INLINE_EXTRA_LIMIT);
   const hiddenExtraCount = Math.max(0, availableExtras.length - INLINE_EXTRA_LIMIT);
   const hiddenCheckedExtraCount = availableExtras
     .slice(INLINE_EXTRA_LIMIT)
-    .filter((e) => e.checked).length;
+    .filter((e) => isExtraSelectedForActive(e)).length;
 
   const handleToggleIngredient = (ingredient) => {
+    if (isMultiMenu) {
+      updateActiveSlot((slot) => ({
+        ...slot,
+        removedIngredients: slot.removedIngredients.includes(ingredient)
+          ? slot.removedIngredients.filter((item) => item !== ingredient)
+          : [...slot.removedIngredients, ingredient],
+      }));
+      return;
+    }
     setRemovedIngredients((prev) =>
       prev.includes(ingredient)
         ? prev.filter((item) => item !== ingredient)
@@ -605,15 +790,6 @@ export default function OptionsModal() {
   };
 
   const handleConfirm = () => {
-    const selectedExtras = extras
-      .filter((e) => e.checked && e.isAvailable !== false)
-      .map((e) => ({
-        id: e.id || e.name,
-        name: e.name,
-        price: Number(e.price) || 0,
-        image: resolveExtraImage(e) || '',
-      }));
-
     const sauceLabels = {};
     const sauceImages = {};
     (saucesList || []).forEach((s) => {
@@ -623,22 +799,69 @@ export default function OptionsModal() {
       if (img) sauceImages[key] = img;
     });
 
-    dispatch(
-      addToCart({
-        product: selectedProductForOptions,
-        quantity: productQty,
-        sauces: sauceCounts,
-        sauceLabels,
-        sauceImages,
-        freeSauceLimit,
-        extraSaucePrice,
-        extras: selectedExtras,
-        drink: isMenu && !isMenuDrinkRemoved ? activeMenuDrinkLabel : null,
-        drinkPrice: drinkExtraCost,
-        note,
-        removedIngredients,
-      })
-    );
+    if (isMultiMenu) {
+      const menuCustomizations = normalizedMenuSlots.map((slot, idx) => {
+        const slotExtras = availableExtras
+          .filter((e) => slot.extraKeys.includes(e.id || e.name))
+          .map((e) => ({
+            id: e.id || e.name,
+            name: e.name,
+            price: Number(e.price) || 0,
+            image: resolveExtraImage(e) || '',
+          }));
+        return {
+          menuIndex: idx + 1,
+          label: `${idx + 1}. Menü`,
+          removedIngredients: slot.removedIngredients,
+          sauces: slot.sauceCounts,
+          extras: slotExtras,
+        };
+      });
+
+      dispatch(
+        addToCart({
+          product: selectedProductForOptions,
+          quantity: productQty,
+          menuCustomizations,
+          sauces: {},
+          sauceLabels,
+          sauceImages,
+          freeSauceLimit,
+          extraSaucePrice,
+          extras: [],
+          drink: activeMenuDrinkLabel || null,
+          drinkPrice: drinkExtraCost,
+          note,
+          removedIngredients: [],
+        })
+      );
+    } else {
+      const selectedExtras = extras
+        .filter((e) => e.checked && e.isAvailable !== false)
+        .map((e) => ({
+          id: e.id || e.name,
+          name: e.name,
+          price: Number(e.price) || 0,
+          image: resolveExtraImage(e) || '',
+        }));
+
+      dispatch(
+        addToCart({
+          product: selectedProductForOptions,
+          quantity: productQty,
+          sauces: sauceCounts,
+          sauceLabels,
+          sauceImages,
+          freeSauceLimit,
+          extraSaucePrice,
+          extras: selectedExtras,
+          drink: isMenu && !isMenuDrinkRemoved ? activeMenuDrinkLabel : null,
+          drinkPrice: drinkExtraCost,
+          note,
+          removedIngredients,
+        })
+      );
+    }
 
     selectedSuggestedDrinks.forEach(({ product: drinkProd, quantity }) => {
       dispatch(
@@ -671,6 +894,9 @@ export default function OptionsModal() {
     setDrinkSearch('');
     setNote('');
     setRemovedIngredients([]);
+    setActiveMenuIndex(0);
+    setMenuSlots(createEmptyMenuSlots(1));
+    setCopiedAllFeedback(false);
     setSuggestedDrinkCounts({});
     if (drinkOptions.length > 0) {
       setSelectedDrink(drinkOptions[0]);
@@ -688,7 +914,7 @@ export default function OptionsModal() {
   const renderExtraCard = (extra) => {
     const extraKey = extra.id || extra.name;
     const extraImg = resolveExtraImage(extra);
-    const isChecked = Boolean(extra.checked);
+    const isChecked = isExtraSelectedForActive(extra);
     return (
       <button
         key={extraKey}
@@ -740,7 +966,7 @@ export default function OptionsModal() {
   const renderSauceRow = (s, boxed = false) => {
     const sKey = s.id || s.key || s.name;
     const label = s.name || s.label;
-    const count = Number(sauceCounts[sKey]) || 0;
+    const count = Number(activeSauceCounts[sKey]) || 0;
     const sauceImg = resolveSauceImage(s);
     return (
       <div
@@ -777,7 +1003,7 @@ export default function OptionsModal() {
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: -1 }))}
+            onClick={() => handleAdjustSauce(sKey, -1)}
             className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-xs font-bold text-stone-600 transition-colors cursor-pointer"
           >
             -
@@ -787,7 +1013,7 @@ export default function OptionsModal() {
           </span>
           <button
             type="button"
-            onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: 1 }))}
+            onClick={() => handleAdjustSauce(sKey, 1)}
             className="w-6 h-6 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-200/80 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
           >
             +
@@ -923,6 +1149,134 @@ export default function OptionsModal() {
 
           {/* Orta Sadeleştirilmiş İçerik */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-3.5 sm:p-5 text-left touch-pan-y space-y-3.5">
+            {/* ÇOKLU MENÜ SEÇİCİ (2, 3, 4 KİŞİLİK MENÜLERDE HER MENÜYÜ AYRI DÜZENLEME) */}
+            {isMultiMenu && (
+              <div className="bg-white rounded-2xl border border-amber-200/90 p-3 sm:p-3.5 shadow-[0_1px_4px_rgba(245,158,11,0.08)] space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-[11px] shrink-0 shadow-xs">
+                      <i className="fa-solid fa-layer-group"></i>
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-black text-stone-900 leading-tight">
+                        Her Menüyü Ayrı Düzenle
+                      </span>
+                      <span className="block text-[10px] font-medium text-stone-500 leading-tight">
+                        Aşağıdan menü seçerek içerik, sos ve ekstraları tek tek belirle
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {activeSlotSummary?.isCustomized && (
+                      <button
+                        type="button"
+                        onClick={handleResetActiveSlot}
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-[10px] font-extrabold transition-colors cursor-pointer inline-flex items-center gap-1"
+                        title={`${activeMenuLabel} seçimlerini sıfırla`}
+                      >
+                        <i className="fa-solid fa-rotate-left text-[9px]"></i>
+                        <span>Sıfırla</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleApplyActiveSlotToAll}
+                      className={`px-2.5 py-1 rounded-lg border text-[10px] font-extrabold transition-all cursor-pointer inline-flex items-center gap-1 ${
+                        copiedAllFeedback
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200/90'
+                      }`}
+                      title={`${activeMenuLabel} tercihlerini tüm menülere kopyala`}
+                    >
+                      <i
+                        className={`fa-solid ${
+                          copiedAllFeedback ? 'fa-check' : 'fa-copy'
+                        } text-[9px]`}
+                      ></i>
+                      <span>{copiedAllFeedback ? 'Tümüne Uygulandı' : 'Tümüne Uygula'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className={`grid gap-2 ${
+                    menuSlotCount === 2
+                      ? 'grid-cols-2'
+                      : menuSlotCount === 3
+                      ? 'grid-cols-3'
+                      : 'grid-cols-2 sm:grid-cols-4'
+                  }`}
+                >
+                  {menuSlotSummaries.map((st) => {
+                    const isActive = st.index === safeMenuIndex;
+                    const compactParts = [];
+                    if (st.removedCount > 0) compactParts.push(`${st.removedCount} çıkar`);
+                    if (st.sauceCount > 0) compactParts.push(`${st.sauceCount} sos`);
+                    if (st.extrasCount > 0) compactParts.push(`${st.extrasCount} ekstra`);
+                    const statusSummary =
+                      compactParts.length > 0 ? compactParts.join(' • ') : 'Standart';
+
+                    return (
+                      <button
+                        key={st.label}
+                        type="button"
+                        onClick={() => setActiveMenuIndex(st.index)}
+                        className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 min-w-0 ${
+                          isActive
+                            ? 'bg-amber-500 border-amber-500 text-white shadow-sm ring-2 ring-amber-400/35'
+                            : st.isCustomized
+                            ? 'bg-amber-50/70 border-amber-300/90 text-stone-900 hover:border-amber-400'
+                            : 'bg-stone-50/80 border-stone-200/90 text-stone-800 hover:border-amber-300 hover:bg-white'
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-lg text-[11px] font-black flex items-center justify-center shrink-0 ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : st.isCustomized
+                              ? 'bg-amber-500 text-white'
+                              : 'bg-white border border-stone-200 text-stone-700'
+                          }`}
+                        >
+                          {st.index + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-black truncate leading-tight">
+                              {st.label}
+                            </span>
+                            {st.addedPrice > 0 && (
+                              <span
+                                className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 leading-none ${
+                                  isActive
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-emerald-100 text-emerald-800'
+                                }`}
+                              >
+                                +₺{formatShortPrice(st.addedPrice)}
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`block text-[10px] font-semibold truncate mt-0.5 leading-tight ${
+                              isActive
+                                ? 'text-amber-50'
+                                : st.isCustomized
+                                ? 'text-amber-800'
+                                : 'text-stone-400'
+                            }`}
+                          >
+                            {statusSummary}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* 1. SATIR: ÜRÜN/MENÜ İÇERİĞİ + SOS TERCİHİ */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
               {productIngredients.length > 0 && (
@@ -931,7 +1285,11 @@ export default function OptionsModal() {
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                       <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 truncate">
-                        {isMenu ? 'Menü İçeriği' : 'Ürün İçeriği'}
+                        {isMultiMenu
+                          ? `${activeMenuLabel} İçeriği`
+                          : isMenu
+                          ? 'Menü İçeriği'
+                          : 'Ürün İçeriği'}
                       </span>
                       <span className="text-[11px] text-stone-400 font-medium shrink-0">
                         • {includedIngredientCount} malzeme dahil
@@ -939,9 +1297,9 @@ export default function OptionsModal() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {removedIngredients.length > 0 && (
+                      {activeRemovedIngredients.length > 0 && (
                         <span className="text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200 px-2 py-0.5 rounded-full">
-                          {removedIngredients.length} çıkarıldı
+                          {activeRemovedIngredients.length} çıkarıldı
                         </span>
                       )}
                       {hiddenIngredientCount > 0 && (
@@ -958,7 +1316,7 @@ export default function OptionsModal() {
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     {inlineIngredients.map((ing) => {
-                      const isRemoved = removedIngredients.includes(ing);
+                      const isRemoved = activeRemovedIngredients.includes(ing);
                       return (
                         <button
                           key={ing}
@@ -1007,7 +1365,7 @@ export default function OptionsModal() {
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
                     <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 truncate">
-                      Sos Tercihi
+                      {isMultiMenu ? `${activeMenuLabel} Sosu` : 'Sos Tercihi'}
                     </span>
                     <span className="text-[11px] text-stone-400 font-medium truncate">
                       •{' '}
@@ -1057,15 +1415,15 @@ export default function OptionsModal() {
 
             {/* 2. SATIR: EKSTRA LEZZETLER (MAKS 6 ADET + DAHA FAZLA ÜST PENCERE) */}
             <div className="bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
                   <span className="text-xs sm:text-[13px] font-extrabold text-stone-900">
-                    Ekstra Lezzetler
+                    {isMultiMenu ? `${activeMenuLabel} Ekstra Lezzetleri` : 'Ekstra Lezzetler'}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   {hiddenExtraCount > 0 && (
                     <button
                       type="button"
@@ -1092,6 +1450,12 @@ export default function OptionsModal() {
                       ? `${selectedExtrasCount} seçildi • +₺${formatShortPrice(extrasCost)}`
                       : 'Seçim yok'}
                   </span>
+
+                  {isMultiMenu && allSlotsExtrasCount > selectedExtrasCount && (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                      Tüm Menüler: +₺{formatShortPrice(allSlotsExtrasCost)}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -1306,9 +1670,15 @@ export default function OptionsModal() {
                         : activeOverlay === 'menuDrink'
                         ? 'Menü İçeceğini Değiştir'
                         : activeOverlay === 'sauces'
-                        ? 'Tüm Sos Tercihleri'
+                        ? isMultiMenu
+                          ? `${activeMenuLabel} — Tüm Sos Tercihleri`
+                          : 'Tüm Sos Tercihleri'
                         : activeOverlay === 'extras'
-                        ? 'Tüm Ekstra Lezzetler'
+                        ? isMultiMenu
+                          ? `${activeMenuLabel} — Tüm Ekstra Lezzetler`
+                          : 'Tüm Ekstra Lezzetler'
+                        : isMultiMenu
+                        ? `${activeMenuLabel} İçeriğini Düzenle`
                         : isMenu
                         ? 'Menü İçeriğini Düzenle'
                         : 'Ürün İçeriğini Düzenle'}
@@ -1320,7 +1690,7 @@ export default function OptionsModal() {
                         ? 'Menüne dahil içeceği aşağıdan seçebilirsin'
                         : activeOverlay === 'sauces'
                         ? freeSauceLimit > 0
-                          ? `İlk ${freeSauceLimit} adet sos ücretsiz, sonrası +₺${formatShortPrice(extraSaucePrice)}`
+                          ? `${isMultiMenu ? 'Her menü için ilk' : 'İlk'} ${freeSauceLimit} adet sos ücretsiz, sonrası +₺${formatShortPrice(extraSaucePrice)}`
                           : 'Dilediğin sosları adetli olarak ekleyebilirsin'
                         : activeOverlay === 'extras'
                         ? 'Siparişine lezzet katacak ekstra malzemeleri seç'
@@ -1338,6 +1708,49 @@ export default function OptionsModal() {
                   <i className="fa-solid fa-xmark text-sm"></i>
                 </button>
               </div>
+
+              {/* Üst Pencere İçi Hızlı Menü Sekmeleri (1. Menü / 2. Menü / 3. Menü / 4. Menü) */}
+              {isMultiMenu &&
+                (activeOverlay === 'ingredients' ||
+                  activeOverlay === 'sauces' ||
+                  activeOverlay === 'extras') && (
+                  <div className="px-4 sm:px-5 py-2.5 bg-stone-50/90 border-b border-stone-100 shrink-0 flex flex-wrap items-center gap-1.5">
+                    {menuSlotSummaries.map((st) => {
+                      const isActive = st.index === safeMenuIndex;
+                      const badgeCount =
+                        activeOverlay === 'ingredients'
+                          ? st.removedCount
+                          : activeOverlay === 'sauces'
+                          ? st.sauceCount
+                          : st.extrasCount;
+                      return (
+                        <button
+                          key={st.label}
+                          type="button"
+                          onClick={() => setActiveMenuIndex(st.index)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                            isActive
+                              ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                              : 'bg-white text-stone-700 border-stone-200 hover:border-amber-300'
+                          }`}
+                        >
+                          <span>{st.label}</span>
+                          {badgeCount > 0 && (
+                            <span
+                              className={`text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none ${
+                                isActive
+                                  ? 'bg-white/25 text-white'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {badgeCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
               {/* Ekstra İçecek Arama Çubuğu & Seçili Özet */}
               {activeOverlay === 'extraDrinks' && (
@@ -1560,7 +1973,7 @@ export default function OptionsModal() {
                 {activeOverlay === 'ingredients' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {productIngredients.map((ing) => {
-                      const isRemoved = removedIngredients.includes(ing);
+                      const isRemoved = activeRemovedIngredients.includes(ing);
                       return (
                         <button
                           key={ing}
@@ -1616,18 +2029,18 @@ export default function OptionsModal() {
                   {activeOverlay === 'menuDrink' && `Seçili: ${activeMenuDrinkLabel}`}
                   {activeOverlay === 'sauces' && (
                     totalSauceCount > 0
-                      ? `${totalSauceCount} adet sos seçildi${extraSauceCost > 0 ? ` (+₺${formatShortPrice(extraSauceCost)})` : ' (Ücretsiz)'}`
-                      : 'Sos seçilmedi'
+                      ? `${isMultiMenu ? `${activeMenuLabel}: ` : ''}${totalSauceCount} adet sos seçildi${extraSauceCost > 0 ? ` (+₺${formatShortPrice(extraSauceCost)})` : ' (Ücretsiz)'}`
+                      : `${isMultiMenu ? `${activeMenuLabel}: ` : ''}Sos seçilmedi`
                   )}
                   {activeOverlay === 'extras' && (
                     selectedExtrasCount > 0
-                      ? `${selectedExtrasCount} ekstra seçildi (+₺${formatShortPrice(extrasCost)})`
-                      : 'Ekstra seçilmedi'
+                      ? `${isMultiMenu ? `${activeMenuLabel}: ` : ''}${selectedExtrasCount} ekstra seçildi (+₺${formatShortPrice(extrasCost)})`
+                      : `${isMultiMenu ? `${activeMenuLabel}: ` : ''}Ekstra seçilmedi`
                   )}
                   {activeOverlay === 'ingredients' && (
-                    removedIngredients.length > 0
-                      ? `${removedIngredients.length} malzeme çıkarıldı`
-                      : 'Tüm malzemeler dahil'
+                    activeRemovedIngredients.length > 0
+                      ? `${isMultiMenu ? `${activeMenuLabel}: ` : ''}${activeRemovedIngredients.length} malzeme çıkarıldı`
+                      : `${isMultiMenu ? `${activeMenuLabel}: ` : ''}Tüm malzemeler dahil`
                   )}
                 </div>
 

@@ -2,7 +2,7 @@ import { AuthenticationError, ValidationError, logSecurityEvent } from '@/lib/se
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { getMinOrderAmountForAddress, MIN_ORDER_AMOUNT } from '@/lib/openingHours';
 import { calculateCouponDiscount } from '@/lib/coupons';
-import { getEffectiveMenuDrinks } from '@/lib/productOptionsDefaults';
+import { getEffectiveMenuDrinks, getMenuSizeTier } from '@/lib/productOptionsDefaults';
 import type { OrderItem, Product } from '@/types/database';
 
 // ============================================================================
@@ -173,15 +173,29 @@ function extractOptionExtraPrice(
   let foundEkstralarCurrency = false;
 
   const extraNamesFromText: string[] = [];
-  let totalSauceCountFromText = 0;
+  const sauceCountBySlot = new Map<number, number>();
   let drinkNameFromText = '';
+  const maxAllowedMenuSlots =
+    dbProduct && dbProduct.category === 'menu'
+      ? Math.max(1, Math.min(4, parseInt(getMenuSizeTier(dbProduct), 10) || 1))
+      : 1;
 
   if (Array.isArray(selectedOptions)) {
     for (const opt of selectedOptions) {
       const str = String(opt || '').trim();
       if (!str) continue;
 
-      const lower = str.toLocaleLowerCase('tr-TR');
+      // Çoklu menü öneki: "[1. Menü] ...", "[2. Menü] ...", "[3. Menü] ...", "[4. Menü] ..."
+      const slotPrefixMatch = str.match(/^\[(\d+)\.\s*menü\]\s*/i);
+      const rawSlotIndex = slotPrefixMatch ? parseInt(slotPrefixMatch[1], 10) : 0;
+      const effectiveSlotKey =
+        maxAllowedMenuSlots > 1 && rawSlotIndex >= 1 && rawSlotIndex <= maxAllowedMenuSlots
+          ? rawSlotIndex
+          : 1;
+      const cleanStr = slotPrefixMatch ? str.slice(slotPrefixMatch[0].length).trim() : str;
+      if (!cleanStr) continue;
+
+      const lower = cleanStr.toLocaleLowerCase('tr-TR');
       if (lower.startsWith('not:') || lower.startsWith('çıkarılanlar:')) {
         continue;
       }
@@ -192,33 +206,36 @@ function extractOptionExtraPrice(
 
       if (isEkstralarSeg) {
         hasEkstralarSegment = true;
-        const bodyPart = str.slice(str.indexOf(':') + 1);
+        const bodyPart = cleanStr.slice(cleanStr.indexOf(':') + 1);
         for (const piece of bodyPart.split(',')) {
           const cleanName = normalizeOptionName(piece);
           if (cleanName) extraNamesFromText.push(cleanName);
         }
       } else if (isSoslarSeg) {
-        const summaryIdx = str.indexOf('(+');
+        const summaryIdx = cleanStr.indexOf('(+');
         const sauceListPart =
           summaryIdx !== -1
-            ? str.slice(str.indexOf(':') + 1, summaryIdx)
-            : str.slice(str.indexOf(':') + 1);
+            ? cleanStr.slice(cleanStr.indexOf(':') + 1, summaryIdx)
+            : cleanStr.slice(cleanStr.indexOf(':') + 1);
         const qtyRegex = /\((\d+)\s*x\)/gi;
         let qm: RegExpExecArray | null;
         while ((qm = qtyRegex.exec(sauceListPart)) !== null) {
           const cnt = parseInt(qm[1], 10);
           if (Number.isFinite(cnt) && cnt > 0 && cnt <= 50) {
-            totalSauceCountFromText += cnt;
+            sauceCountBySlot.set(
+              effectiveSlotKey,
+              (sauceCountBySlot.get(effectiveSlotKey) || 0) + cnt
+            );
           }
         }
       } else if (isIcecekSeg) {
-        drinkNameFromText = normalizeOptionName(str.slice(str.indexOf(':') + 1));
+        drinkNameFromText = normalizeOptionName(cleanStr.slice(cleanStr.indexOf(':') + 1));
       }
 
       let segSum = 0;
       const regex = /\+\s*(?:₺\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:₺|TL))/gi;
       let match: RegExpExecArray | null;
-      while ((match = regex.exec(str)) !== null) {
+      while ((match = regex.exec(cleanStr)) !== null) {
         const numStr = match[1] || match[2];
         if (numStr) {
           const val = parseFloat(numStr.replace(',', '.'));
@@ -284,12 +301,14 @@ function extractOptionExtraPrice(
       }
     }
 
-    if (totalSauceCountFromText > 0) {
+    if (sauceCountBySlot.size > 0) {
       const freeLimit =
         typeof productOptions.freeSauceLimit === 'number' ? Math.max(0, productOptions.freeSauceLimit) : 2;
       const perSauce =
         typeof productOptions.extraSaucePrice === 'number' ? Math.max(0, productOptions.extraSaucePrice) : 5;
-      authoritativeSauceCost = Math.max(0, totalSauceCountFromText - freeLimit) * perSauce;
+      for (const slotSauceCount of sauceCountBySlot.values()) {
+        authoritativeSauceCost += Math.max(0, slotSauceCount - freeLimit) * perSauce;
+      }
     }
 
     if (drinkNameFromText && dbProduct && dbProduct.category === 'menu') {
@@ -424,11 +443,11 @@ export function validateAndPriceOrderPayload(
 
     const sanitizedOptions: string[] = Array.isArray(itemObj.selectedOptions) && itemObj.selectedOptions.length > 0
       ? itemObj.selectedOptions
-        .slice(0, 20)
-        .map(opt => sanitizeText(opt, 120, 'Seçenek', endpoint))
+        .slice(0, 40)
+        .map(opt => sanitizeText(opt, 250, 'Seçenek', endpoint))
         .filter(Boolean)
       : (typeof itemObj.details === 'string' && itemObj.details.trim())
-        ? itemObj.details.split('|').map(s => sanitizeText(s.trim(), 200, 'Detay', endpoint)).filter(Boolean)
+        ? itemObj.details.split('|').slice(0, 40).map(s => sanitizeText(s.trim(), 250, 'Detay', endpoint)).filter(Boolean)
         : [];
 
     if (catalogProducts.length > 0 && !dbProduct) {
@@ -507,7 +526,7 @@ export function validateAndPriceOrderPayload(
       name: dbProduct ? dbProduct.name : itemName,
       price: authoritativeUnitPrice,
       quantity: rawQty,
-      ...(itemObj.details ? { details: sanitizeText(itemObj.details as string, 400, 'Ürün Detayı', endpoint) } : {}),
+      ...(itemObj.details ? { details: sanitizeText(itemObj.details as string, 1500, 'Ürün Detayı', endpoint) } : {}),
       ...(itemObj.image ? { image: sanitizeText(itemObj.image as string, 500, 'Görsel', endpoint) } : {}),
       ...(sanitizedOptions.length > 0 ? { selectedOptions: sanitizedOptions } : {})
     });
