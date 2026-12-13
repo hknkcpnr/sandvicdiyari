@@ -3272,7 +3272,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Orders List */}
-            <div className="space-y-2.5">
+            <div className="space-y-3.5 sm:space-y-4">
               {filteredOrders.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center text-stone-400 space-y-2">
                   <i className="fa-solid fa-inbox text-4xl text-stone-300"></i>
@@ -3333,7 +3333,7 @@ export default function AdminDashboardPage() {
                   return (
                     <div
                       key={order.id}
-                      className={`rounded-xl border shadow-2xs hover:shadow-sm transition-all flex flex-row overflow-hidden bg-white ${
+                      className={`rounded-2xl border shadow-sm hover:shadow-md transition-all flex flex-row overflow-hidden bg-white ${
                         isNewUnviewed
                           ? 'border-red-500 ring-2 ring-red-400/25 bg-red-50/20'
                           : statusConf.border || 'border-stone-200'
@@ -3341,28 +3341,28 @@ export default function AdminDashboardPage() {
                     >
                       {/* Minimal Sol Renk Şeridi */}
                       <div
-                        className={`w-1.5 shrink-0 ${memberPalette.bg}`}
+                        className={`w-2 shrink-0 ${memberPalette.bg}`}
                         title={`Müşteri: ${order.customerName || 'Müşteri'}`}
                       />
 
                       {/* Kart İçeriği */}
-                      <div className="p-2.5 sm:p-3 flex-1 min-w-0 space-y-2">
+                      <div className="p-4 sm:p-5 flex-1 min-w-0 space-y-3.5">
                         {/* Üst Satır: Kod, Durum, Ödeme, Zaman & Tutar */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-100">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="bg-stone-900 text-white font-mono font-black text-xs px-2 py-0.5 rounded-md tracking-wide">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-stone-100">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="bg-stone-900 text-white font-mono font-black text-xs px-2.5 py-1 rounded-lg tracking-wide">
                               #{order.orderNumber || order.id}
                             </span>
 
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${statusConf.bg} ${statusConf.text} ${statusConf.border}`}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${statusConf.bg} ${statusConf.text} ${statusConf.border}`}
                             >
                               <i className={`${statusConf.icon || 'fa-solid fa-circle'} text-[10px]`}></i>
                               <span>{statusConf.label}</span>
                             </span>
 
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold ${
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${
                                 isPosPayment
                                   ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                                   : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -3417,26 +3417,26 @@ export default function AdminDashboardPage() {
                         </div>
 
                         {/* Orta + Sağ Satır: Müşteri, Adres, Ürünler & Aksiyonlar */}
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                          <div className="flex-1 min-w-0 space-y-1.5">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-0.5">
+                          <div className="flex-1 min-w-0 space-y-2.5">
                             {/* Müşteri & Teslimat Tek Satır */}
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                              <div className="inline-flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs">
+                              <div className="inline-flex items-center gap-2">
                                 <span
-                                  className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-[10px] shrink-0 ${memberPalette.avatar}`}
+                                  className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-[11px] shrink-0 ${memberPalette.avatar}`}
                                 >
                                   {initials}
                                 </span>
-                                <span className="font-bold text-stone-900">{order.customerName}</span>
+                                <span className="font-bold text-stone-900 text-[13px]">{order.customerName}</span>
                               </div>
 
                               {order.phone && (
                                 <a
                                   href={`tel:${order.phone}`}
-                                  className="inline-flex items-center gap-1 text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/70 px-2 py-0.5 rounded-md font-bold text-[11px] transition-colors"
+                                  className="inline-flex items-center gap-1.5 text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/70 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors"
                                   title="Müşteriyi Ara"
                                 >
-                                  <i className="fa-solid fa-phone text-[9px]"></i>
+                                  <i className="fa-solid fa-phone text-[10px]"></i>
                                   <span>{order.phone}</span>
                                 </a>
                               )}
@@ -3446,9 +3446,9 @@ export default function AdminDashboardPage() {
                                   href={buildWhatsAppOrderConfirmUrl(order)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] transition-colors cursor-pointer ${
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
                                     prefersWhatsappConfirm
-                                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                                       : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'
                                   }`}
                                   title="WhatsApp ile Sipariş Onay Mesajı Gönder"
@@ -3565,14 +3565,14 @@ export default function AdminDashboardPage() {
                             </div>
 
                             {/* Kompakt Sipariş Kalemleri */}
-                            <div className="flex flex-wrap items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
                               {parsedItems.map((it, itemIdx) => (
                                 <span
                                   key={itemIdx}
-                                  className="inline-flex items-center gap-1.5 bg-stone-50 border border-stone-200/80 rounded-lg px-2 py-0.5 text-[11px]"
+                                  className="inline-flex items-center gap-1.5 bg-stone-50 border border-stone-200/80 rounded-lg px-2.5 py-1 text-xs"
                                 >
                                   <span
-                                    className={`px-1.5 py-0.2 rounded font-black text-[10px] ${
+                                    className={`px-1.5 py-0.5 rounded font-black text-[10px] ${
                                       it.qty > 1
                                         ? 'bg-rose-600 text-white'
                                         : 'bg-brand-500 text-stone-950'
@@ -3582,7 +3582,7 @@ export default function AdminDashboardPage() {
                                   </span>
                                   <span className="font-semibold text-stone-900">{it.name}</span>
                                   {it.details && (
-                                    <span className="text-[10px] text-stone-500">({it.details})</span>
+                                    <span className="text-[11px] text-stone-500">({it.details})</span>
                                   )}
                                 </span>
                               ))}
@@ -3590,15 +3590,15 @@ export default function AdminDashboardPage() {
 
                             {/* Gerçek Müşteri Notu (Varsa) */}
                             {cleanCustomerNote && (
-                              <div className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200/70 rounded-lg px-2.5 py-1 text-[11px] text-amber-900 font-semibold max-w-full">
-                                <i className="fa-solid fa-comment-dots text-amber-600 text-[10px] shrink-0"></i>
+                              <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-1.5 text-xs text-amber-900 font-semibold max-w-full">
+                                <i className="fa-solid fa-comment-dots text-amber-600 text-[11px] shrink-0"></i>
                                 <span className="truncate">{cleanCustomerNote}</span>
                               </div>
                             )}
                           </div>
 
                           {/* Sağ İşlem Butonları */}
-                          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-stone-100">
+                          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-100">
                             <button
                               type="button"
                               onClick={() => handleOpenDetail(order)}

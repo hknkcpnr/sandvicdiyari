@@ -1160,12 +1160,14 @@ export default function AuthModal() {
       >
         
         {/* =================================================================== */}
-        {/* SOL PANEL: GİRİŞ & KAYIT ÖZEL DİNAMİK MODEL FOTOĞRAFI             */}
+        {/* SOL / ÜST PANEL: GİRİŞ, KAYIT & MİSAFİR DİNAMİK GÖRSEL VİTRİNİ      */}
         {/* =================================================================== */}
         <div
           className={`${
-            isRegister && !isWaitingApproval ? 'md:col-span-4 rounded-l-3xl' : 'md:col-span-5 rounded-l-3xl'
-          } relative hidden md:flex flex-col justify-between p-6 text-white overflow-hidden select-none bg-stone-950 border-r border-stone-200/40`}
+            isRegister && !isWaitingApproval
+              ? 'md:col-span-4 rounded-t-3xl md:rounded-tr-none md:rounded-l-3xl'
+              : 'md:col-span-5 rounded-t-3xl md:rounded-tr-none md:rounded-l-3xl'
+          } relative flex flex-col justify-between min-h-[195px] sm:min-h-[220px] md:min-h-0 p-4 sm:p-5 md:p-6 text-white overflow-hidden select-none bg-stone-950 border-b md:border-b-0 md:border-r border-stone-200/40`}
         >
           <img
             key={authModalTab + (isWaitingApproval ? '_wait' : '')}
@@ -1175,12 +1177,14 @@ export default function AuthModal() {
               e.currentTarget.onerror = null;
               e.currentTarget.src = '/images/hero_sandwich_banner.jpg';
             }}
-            className="absolute inset-0 w-full h-full object-cover object-center scale-100 transition-transform duration-700 hover:scale-105 animate-in fade-in duration-300"
+            className={`absolute inset-0 w-full h-full object-cover ${
+              isRegister ? 'object-[center_42%]' : 'object-[center_34%]'
+            } md:object-center scale-100 transition-transform duration-700 hover:scale-105 animate-in fade-in duration-300`}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-black/30 pointer-events-none"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/25 to-black/35 pointer-events-none"></div>
 
-          <div className="relative z-10 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md text-stone-100 border border-white/15 tracking-wider shadow-sm">
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[10.5px] font-extrabold uppercase px-3 py-1 sm:py-1.5 rounded-full bg-black/50 backdrop-blur-md text-stone-100 border border-white/15 tracking-wider shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               {isWaitingApproval
                 ? activeVerifyTab === 'whatsapp'
@@ -1194,14 +1198,27 @@ export default function AuthModal() {
                 ? 'Aramıza Katıl • Sandviç Diyarı'
                 : 'Torbalı • Sandviç Diyarı'}
             </span>
+
+            {/* Mobil Kapat Butonu (Görsel Üzerinde Sağ Üst) */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsWaitingApproval(false);
+                dispatch(closeAuthModal());
+              }}
+              className="md:hidden w-8 h-8 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-white hover:bg-black/70 flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-sm"
+              aria-label="Kapat"
+            >
+              <i className="fa-solid fa-xmark text-sm"></i>
+            </button>
           </div>
 
-          <div className="relative z-10 space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-100 bg-emerald-950/65 backdrop-blur-md px-3 py-1 rounded-full border border-emerald-400/30 shadow-xs">
+          <div className="relative z-10 space-y-1.5 md:space-y-2 pt-6 md:pt-0">
+            <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-100 bg-emerald-950/65 backdrop-blur-md px-3 py-1 rounded-full border border-emerald-400/30 shadow-xs">
               <i className="fa-solid fa-shield-heart text-emerald-400"></i>
               Güvenli Restoran &amp; Taze Lezzet
             </span>
-            <h4 className="text-2xl font-black text-white leading-tight drop-shadow-md">
+            <h4 className="text-lg sm:text-xl md:text-2xl font-black text-white leading-tight drop-shadow-md">
               {isWaitingApproval ? (
                 activeVerifyTab === 'whatsapp' ? (
                   'Onayınız WhatsApp ile Tamamlansın'
@@ -1222,7 +1239,7 @@ export default function AuthModal() {
                 'Her Isırıkta Taze & Çıtır Lezzet'
               )}
             </h4>
-            <p className="text-xs text-stone-200/90 leading-relaxed drop-shadow-xs">
+            <p className="text-[11px] md:text-xs text-stone-200/95 leading-snug md:leading-relaxed drop-shadow-xs line-clamp-2 md:line-clamp-none">
               {isWaitingApproval
                 ? activeVerifyTab === 'whatsapp'
                   ? 'WhatsApp onay talebinizin ardından hesabınız yöneticimiz tarafından aktif edildiğinde oturumunuz açılır.'
@@ -1239,31 +1256,31 @@ export default function AuthModal() {
         </div>
 
         {/* =================================================================== */}
-        {/* SAĞ PANEL: FORM VE ONAY AKIŞI                                      */}
+        {/* SAĞ / ALT PANEL: FORM VE ONAY AKIŞI                                 */}
         {/* =================================================================== */}
         <div
           className={`${
             isRegister && !isWaitingApproval
               ? 'md:col-span-8 p-4 sm:p-5'
-              : 'md:col-span-7 p-6 sm:p-8'
-          } flex flex-col justify-between space-y-3 bg-[#faf9f6] rounded-3xl md:rounded-l-none`}
+              : 'md:col-span-7 p-4 sm:p-6 md:p-8'
+          } flex flex-col justify-between space-y-3 bg-[#faf9f6] rounded-b-3xl md:rounded-bl-none md:rounded-r-3xl`}
         >
           <div>
             {/* Üst Kısım: Pill Sekmeler ve Yuvarlak Kapat Butonu */}
             <div
               className={`flex justify-between items-center gap-2 ${
-                isRegister && !isWaitingApproval ? 'mb-3.5' : 'mb-5'
+                isRegister && !isWaitingApproval ? 'mb-3.5' : 'mb-4 md:mb-5'
               }`}
             >
               {!isWaitingApproval ? (
-                <div className="inline-flex items-center gap-1 bg-stone-200/60 border border-stone-200/90 p-1 rounded-full">
+                <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 w-full sm:w-auto bg-stone-200/60 border border-stone-200/90 p-1 rounded-full">
                   <button
                     type="button"
                     onClick={() => {
                       dispatch(setAuthModalTab('guest'));
                       setFormError('');
                     }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap text-center ${
                       authModalTab === 'guest'
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'text-stone-600 hover:text-stone-900'
@@ -1277,7 +1294,7 @@ export default function AuthModal() {
                       dispatch(setAuthModalTab('login'));
                       setFormError('');
                     }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap text-center ${
                       authModalTab === 'login'
                         ? 'bg-brand-600 text-white shadow-xs'
                         : 'text-stone-600 hover:text-stone-900'
@@ -1291,7 +1308,7 @@ export default function AuthModal() {
                       dispatch(setAuthModalTab('register'));
                       setFormError('');
                     }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap text-center ${
                       authModalTab === 'register'
                         ? 'bg-amber-600 text-white shadow-xs'
                         : 'text-stone-600 hover:text-stone-900'
@@ -1311,14 +1328,14 @@ export default function AuthModal() {
                 </div>
               )}
 
-              {/* Yuvarlak Modal Kapatma Butonu */}
+              {/* Yuvarlak Modal Kapatma Butonu (Masaüstü) */}
               <button
                 type="button"
                 onClick={() => {
                   setIsWaitingApproval(false);
                   dispatch(closeAuthModal());
                 }}
-                className="w-8 h-8 rounded-full bg-white border border-stone-200/90 text-stone-500 hover:text-stone-800 hover:bg-stone-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs"
+                className="hidden md:flex w-8 h-8 rounded-full bg-white border border-stone-200/90 text-stone-500 hover:text-stone-800 hover:bg-stone-100 items-center justify-center transition-colors cursor-pointer shrink-0 shadow-sm"
                 aria-label="Kapat"
               >
                 <i className="fa-solid fa-xmark text-sm"></i>
@@ -1561,8 +1578,8 @@ export default function AuthModal() {
               </div>
             ) : (
               <>
-                {/* Bilgilendirme Rozeti */}
-                <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-3 text-xs text-stone-600 flex items-center gap-2.5 mb-4">
+                {/* Bilgilendirme Rozeti (Mobilde üst görsel vitrin zaten açıklama sunduğu için masaüstünde gösterilir) */}
+                <div className="hidden md:flex bg-stone-50 border border-stone-200/80 rounded-2xl p-3 text-xs text-stone-600 items-center gap-2.5 mb-4">
                   <i className="fa-solid fa-shield-halved text-emerald-600 text-sm shrink-0"></i>
                   <span>
                     {authModalTab === 'guest'
