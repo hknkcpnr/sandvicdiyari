@@ -3177,8 +3177,8 @@ export default function AdminDashboardPage() {
                 </select>
               </div>
 
-              {/* MASAÜSTÜ: Kompakt Kare Sekme Kartları */}
-              <div className={`hidden sm:grid ${isCourierEnabled ? 'grid-cols-3 lg:grid-cols-6' : 'grid-cols-5'} gap-2`}>
+              {/* MASAÜSTÜ: Kompakt Kare Sekme Kartları (Sağa Hizalı) */}
+              <div className="hidden sm:flex flex-wrap items-stretch justify-end gap-2">
                 {[
                   { id: 'all', label: 'Tüm Siparişler', icon: 'fa-solid fa-box-open', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: orders.length },
                   { id: 'new', label: 'Yeni', icon: 'fa-solid fa-bell', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: newOrdersCount, alert: newOrdersCount > 0 },
@@ -3193,14 +3193,14 @@ export default function AdminDashboardPage() {
                       key={st.id}
                       type="button"
                       onClick={() => setOrderStageFilter(st.id)}
-                      className={`group relative min-h-[66px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                      className={`group relative w-[114px] min-h-[64px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                         isActive
                           ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                           : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                       }`}
                     >
                       <span
-                        className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                        className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
                           st.alert
                             ? 'bg-red-500 text-white animate-pulse'
                             : isActive
@@ -3217,7 +3217,7 @@ export default function AdminDashboardPage() {
                       >
                         <i className={st.icon}></i>
                       </span>
-                      <span className="text-[11px] font-extrabold leading-tight">{st.label}</span>
+                      <span className="text-[10.5px] font-extrabold leading-tight">{st.label}</span>
                     </button>
                   );
                 })}
@@ -3752,8 +3752,8 @@ export default function AdminDashboardPage() {
               </select>
             </div>
 
-            {/* MASAÜSTÜ: Kompakt Kare Kategori Sekmeleri */}
-            <div className="hidden sm:grid grid-cols-5 gap-2">
+            {/* MASAÜSTÜ: Kompakt Kare Kategori Sekmeleri (Sağa Hizalı) */}
+            <div className="hidden sm:flex flex-wrap items-stretch justify-end gap-2">
               {[
                 { id: 'all', label: 'Tüm Ürünler', icon: 'fa-solid fa-utensils', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: products.length },
                 { id: 'menu', label: 'Menüler', icon: 'fa-solid fa-box', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: products.filter((p) => p.category === 'menu').length },
@@ -3767,14 +3767,14 @@ export default function AdminDashboardPage() {
                     key={c.id}
                     type="button"
                     onClick={() => setProductFilter(c.id)}
-                    className={`group relative min-h-[66px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                    className={`group relative w-[114px] min-h-[64px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                       isActive
                         ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                         : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                     }`}
                   >
                     <span
-                      className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                      className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
                         isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                       }`}
                     >
@@ -3787,7 +3787,7 @@ export default function AdminDashboardPage() {
                     >
                       <i className={c.icon}></i>
                     </span>
-                    <span className="text-[11px] font-extrabold leading-tight">{c.label}</span>
+                    <span className="text-[10.5px] font-extrabold leading-tight">{c.label}</span>
                   </button>
                 );
               })}
@@ -4009,72 +4009,70 @@ export default function AdminDashboardPage() {
         {/* TAB 3: GERİ BİLDİRİMLER & MÜŞTERİ DEĞERLENDİRMELERİ ONAY MERKEZİ */}
         {currentTab === 'reviews' && (
           <div className="p-2.5 sm:p-4 lg:p-5 space-y-3 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-            {/* 1. KOMPAKT KARE KARTLI ALT SEKMELER */}
-            <div className="flex flex-col sm:flex-row items-stretch gap-2">
-              <div className="flex-1 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setReviewsSubTab('reviews')}
-                  className={`group relative min-h-[66px] sm:min-h-[70px] px-3 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
-                    reviewsSubTab === 'reviews'
-                      ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
-                      : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
-                  }`}
-                >
-                  <span className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                    {adminReviews.filter((r) => r.isApproved !== true).length > 0 && (
-                      <span className="px-1.5 h-5 rounded-full text-[9.5px] font-extrabold bg-amber-500 text-white animate-pulse flex items-center">
-                        {adminReviews.filter((r) => r.isApproved !== true).length} Yeni
-                      </span>
-                    )}
-                    <span
-                      className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
-                        reviewsSubTab === 'reviews' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
-                      }`}
-                    >
-                      {adminReviews.length}
+            {/* 1. KOMPAKT KARE KARTLI ALT SEKMELER (SAĞA HİZALI) */}
+            <div className="flex flex-wrap items-stretch justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReviewsSubTab('reviews')}
+                className={`group relative w-[calc(50%-0.25rem)] sm:w-[126px] min-h-[66px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                  reviewsSubTab === 'reviews'
+                    ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                    : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+                }`}
+              >
+                <span className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                  {adminReviews.filter((r) => r.isApproved !== true).length > 0 && (
+                    <span className="px-1 h-[18px] rounded-full text-[9px] font-extrabold bg-amber-500 text-white animate-pulse flex items-center">
+                      {adminReviews.filter((r) => r.isApproved !== true).length} Yeni
                     </span>
-                  </span>
+                  )}
                   <span
-                    className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
-                      reviewsSubTab === 'reviews'
-                        ? 'bg-white/20 text-white border-white/25'
-                        : 'bg-yellow-50 text-yellow-600 border-yellow-200/70'
+                    className={`min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
+                      reviewsSubTab === 'reviews' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                     }`}
                   >
-                    <i className="fa-solid fa-star"></i>
+                    {adminReviews.length}
                   </span>
-                  <span className="text-[11px] font-extrabold leading-tight">Restoran Yorumları</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setReviewsSubTab('feedbacks')}
-                  className={`group relative min-h-[66px] sm:min-h-[70px] px-3 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
-                    reviewsSubTab === 'feedbacks'
-                      ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
-                      : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+                </span>
+                <span
+                  className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                    reviewsSubTab === 'reviews'
+                      ? 'bg-white/20 text-white border-white/25'
+                      : 'bg-yellow-50 text-yellow-600 border-yellow-200/70'
                   }`}
                 >
-                  <span
-                    className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
-                      reviewsSubTab === 'feedbacks' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'
-                    }`}
-                  >
-                    {adminFeedbacks.length}
-                  </span>
-                  <span
-                    className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
-                      reviewsSubTab === 'feedbacks'
-                        ? 'bg-white/20 text-white border-white/25'
-                        : 'bg-sky-50 text-sky-600 border-sky-200/70'
-                    }`}
-                  >
-                    <i className="fa-solid fa-envelope"></i>
-                  </span>
-                  <span className="text-[11px] font-extrabold leading-tight">İletişim Mesajları</span>
-                </button>
-              </div>
+                  <i className="fa-solid fa-star"></i>
+                </span>
+                <span className="text-[10.5px] font-extrabold leading-tight">Restoran Yorumları</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReviewsSubTab('feedbacks')}
+                className={`group relative w-[calc(50%-0.25rem)] sm:w-[126px] min-h-[66px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                  reviewsSubTab === 'feedbacks'
+                    ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
+                    : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+                }`}
+              >
+                <span
+                  className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
+                    reviewsSubTab === 'feedbacks' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'
+                  }`}
+                >
+                  {adminFeedbacks.length}
+                </span>
+                <span
+                  className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
+                    reviewsSubTab === 'feedbacks'
+                      ? 'bg-white/20 text-white border-white/25'
+                      : 'bg-sky-50 text-sky-600 border-sky-200/70'
+                  }`}
+                >
+                  <i className="fa-solid fa-envelope"></i>
+                </span>
+                <span className="text-[10.5px] font-extrabold leading-tight">İletişim Mesajları</span>
+              </button>
 
               <button
                 type="button"
@@ -4083,7 +4081,7 @@ export default function AdminDashboardPage() {
                   fetchFeedbacks();
                 }}
                 disabled={loadingReviews || loadingFeedbacks}
-                className="sm:w-28 min-h-[44px] sm:min-h-[70px] px-3 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-stone-700 font-extrabold text-[11px] flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                className="w-full sm:w-[92px] min-h-[44px] sm:min-h-[66px] px-2.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-stone-700 font-extrabold text-[10.5px] flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs"
                 title="Yenile"
               >
                 <span className="w-7 h-7 rounded-lg bg-stone-100 border border-stone-200 flex items-center justify-center text-xs">

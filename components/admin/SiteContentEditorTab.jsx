@@ -387,8 +387,8 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
 
   return (
     <div className="space-y-3 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-      {/* 1. ÜST BÖLÜM GEÇİŞ SEKMELERİ (KOMPAKT KARE KARTLAR) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+      {/* 1. ÜST BÖLÜM GEÇİŞ SEKMELERİ (KOMPAKT KARE KARTLAR — SAĞA HİZALI) */}
+      <div className="flex flex-wrap items-stretch justify-end gap-2">
         {SECTIONS.map((sec, idx) => {
           const isActive = activeSubTab === sec.id;
           const isVisible = sec.getVisibility(content);
@@ -408,7 +408,7 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
               key={sec.id}
               type="button"
               onClick={() => handleSubTabChange(sec.id)}
-              className={`group relative min-h-[68px] sm:min-h-[72px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+              className={`group relative w-[calc(50%-0.25rem)] sm:w-[114px] min-h-[66px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                 isActive
                   ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                   : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
@@ -431,7 +431,7 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
               >
                 <i className={sec.icon}></i>
               </span>
-              <span className="text-[11px] font-extrabold leading-tight line-clamp-1">
+              <span className="text-[10.5px] font-extrabold leading-tight">
                 {sec.shortTitle}
               </span>
             </button>

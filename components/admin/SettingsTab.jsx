@@ -1000,9 +1000,8 @@ export default function SettingsTab({
 
   return (
     <div className="p-2.5 sm:p-4 lg:p-5 space-y-3.5 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-      {/* 1. KARE KARTLI ÜST SEKME & KAYDET MENÜSÜ */}
-      <div className="flex flex-col lg:flex-row items-stretch gap-2.5">
-        <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      {/* 1. KOMPAKT KARE KARTLI ÜST SEKME & KAYDET MENÜSÜ (SAĞA HİZALI) */}
+      <div className="flex flex-wrap items-stretch justify-end gap-2">
           {[
             {
               id: 'appearance',
@@ -1053,7 +1052,7 @@ export default function SettingsTab({
                 key={tab.id}
                 type="button"
                 onClick={() => handleSubTabSwitch(tab.id)}
-                className={`group min-h-[68px] sm:min-h-[74px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                className={`group w-[calc(50%-0.25rem)] sm:w-[118px] min-h-[68px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                   isActive
                     ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                     : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
@@ -1068,11 +1067,11 @@ export default function SettingsTab({
                 >
                   <i className={tab.icon}></i>
                 </span>
-                <span className="text-[11px] font-extrabold leading-tight">
+                <span className="text-[10.5px] font-extrabold leading-tight">
                   {tab.label}
                 </span>
                 <span
-                  className={`text-[9.5px] font-semibold leading-none ${
+                  className={`text-[9px] font-semibold leading-none ${
                     isActive ? 'text-white/80' : 'text-stone-400'
                   }`}
                 >
@@ -1081,14 +1080,13 @@ export default function SettingsTab({
               </button>
             );
           })}
-        </div>
 
         {activeSubTab !== 'qr' && (
           <button
             type="button"
             disabled={isSavingCustNotif}
             onClick={handleSave}
-            className={`lg:w-28 min-h-[48px] lg:min-h-[74px] px-3 py-2 rounded-xl border font-extrabold text-xs transition-all cursor-pointer flex lg:flex-col items-center justify-center gap-2 lg:gap-1 shadow-xs active:scale-[0.98] disabled:opacity-50 shrink-0 ${
+            className={`w-full sm:w-[96px] min-h-[46px] sm:min-h-[68px] px-2.5 py-2 rounded-xl border font-extrabold text-xs transition-all cursor-pointer flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 shadow-xs active:scale-[0.98] disabled:opacity-50 shrink-0 ${
               savedSuccess
                 ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white'
                 : 'bg-stone-900 hover:bg-black border-stone-900 text-white'
@@ -1105,7 +1103,7 @@ export default function SettingsTab({
                 }`}
               ></i>
             </span>
-            <span className="text-[11px] leading-tight">
+            <span className="text-[10.5px] leading-tight">
               {isSavingCustNotif ? 'Kaydediliyor...' : savedSuccess ? 'Kaydedildi' : 'Kaydet'}
             </span>
           </button>

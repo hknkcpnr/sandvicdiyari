@@ -676,8 +676,8 @@ export default function MembersTab({ onCustomerUpdated }) {
         </div>
       </div>
 
-      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR — SAĞA HİZALI) */}
+      <div className="flex flex-wrap items-stretch justify-end gap-2">
         {[
           {
             id: 'all',
@@ -715,14 +715,14 @@ export default function MembersTab({ onCustomerUpdated }) {
               key={st.id}
               type="button"
               onClick={() => setStatusFilter(st.id)}
-              className={`group relative min-h-[66px] sm:min-h-[70px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+              className={`group relative w-[calc(50%-0.25rem)] sm:w-[118px] min-h-[66px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                 isActive
                   ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                   : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
               }`}
             >
               <span
-                className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
                   st.alert && !isActive
                     ? 'bg-amber-500 text-white animate-pulse'
                     : isActive
@@ -739,7 +739,7 @@ export default function MembersTab({ onCustomerUpdated }) {
               >
                 <i className={st.icon}></i>
               </span>
-              <span className="text-[11px] font-extrabold leading-tight">{st.label}</span>
+              <span className="text-[10.5px] font-extrabold leading-tight">{st.label}</span>
             </button>
           );
         })}

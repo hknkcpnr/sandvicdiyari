@@ -470,8 +470,8 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
         </div>
       </div>
 
-      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR) & ARAMA */}
-      <div className="hidden sm:grid grid-cols-4 gap-2">
+      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR — SAĞA HİZALI) & ARAMA */}
+      <div className="hidden sm:flex flex-wrap items-stretch justify-end gap-2">
         {[
           { id: 'all', label: 'Tümü', icon: 'fa-solid fa-boxes-stacked', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: summary.total },
           { id: 'in_stock', label: 'Satışta Olanlar', icon: 'fa-solid fa-circle-check', iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70', count: summary.inStock },
@@ -484,7 +484,7 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
               key={st.id}
               type="button"
               onClick={() => setStatusFilter(st.id)}
-              className={`group relative min-h-[64px] px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+              className={`group relative w-[118px] min-h-[64px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                 isActive
                   ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                   : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
@@ -492,7 +492,7 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
             >
               {typeof st.count !== 'undefined' && (
                 <span
-                  className={`absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                  className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
                     st.alert && !isActive
                       ? 'bg-rose-500 text-white'
                       : isActive
@@ -510,7 +510,7 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
               >
                 <i className={st.icon}></i>
               </span>
-              <span className="text-[11px] font-extrabold leading-tight">{st.label}</span>
+              <span className="text-[10.5px] font-extrabold leading-tight">{st.label}</span>
             </button>
           );
         })}
