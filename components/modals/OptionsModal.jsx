@@ -236,6 +236,19 @@ function isMenuDrinkIngredientLabel(label) {
   );
 }
 
+/**
+ * Menülerdeki ana paket bileşenlerini (Patates Kızartması, içecek, sandviç/ekmek adedi vb.)
+ * kilitler; müşteri bunları hiçbir şekilde çıkaramaz.
+ */
+function isLockedMenuCoreItem(label) {
+  const lower = String(label || '').toLocaleLowerCase('tr-TR').trim();
+  if (!lower) return false;
+  if (isMenuDrinkIngredientLabel(lower)) return true;
+  return /(patates|fries|\d+\s*adet|sandviç|sandvic|ekmek|menü\b|menu\b|soğan halkası|sogan halkasi|nugget|çıtır tavuk|citir tavuk)/i.test(
+    lower
+  );
+}
+
 function formatTrPrice(value) {
   const num = Number(value);
   if (!Number.isFinite(num)) return '0,00';
@@ -809,6 +822,7 @@ export default function OptionsModal() {
     .filter((e) => isExtraSelectedForActive(e)).length;
 
   const handleToggleIngredient = (ingredient) => {
+    if (isMenu && isLockedMenuCoreItem(ingredient)) return;
     if (isMultiMenu) {
       updateActiveSlot((slot) => ({
         ...slot,
@@ -1352,7 +1366,20 @@ export default function OptionsModal() {
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     {inlineIngredients.map((ing) => {
-                      const isRemoved = activeRemovedIngredients.includes(ing);
+                      const isLocked = isMenu && isLockedMenuCoreItem(ing);
+                      const isRemoved = !isLocked && activeRemovedIngredients.includes(ing);
+                      if (isLocked) {
+                        return (
+                          <span
+                            key={ing}
+                            title="Menünün ana içeriğidir, çıkarılamaz"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border bg-amber-50/70 border-amber-200/80 text-stone-700 cursor-default select-none"
+                          >
+                            <i className="fa-solid fa-lock text-[9px] text-amber-600" />
+                            <span>{ing}</span>
+                          </span>
+                        );
+                      }
                       return (
                         <button
                           key={ing}
@@ -2009,7 +2036,25 @@ export default function OptionsModal() {
                 {activeOverlay === 'ingredients' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {productIngredients.map((ing) => {
-                      const isRemoved = activeRemovedIngredients.includes(ing);
+                      const isLocked = isMenu && isLockedMenuCoreItem(ing);
+                      const isRemoved = !isLocked && activeRemovedIngredients.includes(ing);
+                      if (isLocked) {
+                        return (
+                          <div
+                            key={ing}
+                            title="Menünün ana içeriğidir, çıkarılamaz"
+                            className="flex items-center justify-between px-3.5 py-3 rounded-2xl border bg-amber-50/60 border-amber-200/80 text-stone-800 cursor-default select-none"
+                          >
+                            <span className="text-xs font-extrabold inline-flex items-center gap-2">
+                              <i className="fa-solid fa-lock text-[10px] text-amber-600" />
+                              <span>{ing}</span>
+                            </span>
+                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100/90 text-amber-800">
+                              Sabit • Dahil
+                            </span>
+                          </div>
+                        );
+                      }
                       return (
                         <button
                           key={ing}
