@@ -158,6 +158,8 @@ export default function CheckoutModal() {
   const deliveryQuote = deliveryState.quote;
   const isOutOfRange = Boolean(deliveryQuote?.outOfRange);
   const deliveryFee = deliveryQuote && !isOutOfRange ? Number(deliveryQuote.fee) || 0 : 0;
+  const selectedNh =
+    TORBALI_NEIGHBORHOODS.find((n) => n.name === neighborhood) || TORBALI_NEIGHBORHOODS[0];
   const distanceMinOrder = deliveryQuote && !isOutOfRange ? Math.max(0, Number(deliveryQuote.minOrderAmount) || 0) : 0;
   const effectiveMinOrder = Math.max(selectedNh.minAmount || MIN_ORDER_AMOUNT, distanceMinOrder);
   const isBelowMinOrder = grandTotal < effectiveMinOrder;
@@ -569,9 +571,6 @@ export default function CheckoutModal() {
       setIsSubmitting(false);
     }
   };
-
-  const selectedNh =
-    TORBALI_NEIGHBORHOODS.find((n) => n.name === neighborhood) || TORBALI_NEIGHBORHOODS[0];
 
   return (
     <div
