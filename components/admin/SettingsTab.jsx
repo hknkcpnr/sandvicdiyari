@@ -1000,16 +1000,52 @@ export default function SettingsTab({
 
   return (
     <div className="p-2.5 sm:p-4 lg:p-5 space-y-3.5 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-      {/* 1. KOMPAKT ÜST SEKME & KAYDET BARI */}
-      <div className="bg-white px-2.5 py-2 rounded-xl border border-stone-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none min-w-0">
+      {/* 1. KARE KARTLI ÜST SEKME & KAYDET MENÜSÜ */}
+      <div className="flex flex-col lg:flex-row items-stretch gap-2.5">
+        <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {[
-            { id: 'appearance', label: 'Arayüz & Renk', icon: 'fa-solid fa-palette' },
-            { id: 'delivery', label: 'Teslimat & Mesafe', icon: 'fa-solid fa-route' },
-            { id: 'sound', label: 'Ses & Bildirim', icon: 'fa-solid fa-bell' },
-            { id: 'receipt', label: 'Fiş Baskı', icon: 'fa-solid fa-print' },
-            { id: 'qr', label: 'QR Kodlar', icon: 'fa-solid fa-qrcode' },
-            { id: 'system', label: 'Depolama & Yedek', icon: 'fa-solid fa-database' },
+            {
+              id: 'appearance',
+              label: 'Arayüz & Renk',
+              sub: 'Tema & Yazı',
+              icon: 'fa-solid fa-palette',
+              iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70'
+            },
+            {
+              id: 'delivery',
+              label: 'Teslimat & Mesafe',
+              sub: 'Bölge Listesi',
+              icon: 'fa-solid fa-route',
+              iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70'
+            },
+            {
+              id: 'sound',
+              label: 'Ses & Bildirim',
+              sub: 'Zil & Duyuru',
+              icon: 'fa-solid fa-bell',
+              iconBg: 'bg-violet-50 text-violet-600 border-violet-200/70'
+            },
+            {
+              id: 'receipt',
+              label: 'Fiş Baskı',
+              sub: 'Adisyon & Yazıcı',
+              icon: 'fa-solid fa-print',
+              iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70'
+            },
+            {
+              id: 'qr',
+              label: 'QR Kodlar',
+              sub: 'Menü & Kayıt',
+              icon: 'fa-solid fa-qrcode',
+              iconBg: 'bg-pink-50 text-pink-600 border-pink-200/70'
+            },
+            {
+              id: 'system',
+              label: 'Depolama & Yedek',
+              sub: 'Disk & Excel',
+              icon: 'fa-solid fa-database',
+              iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/70'
+            },
           ].map((tab) => {
             const isActive = activeSubTab === tab.id;
             return (
@@ -1017,37 +1053,62 @@ export default function SettingsTab({
                 key={tab.id}
                 type="button"
                 onClick={() => handleSubTabSwitch(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                className={`group min-h-[88px] sm:min-h-[96px] p-3 rounded-2xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center shadow-2xs active:scale-[0.98] ${
                   isActive
-                    ? 'bg-brand-600 text-white shadow-2xs'
-                    : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                    ? 'bg-brand-600 border-brand-600 text-white shadow-md ring-2 ring-brand-500/20'
+                    : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
                 }`}
               >
-                <i className={`${tab.icon} text-[11px] ${isActive ? 'text-white' : 'text-stone-400'}`}></i>
-                <span>{tab.label}</span>
+                <span
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center text-sm transition-transform duration-150 group-hover:scale-105 ${
+                    isActive
+                      ? 'bg-white/20 text-white border-white/25'
+                      : tab.iconBg
+                  }`}
+                >
+                  <i className={tab.icon}></i>
+                </span>
+                <span className="text-[11.5px] font-extrabold leading-tight">
+                  {tab.label}
+                </span>
+                <span
+                  className={`text-[10px] font-semibold leading-none ${
+                    isActive ? 'text-white/80' : 'text-stone-400'
+                  }`}
+                >
+                  {tab.sub}
+                </span>
               </button>
             );
           })}
         </div>
 
         {activeSubTab !== 'qr' && (
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
-            {savedSuccess && (
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1 animate-in fade-in">
-                <i className="fa-solid fa-check"></i>
-                <span>Kaydedildi</span>
-              </span>
-            )}
-            <button
-              type="button"
-              disabled={isSavingCustNotif}
-              onClick={handleSave}
-              className="bg-brand-600 hover:bg-brand-700 disabled:bg-stone-400 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95"
-            >
-              <i className={`fa-solid ${isSavingCustNotif ? 'fa-spinner animate-spin' : 'fa-floppy-disk'} text-[11px]`}></i>
-              <span>{isSavingCustNotif ? 'Kaydediliyor...' : 'Kaydet'}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={isSavingCustNotif}
+            onClick={handleSave}
+            className={`lg:w-32 min-h-[54px] lg:min-h-[96px] px-4 py-3 rounded-2xl border font-extrabold text-xs transition-all cursor-pointer flex lg:flex-col items-center justify-center gap-2 lg:gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-50 shrink-0 ${
+              savedSuccess
+                ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white'
+                : 'bg-stone-900 hover:bg-black border-stone-900 text-white'
+            }`}
+          >
+            <span className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-sm">
+              <i
+                className={`fa-solid ${
+                  isSavingCustNotif
+                    ? 'fa-spinner animate-spin'
+                    : savedSuccess
+                    ? 'fa-check'
+                    : 'fa-floppy-disk'
+                }`}
+              ></i>
+            </span>
+            <span className="text-[11.5px] leading-tight">
+              {isSavingCustNotif ? 'Kaydediliyor...' : savedSuccess ? 'Kaydedildi' : 'Kaydet'}
+            </span>
+          </button>
         )}
       </div>
 
