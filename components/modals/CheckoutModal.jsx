@@ -8,12 +8,12 @@ import { addOrderToUser, login } from '@/store/slices/authSlice';
 import {
   DEFAULT_NEIGHBORHOOD_NAME,
   getRestaurantStatus,
-  TORBALI_NEIGHBORHOODS,
   findNeighborhoodByName
 } from '@/lib/openingHours';
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
 import useDeliveryQuote from '@/lib/useDeliveryQuote';
+import useDeliveryRegions from '@/lib/useDeliveryRegions';
 import { DeliveryQuoteBadge } from '@/components/DeliveryQuotePreview';
 
 export default function CheckoutModal() {
@@ -61,15 +61,23 @@ export default function CheckoutModal() {
   const [gpsError, setGpsError] = useState('');
   const [useDifferentAddress, setUseDifferentAddress] = useState(false);
   const [savedMemberAddress, setSavedMemberAddress] = useState(null);
+  const { regions: activeRegions, deliverySettings: liveDeliverySettings } = useDeliveryRegions({
+    enabled: Boolean(isCheckoutModalOpen),
+    includeFallback: true
+  });
+  const customRegionsList = liveDeliverySettings?.customRegions || [];
 
-  const parseAddressParts = (rawAddress = '') => {
+  const parseAddressParts = (rawAddress = '', customRegions = []) => {
     let text = String(rawAddress || '').trim();
     let parsedNeighborhood = DEFAULT_NEIGHBORHOOD_NAME;
     const bracketMatch = text.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
     if (bracketMatch) {
-      const matchedNh = findNeighborhoodByName(bracketMatch[1].trim());
+      const candidate = bracketMatch[1].trim();
+      const matchedNh = findNeighborhoodByName(candidate, customRegions);
       if (matchedNh) {
         parsedNeighborhood = matchedNh.name;
+      } else if (candidate) {
+        parsedNeighborhood = candidate;
       }
       text = bracketMatch[2].trim();
     }
@@ -97,7 +105,7 @@ export default function CheckoutModal() {
 
   useEffect(() => {
     if (currentUser) {
-      const parsed = parseAddressParts(currentUser.address || '');
+      const parsed = parseAddressParts(currentUser.address || '', customRegionsList);
       const hasSaved = Boolean(!currentUser.isGuest && parsed.street);
       setName(currentUser.name || '');
       setPhone(formatTurkishPhoneInput(currentUser.phone || ''));
@@ -226,9 +234,10 @@ export default function CheckoutModal() {
   const deliveryQuote = deliveryState.quote;
   const isOutOfRange = Boolean(deliveryQuote?.outOfRange);
   const selectedNh =
-    findNeighborhoodByName(neighborhood) ||
-    findNeighborhoodByName(DEFAULT_NEIGHBORHOOD_NAME) ||
-    TORBALI_NEIGHBORHOODS[0];
+    activeRegions.find((r) => r.name === neighborhood) ||
+    findNeighborhoodByName(neighborhood, customRegionsList) ||
+    activeRegions.find((r) => r.name === DEFAULT_NEIGHBORHOOD_NAME) ||
+    activeRegions[0] || { name: neighborhood || DEFAULT_NEIGHBORHOOD_NAME, minAmount: 0, estimate: '30-40 dk' };
   const staticRegionMin = typeof selectedNh?.minAmount === 'number' ? selectedNh.minAmount : 0;
   const regionMinOrder =
     deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
@@ -469,9 +478,10 @@ export default function CheckoutModal() {
     }
 
     const selectedNhObj =
-      findNeighborhoodByName(neighborhood) ||
-      findNeighborhoodByName(DEFAULT_NEIGHBORHOOD_NAME) ||
-      TORBALI_NEIGHBORHOODS[0];
+      activeRegions.find((r) => r.name === neighborhood) ||
+      findNeighborhoodByName(neighborhood, customRegionsList) ||
+      activeRegions.find((r) => r.name === DEFAULT_NEIGHBORHOOD_NAME) ||
+      activeRegions[0] || { name: neighborhood || DEFAULT_NEIGHBORHOOD_NAME, minAmount: 0, estimate: '30-40 dk' };
     const fallbackNhMin = typeof selectedNhObj?.minAmount === 'number' ? selectedNhObj.minAmount : 0;
     const requiredMin =
       deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
@@ -979,11 +989,14 @@ export default function CheckoutModal() {
                     onChange={(e) => setNeighborhood(e.target.value)}
                     className="app-select w-full bg-stone-50 hover:bg-white border border-stone-200 hover:border-brand-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-bold text-stone-800 cursor-pointer shadow-2xs transition-all"
                   >
-                    {TORBALI_NEIGHBORHOODS.map((nh) => (
+                    {activeRegions.map((nh) => (
                       <option key={nh.name} value={nh.name}>
                         {nh.name} &bull; {nh.minAmount === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${nh.minAmount.toLocaleString('tr-TR')}`} ({nh.estimate})
                       </option>
                     ))}
+                    {neighborhood && !activeRegions.some((r) => r.name === neighborhood) && (
+                      <option value={neighborhood}>{neighborhood}</option>
+                    )}
                   </select>
                 </div>
 

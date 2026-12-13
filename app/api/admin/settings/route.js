@@ -174,9 +174,14 @@ export async function POST(request) {
         : '';
     }
 
-    // Mesafeye dayalı teslimat ücreti alanlarını doğrula / sınırla
+    // Teslimat ayarlarını doğrula / sınırla
     Object.assign(updated, normalizeDeliverySettings(updated));
-    if (updated.storeLat !== current.storeLat || updated.storeLng !== current.storeLng) {
+    if (
+      updated.storeLat !== current.storeLat ||
+      updated.storeLng !== current.storeLng ||
+      JSON.stringify(updated.customRegions || []) !== JSON.stringify(current.customRegions || []) ||
+      JSON.stringify(updated.removedRegions || []) !== JSON.stringify(current.removedRegions || [])
+    ) {
       clearDeliveryCaches();
     }
 

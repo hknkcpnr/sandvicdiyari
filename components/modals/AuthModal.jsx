@@ -12,9 +12,9 @@ import { login } from '@/store/slices/authSlice';
 import { formatTurkishPhoneInput, isValidTurkishPhone, toWhatsAppPhone } from '@/lib/phoneUtils';
 import {
   DEFAULT_NEIGHBORHOOD_NAME,
-  TORBALI_NEIGHBORHOODS,
   findNeighborhoodByName
 } from '@/lib/openingHours';
+import useDeliveryRegions from '@/lib/useDeliveryRegions';
 import { validateEmailClient } from '@/lib/emailValidation';
 import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
 import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
@@ -79,6 +79,10 @@ export default function AuthModal() {
   // Kayıt Ol Formu
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
+  const { regions: activeRegions } = useDeliveryRegions({
+    enabled: Boolean(isAuthModalOpen),
+    includeFallback: true
+  });
   const [regEmailStatus, setRegEmailStatus] = useState({
     state: 'idle', // 'idle' | 'checking' | 'valid' | 'invalid' | 'typo'
     message: '',
@@ -2240,7 +2244,7 @@ export default function AuthModal() {
                           onChange={(e) => setRegNeighborhood(e.target.value)}
                           className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-stone-800 focus:outline-none focus:border-amber-500 cursor-pointer shadow-2xs"
                         >
-                          {TORBALI_NEIGHBORHOODS.map((nh) => (
+                          {activeRegions.map((nh) => (
                             <option key={nh.name} value={nh.name}>
                               {nh.name}
                             </option>

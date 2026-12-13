@@ -157,9 +157,16 @@ export default function CartDrawer() {
   if (!isCartOpen) return null;
 
   const userBracketRegion = extractBracketNeighborhood(currentUser?.address || '');
-  const userRegionObj = userBracketRegion ? findNeighborhoodByName(userBracketRegion) : null;
+  const customRegionsList = deliverySettings?.customRegions || [];
+  const userRegionObj = userBracketRegion
+    ? findNeighborhoodByName(userBracketRegion, customRegionsList)
+    : null;
   const userRegionMin = userRegionObj
-    ? getEffectiveRegionMinAmount(userRegionObj.name, deliverySettings?.regionMinAmounts || {})
+    ? getEffectiveRegionMinAmount(
+        userRegionObj.name,
+        deliverySettings?.regionMinAmounts || {},
+        customRegionsList
+      )
     : null;
   const missingForUserRegion =
     typeof userRegionMin === 'number' && userRegionMin > 0 && grandTotal < userRegionMin

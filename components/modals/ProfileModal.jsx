@@ -12,9 +12,9 @@ import { logout, updateUserProfile } from '@/store/slices/authSlice';
 import { addToCart } from '@/store/slices/cartSlice';
 import {
   DEFAULT_NEIGHBORHOOD_NAME,
-  TORBALI_NEIGHBORHOODS,
   findNeighborhoodByName
 } from '@/lib/openingHours';
+import useDeliveryRegions from '@/lib/useDeliveryRegions';
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
 import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
@@ -24,7 +24,7 @@ import DeliveryQuotePreview from '@/components/DeliveryQuotePreview';
  * Veritabanındaki "[Mahalle] Açık Adres (Kat: X, Kapı/Daire: Y)" metnini
  * düzenlenebilir alt alanlara ayrıştırır.
  */
-function parseStoredCustomerAddress(rawAddress = '') {
+function parseStoredCustomerAddress(rawAddress = '', customRegions = []) {
   const defaultNh = DEFAULT_NEIGHBORHOOD_NAME;
   let text = String(rawAddress || '').trim();
   let neighborhood = defaultNh;
@@ -32,9 +32,11 @@ function parseStoredCustomerAddress(rawAddress = '') {
   const bracketMatch = text.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
   if (bracketMatch) {
     const candidate = bracketMatch[1].trim();
-    const matched = findNeighborhoodByName(candidate);
+    const matched = findNeighborhoodByName(candidate, customRegions);
     if (matched) {
       neighborhood = matched.name;
+    } else if (candidate) {
+      neighborhood = candidate;
     }
     text = bracketMatch[2].trim();
   }
@@ -85,6 +87,10 @@ export default function ProfileModal() {
   // Kişisel Bilgiler & Adres Düzenleme Durumları
   const [profName, setProfName] = useState('');
   const [profPhone, setProfPhone] = useState('');
+  const { regions: activeRegions, deliverySettings: liveDeliverySettings } = useDeliveryRegions({
+    enabled: Boolean(isProfileModalOpen),
+    includeFallback: true
+  });
   const [profNeighborhood, setProfNeighborhood] = useState(DEFAULT_NEIGHBORHOOD_NAME);
   const [profOpenAddress, setProfOpenAddress] = useState('');
   const [profFloor, setProfFloor] = useState('');
@@ -111,7 +117,10 @@ export default function ProfileModal() {
 
     setProfName(currentUser.name || '');
     setProfPhone(formatTurkishPhoneInput(currentUser.phone || ''));
-    const parsed = parseStoredCustomerAddress(currentUser.address || '');
+    const parsed = parseStoredCustomerAddress(
+      currentUser.address || '',
+      liveDeliverySettings?.customRegions || []
+    );
     setProfNeighborhood(parsed.neighborhood);
     setProfOpenAddress(parsed.openAddress);
     setProfFloor(parsed.floor);
@@ -828,11 +837,14 @@ export default function ProfileModal() {
                         }}
                         className="app-select w-full bg-stone-50 focus:bg-white disabled:opacity-60 border border-stone-200 focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-stone-800 focus:outline-none cursor-pointer"
                       >
-                        {TORBALI_NEIGHBORHOODS.map((nh) => (
+                        {activeRegions.map((nh) => (
                           <option key={nh.name} value={nh.name}>
                             {nh.name}
                           </option>
                         ))}
+                        {profNeighborhood && !activeRegions.some((r) => r.name === profNeighborhood) && (
+                          <option value={profNeighborhood}>{profNeighborhood}</option>
+                        )}
                       </select>
                     </div>
 
