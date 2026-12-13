@@ -387,8 +387,8 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
 
   return (
     <div className="space-y-3 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-      {/* 1. ÜST BÖLÜM GEÇİŞ SEKMELERİ (KOMPAKT KARE KARTLAR — SAĞA HİZALI) */}
-      <div className="flex flex-wrap items-stretch justify-end gap-2">
+      {/* 1. ÜST BÖLÜM GEÇİŞ SEKMELERİ (KOMPAKT KARE KARTLAR — SOLA HİZALI) */}
+      <div className="flex flex-wrap items-stretch justify-start gap-2">
         {SECTIONS.map((sec, idx) => {
           const isActive = activeSubTab === sec.id;
           const isVisible = sec.getVisibility(content);

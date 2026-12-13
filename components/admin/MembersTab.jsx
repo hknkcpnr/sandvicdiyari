@@ -676,8 +676,8 @@ export default function MembersTab({ onCustomerUpdated }) {
         </div>
       </div>
 
-      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR — SAĞA HİZALI) */}
-      <div className="flex flex-wrap items-stretch justify-end gap-2">
+      {/* 3. DURUM SEKMELERİ (KOMPAKT KARE KARTLAR — SOLA HİZALI) */}
+      <div className="flex flex-wrap items-stretch justify-start gap-2">
         {[
           {
             id: 'all',

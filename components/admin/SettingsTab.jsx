@@ -1000,8 +1000,8 @@ export default function SettingsTab({
 
   return (
     <div className="p-2.5 sm:p-4 lg:p-5 space-y-3.5 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-      {/* 1. KOMPAKT KARE KARTLI ÜST SEKME & KAYDET MENÜSÜ (SAĞA HİZALI) */}
-      <div className="flex flex-wrap items-stretch justify-end gap-2">
+      {/* 1. KOMPAKT KARE KARTLI ÜST SEKME (SOLA) & KAYDET MENÜSÜ (SAĞA) */}
+      <div className="flex flex-wrap items-stretch justify-start gap-2">
           {[
             {
               id: 'appearance',
@@ -1086,7 +1086,7 @@ export default function SettingsTab({
             type="button"
             disabled={isSavingCustNotif}
             onClick={handleSave}
-            className={`w-full sm:w-[96px] min-h-[46px] sm:min-h-[68px] px-2.5 py-2 rounded-xl border font-extrabold text-xs transition-all cursor-pointer flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 shadow-xs active:scale-[0.98] disabled:opacity-50 shrink-0 ${
+            className={`w-full sm:w-[96px] sm:ml-auto min-h-[46px] sm:min-h-[68px] px-2.5 py-2 rounded-xl border font-extrabold text-xs transition-all cursor-pointer flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 shadow-xs active:scale-[0.98] disabled:opacity-50 shrink-0 ${
               savedSuccess
                 ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white'
                 : 'bg-stone-900 hover:bg-black border-stone-900 text-white'

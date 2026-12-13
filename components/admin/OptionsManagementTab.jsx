@@ -666,8 +666,8 @@ export default function OptionsManagementTab() {
         </div>
       </div>
 
-      {/* 2. KOMPAKT KARE KARTLI SEKMELER (SAĞA HİZALI) */}
-      <div className="flex flex-wrap items-stretch justify-end gap-2">
+      {/* 2. KOMPAKT KARE KARTLI SEKMELER (SOLA HİZALI) */}
+      <div className="flex flex-wrap items-stretch justify-start gap-2">
         {[
           {
             id: 'sauces',

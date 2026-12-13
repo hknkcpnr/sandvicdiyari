@@ -3177,8 +3177,8 @@ export default function AdminDashboardPage() {
                 </select>
               </div>
 
-              {/* MASAÜSTÜ: Kompakt Kare Sekme Kartları (Sağa Hizalı) */}
-              <div className="hidden sm:flex flex-wrap items-stretch justify-end gap-2">
+              {/* MASAÜSTÜ: Kompakt Kare Sekme Kartları (Sola Hizalı) */}
+              <div className="hidden sm:flex flex-wrap items-stretch justify-start gap-2">
                 {[
                   { id: 'all', label: 'Tüm Siparişler', icon: 'fa-solid fa-box-open', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: orders.length },
                   { id: 'new', label: 'Yeni', icon: 'fa-solid fa-bell', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: newOrdersCount, alert: newOrdersCount > 0 },
@@ -3752,8 +3752,8 @@ export default function AdminDashboardPage() {
               </select>
             </div>
 
-            {/* MASAÜSTÜ: Kompakt Kare Kategori Sekmeleri (Sağa Hizalı) */}
-            <div className="hidden sm:flex flex-wrap items-stretch justify-end gap-2">
+            {/* MASAÜSTÜ: Kompakt Kare Kategori Sekmeleri (Sola Hizalı) */}
+            <div className="hidden sm:flex flex-wrap items-stretch justify-start gap-2">
               {[
                 { id: 'all', label: 'Tüm Ürünler', icon: 'fa-solid fa-utensils', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: products.length },
                 { id: 'menu', label: 'Menüler', icon: 'fa-solid fa-box', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: products.filter((p) => p.category === 'menu').length },
@@ -4009,8 +4009,8 @@ export default function AdminDashboardPage() {
         {/* TAB 3: GERİ BİLDİRİMLER & MÜŞTERİ DEĞERLENDİRMELERİ ONAY MERKEZİ */}
         {currentTab === 'reviews' && (
           <div className="p-2.5 sm:p-4 lg:p-5 space-y-3 w-full min-w-0 font-poppins animate-in fade-in duration-150">
-            {/* 1. KOMPAKT KARE KARTLI ALT SEKMELER (SAĞA HİZALI) */}
-            <div className="flex flex-wrap items-stretch justify-end gap-2">
+            {/* 1. KOMPAKT KARE KARTLI ALT SEKMELER (SOLA) & YENİLE (SAĞA) */}
+            <div className="flex flex-wrap items-stretch justify-start gap-2">
               <button
                 type="button"
                 onClick={() => setReviewsSubTab('reviews')}
@@ -4081,7 +4081,7 @@ export default function AdminDashboardPage() {
                   fetchFeedbacks();
                 }}
                 disabled={loadingReviews || loadingFeedbacks}
-                className="w-full sm:w-[92px] min-h-[44px] sm:min-h-[66px] px-2.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-stone-700 font-extrabold text-[10.5px] flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                className="w-full sm:w-[92px] sm:ml-auto min-h-[44px] sm:min-h-[66px] px-2.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-stone-700 font-extrabold text-[10.5px] flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs"
                 title="Yenile"
               >
                 <span className="w-7 h-7 rounded-lg bg-stone-100 border border-stone-200 flex items-center justify-center text-xs">

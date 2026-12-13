@@ -918,8 +918,8 @@ export default function UsersRolesTab({ currentAdmin, onRolesOrUsersUpdated }) {
 
   return (
     <div className="space-y-3 w-full min-w-0 font-poppins">
-      {/* 1. KOMPAKT KARE KARTLI GEÇİŞ SEKMELERİ (SAĞA HİZALI) */}
-      <div className="flex flex-wrap items-stretch justify-end gap-2">
+      {/* 1. KOMPAKT KARE KARTLI GEÇİŞ SEKMELERİ (SOLA HİZALI) */}
+      <div className="flex flex-wrap items-stretch justify-start gap-2">
         {[
           {
             id: 'panel',
