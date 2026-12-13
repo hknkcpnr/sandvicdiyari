@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { rawPrisma } from '@/lib/prisma';
-import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
+import { checkRateLimit, getOptionalAuthFromRequest, requireAnyAdminPermission } from '@/lib/security/auth';
 import { handleApiError, ValidationError } from '@/lib/security/errors';
 import { sanitizeText } from '@/lib/security/validation';
 import { getOrderPauseState } from '@/lib/orderPause';
@@ -64,17 +64,39 @@ async function getAdminSettings(forceFresh = false) {
   return fallback;
 }
 
-function withComputedState(settings) {
-  return { ...settings, orderPause: getOrderPauseState(settings) };
+const PUBLIC_SETTING_KEYS = new Set([
+  'courierModuleEnabled',
+  'storeName',
+  'storePhone',
+  'ordersPaused',
+  'ordersPausedUntil',
+  'ordersPausedReason',
+  ...Object.keys(DEFAULT_DELIVERY_SETTINGS)
+]);
+
+function withComputedState(settings, isAdmin = false) {
+  const computedPause = getOrderPauseState(settings);
+  if (isAdmin) {
+    return { ...settings, orderPause: computedPause };
+  }
+  const publicSafe = {};
+  for (const key of PUBLIC_SETTING_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(settings, key)) {
+      publicSafe[key] = settings[key];
+    }
+  }
+  return { ...publicSafe, orderPause: computedPause };
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const auth = getOptionalAuthFromRequest(request);
+    const isAdmin = Boolean(auth && auth.type === 'admin');
     const settings = await getAdminSettings();
-    return NextResponse.json({ success: true, data: withComputedState(settings) });
+    return NextResponse.json({ success: true, data: withComputedState(settings, isAdmin) });
   } catch (e) {
     return NextResponse.json(
-      { success: false, data: withComputedState(DEFAULT_SETTINGS) },
+      { success: false, data: withComputedState(DEFAULT_SETTINGS, false) },
       { status: 500 }
     );
   }

@@ -92,7 +92,44 @@ export async function POST(request) {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    return jsonSuccess({ data: order });
+    // KVKK veri minimizasyonu: müşteri takip ekranına yalnızca gerekli alanları döndür
+    // (iç personel isimleri, userEmail, açık adres ve dahili sistem notları dışarı sızmaz)
+    const safeItems = Array.isArray(order.items)
+      ? order.items.map((it) => ({
+          name: it?.name || 'Ürün',
+          quantity: Number(it?.quantity) || 1,
+          price: Number(it?.price) || 0,
+          ...(typeof it?.details === 'string' && it.details ? { details: it.details } : {})
+        }))
+      : [];
+
+    const safeHistory = Array.isArray(order.statusHistory)
+      ? order.statusHistory.map((h) => ({
+          status: h?.status || '',
+          timestamp: h?.timestamp || null
+        }))
+      : [];
+
+    const publicOrder = {
+      id: order.id,
+      orderNumber: order.orderNumber || order.id,
+      status: order.status || 'Yeni',
+      customerName: order.customerName || 'Müşteri',
+      paymentMethod: order.paymentMethod || 'Kapıda Nakit',
+      paymentStatus: order.paymentStatus || 'Bekleniyor',
+      subtotal: Number(order.subtotal || 0),
+      deliveryFee: Number(order.deliveryFee || 0),
+      total: Number(order.total || 0),
+      courierEta: order.courierEta || order.estimatedDeliveryTime || null,
+      estimatedDeliveryTime: order.estimatedDeliveryTime || order.courierEta || null,
+      date: order.date || null,
+      createdAt: order.createdAt || null,
+      updatedAt: order.updatedAt || null,
+      items: safeItems,
+      statusHistory: safeHistory
+    };
+
+    return jsonSuccess({ data: publicOrder });
   } catch (error) {
     return handleApiError(error, '/api/orders/track', request);
   }

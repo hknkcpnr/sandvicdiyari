@@ -14,6 +14,8 @@ import {
   assertProtectedApiAccess,
   checkRateLimit,
   getOptionalAuthFromRequest,
+  isSuperAdminPayload,
+  requireAnyAdminPermission,
   verifyPassword
 } from '@/lib/security/auth';
 import { sanitizeText } from '@/lib/security/validation';
@@ -132,7 +134,16 @@ export async function GET(request, { params }) {
 export async function PATCH(request, { params }) {
   let authPassed = false;
   try {
-    assertProtectedApiAccess(request, { endpoint: '/api/orders/[id]' });
+    checkRateLimit(request, {
+      keyPrefix: 'PATCH:/api/orders',
+      maxRequests: 60,
+      windowMs: 60 * 1000
+    });
+    const actorAuth = requireAnyAdminPermission(
+      request,
+      ['orders', 'courier_delivery'],
+      '/api/orders/[id]'
+    );
     authPassed = true;
     const resolvedParams = await params;
     const id = sanitizeText(resolvedParams.id, 64, 'id', '/api/orders/[id]');
@@ -154,6 +165,34 @@ export async function PATCH(request, { params }) {
     const paymentMethodInput = body.paymentMethod
       ? sanitizeText(body.paymentMethod, 64, 'paymentMethod', '/api/orders/[id]')
       : null;
+
+    // En az ayrıcalık (Least-Privilege) rol ayrımı:
+    // "orders" yetkisi olmayan salt-kurye hesapları sipariş iptal edemez veya mutfak/ödeme durumunu keyfi değiştiremez.
+    const actorHasOrderManagePerm =
+      isSuperAdminPayload(actorAuth) ||
+      (Array.isArray(actorAuth?.permissions) && actorAuth.permissions.includes('orders'));
+    if (!actorHasOrderManagePerm) {
+      const COURIER_ALLOWED_STATUSES = ['Kurye Teslim Aldı', 'Yolda', 'Teslim Edildi'];
+      const hasEtaOnly = Boolean(
+        (body.courierEta || body.estimatedDeliveryTime) &&
+          !status &&
+          typeof courierName === 'undefined' &&
+          !paymentStatus
+      );
+      const isAllowedCourierAction =
+        action === 'courier_deliver' ||
+        action === 'update_payment_method' ||
+        action === 'set_eta' ||
+        hasEtaOnly ||
+        (action === 'assign_courier' && Boolean(courierName)) ||
+        (!action && Boolean(status) && COURIER_ALLOWED_STATUSES.includes(status) && !paymentStatus);
+
+      if (!isAllowedCourierAction) {
+        throw new AuthorizationError(
+          'Bu sipariş işlemi için "Sipariş Yönetimi (orders)" yetkisi gereklidir.'
+        );
+      }
+    }
 
     const pgOrder = await findOrderInPg(id);
 
@@ -747,15 +786,7 @@ export async function DELETE(request, { params }) {
         restoreStock = body.restoreStock;
       }
     } catch {
-      // Allow query param or Authorization header fallback
-    }
-
-    const { searchParams } = new URL(request.url);
-    if (!password) {
-      password = searchParams.get('password') || searchParams.get('supervisorPassword') || '';
-    }
-    if (!supervisorEmail) {
-      supervisorEmail = searchParams.get('supervisorEmail') || '';
+      // Şifre güvenliği: URL query parametresinden şifre kabul edilmez (Nginx/erişim loglarına sızmayı önler)
     }
 
     const jwtPayload = getOptionalAuthFromRequest(request);

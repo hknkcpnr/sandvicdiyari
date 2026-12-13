@@ -125,22 +125,31 @@ export function getSecurityAuditLogs(limit = 50): SecurityAuditLog[] {
 }
 
 /**
- * Extracts client IP safely from Request headers
+ * Extracts client IP safely from Request headers.
+ * Self-hosted Nginx VPS'te `$remote_addr` ile ezilen `x-real-ip` önceliklidir;
+ * Cloudflare/Vercel başlıkları yalnızca ilgili platform ortamında güvenilir kabul edilir
+ * (sahte CF-Connecting-IP ile rate-limit atlatmayı engeller).
  */
 export function getClientIp(request?: Request): string {
   if (!request || !request.headers) return '127.0.0.1';
-  // Vercel / Cloudflare güvenilir proxy başlıkları öncelikli
-  const cfIp = request.headers.get('cf-connecting-ip');
-  if (cfIp) return cfIp.trim().slice(0, 64);
-  const vercelIp = request.headers.get('x-vercel-forwarded-for');
-  if (vercelIp) return vercelIp.split(',')[0].trim().slice(0, 64);
+  if (process.env.TRUST_CF_HEADER === '1') {
+    const cfIp = request.headers.get('cf-connecting-ip');
+    if (cfIp) return cfIp.trim().slice(0, 64);
+  }
+  if (process.env.VERCEL === '1') {
+    const vercelIp = request.headers.get('x-vercel-forwarded-for');
+    if (vercelIp) return vercelIp.split(',')[0].trim().slice(0, 64);
+  }
   const realIp = request.headers.get('x-real-ip');
   if (realIp) {
     return realIp.trim().slice(0, 64);
   }
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
-    return forwarded.split(',')[0].trim().slice(0, 64);
+    const parts = forwarded.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1].slice(0, 64);
+    }
   }
   return '127.0.0.1';
 }
