@@ -30,46 +30,151 @@ const INLINE_INGREDIENT_LIMIT = 4;
 const INLINE_SAUCE_LIMIT = 2;
 const INLINE_EXTRA_LIMIT = 6;
 
-function extractProductIngredients(product) {
+function hasConcreteFoodIngredients(list) {
+  if (!Array.isArray(list) || list.length === 0) return false;
+  return list.some((item) => {
+    const lower = String(item || '').toLocaleLowerCase('tr-TR').trim();
+    if (!lower) return false;
+    // "2 Adet Maxi Karışık Sandviç" veya "Patates Kızartması + Ayran" gibi sadece paket özeti olanları ayırt et
+    if (/(\d+\s*adet|sandviç|sandvic|içecek|icecek|patates)/i.test(lower)) {
+      return false;
+    }
+    return /(sosis|sucuk|salam|kaşar|kasar|domates|turşu|tursu|ketçap|ketcap|mayonez|marul|soğan|sogan|köfte|kofte|tavuk|cheddar|peynir|patates|rus salatası|mantar|biber)/i.test(
+      lower
+    );
+  });
+}
+
+function inferSandwichIngredientsForMenu(product, allProducts = []) {
+  const nameLower = String(product?.name || '').toLocaleLowerCase('tr-TR');
+  const rawDesc = String(product?.description || product?.desc || '').trim();
+  const combined = `${nameLower} ${rawDesc.toLocaleLowerCase('tr-TR')}`;
+
+  if (Array.isArray(allProducts) && allProducts.length > 0) {
+    // Önce ürün başlığında adı geçen sandviçle eşleştir; yoksa tekli alternatif ("... veya ...") olmayan açıklamaya bak
+    const matchedSandwich =
+      allProducts.find((p) => {
+        if (!p || p.category !== 'sandwich') return false;
+        const sName = String(p.name || '').trim().toLocaleLowerCase('tr-TR');
+        return sName.length >= 4 && nameLower.includes(sName);
+      }) ||
+      allProducts.find((p) => {
+        if (!p || p.category !== 'sandwich') return false;
+        const sName = String(p.name || '').trim().toLocaleLowerCase('tr-TR');
+        return sName.length >= 4 && !combined.includes('veya') && combined.includes(sName);
+      });
+    if (matchedSandwich) {
+      const explicitFromSandwich = Array.isArray(matchedSandwich.ingredients) && matchedSandwich.ingredients.length > 0
+        ? matchedSandwich.ingredients.map((s) => String(s).trim()).filter(Boolean)
+        : Array.isArray(matchedSandwich.options) &&
+          matchedSandwich.options.length > 0 &&
+          matchedSandwich.options.every((s) => typeof s === 'string')
+        ? matchedSandwich.options.map((s) => String(s).trim()).filter(Boolean)
+        : [];
+      if (explicitFromSandwich.length > 0) return explicitFromSandwich;
+
+      const sDesc = String(matchedSandwich.description || matchedSandwich.desc || '').trim();
+      if (sDesc) {
+        const parsed = sDesc
+          .replace(/\.+$/, '')
+          .replace(/^.*ekmeğinde\s+/i, '')
+          .replace(/\s+ziyafeti$/i, '')
+          .split(/(?:,|\+|•|;|\n|\s+ve\s+|\s+ile\s+)/i)
+          .map((p) => p.trim())
+          .filter((p) => p.length > 0 && p.length <= 80)
+          .map((p) => p.charAt(0).toLocaleUpperCase('tr-TR') + p.slice(1));
+        if (parsed.length > 0) return parsed;
+      }
+    }
+  }
+
+  if (combined.includes('karışık') || combined.includes('karisik') || combined.includes('kumru')) {
+    return ['Sosis', 'Salam', 'Sucuk', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Kornişon Turşu'];
+  }
+  if (combined.includes('burger') || combined.includes('hamburger') || combined.includes('cheeseburger')) {
+    return ['Burger Köftesi', 'Kaşar', 'Domates', 'Marul', 'Kornişon Turşu', 'Ketçap', 'Mayonez'];
+  }
+  if (combined.includes('köfte') || combined.includes('kofte')) {
+    return ['Kasap Köfte', 'Domates', 'Marul', 'Soğan', 'Ketçap', 'Mayonez', 'Turşu'];
+  }
+  if (combined.includes('tavuk')) {
+    return ['Izgara Tavuk', 'Domates', 'Marul', 'Kornişon Turşu', 'Ketçap', 'Mayonez'];
+  }
+  if (combined.includes('sucuk')) {
+    return ['Sucuk', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Turşu'];
+  }
+  if (combined.includes('sosis')) {
+    return ['Sosis', 'Kaşar', 'Ketçap', 'Mayonez', 'Turşu'];
+  }
+  if (combined.includes('salam')) {
+    return ['Salam', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Turşu'];
+  }
+  if (combined.includes('tost') || combined.includes('kaşar') || combined.includes('kasar')) {
+    return ['Kaşar Peyniri', 'Domates', 'Ketçap', 'Mayonez', 'Turşu'];
+  }
+  return ['Sosis', 'Salam', 'Sucuk', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Kornişon Turşu'];
+}
+
+function extractProductIngredients(product, allProducts = []) {
   if (!product) return [];
-  if (Array.isArray(product.ingredients) && product.ingredients.length > 0) {
-    return product.ingredients.map((s) => String(s).trim()).filter(Boolean);
-  }
-  if (
-    Array.isArray(product.options) &&
-    product.options.length > 0 &&
-    product.options.every((s) => typeof s === 'string')
-  ) {
-    return product.options.map((s) => String(s).trim()).filter(Boolean);
-  }
-  const nameLower = String(product.name || '').toLocaleLowerCase('tr-TR');
+
+  const explicitList =
+    Array.isArray(product.ingredients) && product.ingredients.length > 0
+      ? product.ingredients.map((s) => String(s).trim()).filter(Boolean)
+      : Array.isArray(product.options) &&
+        product.options.length > 0 &&
+        product.options.every((s) => typeof s === 'string')
+      ? product.options.map((s) => String(s).trim()).filter(Boolean)
+      : [];
+
   const rawDesc = String(product.description || product.desc || '').trim();
-  const descLower = rawDesc.toLocaleLowerCase('tr-TR');
 
-  if (
-    (nameLower.includes('maxi karışık') || descLower.includes('maxi karışık')) &&
-    !descLower.includes('sosis') &&
-    !descLower.includes('sucuk')
-  ) {
-    return ['Sosis', 'Salam', 'Sucuk', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Kornişon turşu'];
-  }
-
-  if (!rawDesc) {
-    if (product.category === 'sandwich' || product.category === 'menu') {
-      return ['Sosis', 'Sucuk', 'Kaşar', 'Domates', 'Turşu', 'Ketçap', 'Mayonez'];
+  if (product.category !== 'menu') {
+    if (explicitList.length > 0) {
+      return explicitList;
+    }
+    if (rawDesc) {
+      const cleaned = rawDesc
+        .replace(/\.+$/, '')
+        .replace(/^.*ekmeğinde\s+/i, '')
+        .replace(/\s+ziyafeti$/i, '');
+      const parsed = cleaned
+        .split(/(?:,|\+|•|;|\n|\s+ve\s+|\s+ile\s+)/i)
+        .map((p) => p.trim())
+        .filter((p) => p.length > 0 && p.length <= 80)
+        .map((p) => p.charAt(0).toLocaleUpperCase('tr-TR') + p.slice(1));
+      if (parsed.length > 0) return parsed;
+    }
+    if (product.category === 'sandwich') {
+      return inferSandwichIngredientsForMenu(product, allProducts);
     }
     return [];
   }
 
-  const cleaned = rawDesc
-    .replace(/\.+$/, '')
-    .replace(/^.*ekmeğinde\s+/i, '')
-    .replace(/\s+ziyafeti$/i, '');
-  return cleaned
-    .split(/(?:,|\+|\s+ve\s+)/i)
-    .map((p) => p.trim())
-    .filter((p) => p.length > 0 && p.length <= 60)
-    .map((p) => p.charAt(0).toLocaleUpperCase('tr-TR') + p.slice(1));
+  // Menü ürünlerinde: gerçek yemek malzemeleri varsa kullan; yalnızca paket özeti ("2 Adet Sandviç + Patates + İçecek")
+  // varsa eşleşen sandviçten çıkarılabilir malzemeleri otomatik çöz ve patatesi ekle.
+  if (explicitList.length > 0 && hasConcreteFoodIngredients(explicitList)) {
+    return explicitList;
+  }
+
+  const inferred = [...inferSandwichIngredientsForMenu(product, allProducts)];
+  const explicitJoined = explicitList.join(' ').toLocaleLowerCase('tr-TR');
+  const descLower = rawDesc.toLocaleLowerCase('tr-TR');
+  const mentionsFries = explicitJoined.includes('patates') || descLower.includes('patates');
+  if (
+    mentionsFries &&
+    !inferred.some((item) => item.toLocaleLowerCase('tr-TR').includes('patates'))
+  ) {
+    inferred.push('Patates Kızartması');
+  }
+
+  const seen = new Set();
+  return inferred.filter((item) => {
+    const key = String(item || '').trim().toLocaleLowerCase('tr-TR');
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function isMenuDrinkIngredientLabel(label) {
@@ -452,7 +557,7 @@ export default function OptionsModal() {
     );
   };
 
-  const rawProductIngredients = extractProductIngredients(selectedProductForOptions);
+  const rawProductIngredients = extractProductIngredients(selectedProductForOptions, allProducts);
   const productIngredients = (() => {
     if (!isMenu || !activeMenuDrinkLabel) return rawProductIngredients;
 
@@ -467,9 +572,6 @@ export default function OptionsModal() {
       } else {
         next.push(item);
       }
-    }
-    if (!replacedDrink && next.length > 0) {
-      next.push(activeMenuDrinkLabel);
     }
     return next;
   })();
@@ -1011,11 +1113,10 @@ export default function OptionsModal() {
             {/* 3. SATIR: SEÇİLİ İÇECEK / EKSTRA İÇECEK + SİPARİŞ NOTU */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
               {hasDrinkSection && (
-                <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-500 flex items-center justify-center shrink-0">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-                        <path d="M17 8h1a4 4 0 0 1 0 8h-1" opacity="0" />
                         <path d="M6 8h12l-1.4 11.2a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6 8Z" />
                         <path d="M5 8h14" />
                         <path d="m12 8 1.5-5H17" />
@@ -1023,7 +1124,7 @@ export default function OptionsModal() {
                     </span>
                     <div className="min-w-0">
                       <span className="block text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
-                        {isMenu ? 'Seçili İçecek' : 'İçecek Tercihi'}
+                        {isMenu ? 'Seçili İçecek' : 'Ekstra İçecek'}
                       </span>
                       <span className="block text-xs sm:text-[13px] font-black text-stone-900 truncate">
                         {isMenu
@@ -1031,26 +1132,27 @@ export default function OptionsModal() {
                             ? 'İçecek Çıkarıldı'
                             : activeMenuDrinkLabel
                           : totalSuggestedDrinkCount > 0
-                          ? `${totalSuggestedDrinkCount} Adet İçecek (+₺${formatShortPrice(
+                          ? `${totalSuggestedDrinkCount} İçecek (+₺${formatShortPrice(
                               suggestedDrinksCost
                             )})`
-                          : 'Ekstra İçecek Seçilmedi'}
+                          : 'İçecek Seçilmedi'}
                       </span>
-                      {isMenu && totalSuggestedDrinkCount > 0 && (
-                        <span className="block text-[11px] font-bold text-amber-600 truncate">
-                          +{totalSuggestedDrinkCount} ekstra içecek (+₺
-                          {formatShortPrice(suggestedDrinksCost)})
+                      {selectedSuggestedDrinks.length > 0 && (
+                        <span className="block text-[11px] font-semibold text-amber-700 truncate mt-0.5">
+                          {selectedSuggestedDrinks
+                            .map((e) => `${e.quantity}× ${e.product.name}`)
+                            .join(', ')}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 ml-auto">
+                  <div className="flex items-center gap-2 shrink-0 sm:ml-auto">
                     {isMenu && (
                       <button
                         type="button"
                         onClick={() => setActiveOverlay('menuDrink')}
-                        className="px-3 py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-200 text-xs font-extrabold text-stone-800 transition-colors cursor-pointer"
+                        className="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-200 text-xs font-extrabold text-stone-800 whitespace-nowrap transition-colors cursor-pointer"
                       >
                         Değiştir
                       </button>
@@ -1063,11 +1165,11 @@ export default function OptionsModal() {
                           setDrinkSearch('');
                           setActiveOverlay('extraDrinks');
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-amber-100/80 hover:bg-amber-200/80 text-amber-800 border border-amber-200/80 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-amber-100/85 hover:bg-amber-200/85 text-amber-900 border border-amber-200/90 text-xs font-extrabold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <span>+ Ekstra İçecek</span>
                         {totalSuggestedDrinkCount > 0 && (
-                          <span className="bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">
+                          <span className="bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">
                             {totalSuggestedDrinkCount}
                           </span>
                         )}
@@ -1174,7 +1276,13 @@ export default function OptionsModal() {
             }}
             className="absolute inset-0 z-30 bg-stone-950/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150"
           >
-            <div className="bg-white rounded-3xl border border-stone-200 shadow-2xl w-full max-w-2xl max-h-[86dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+            <div
+              className={`bg-white rounded-3xl border border-stone-200 shadow-2xl w-full ${
+                activeOverlay === 'extraDrinks' || activeOverlay === 'menuDrink'
+                  ? 'max-w-3xl'
+                  : 'max-w-2xl'
+              } max-h-[88dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150`}
+            >
               {/* Üst Pencere Başlık */}
               <div className="px-4 sm:px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-3 shrink-0 bg-white">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1231,32 +1339,55 @@ export default function OptionsModal() {
                 </button>
               </div>
 
-              {/* Ekstra İçecek Arama Çubuğu (Çok seçenek varsa anında bulmak için) */}
-              {activeOverlay === 'extraDrinks' && suggestedDrinks.length > 6 && (
-                <div className="px-4 sm:px-5 py-2.5 bg-stone-50/80 border-b border-stone-100 shrink-0">
-                  <div className="relative">
-                    <i className="fa-solid fa-magnifying-glass text-stone-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={drinkSearch}
-                      onChange={(e) => setDrinkSearch(e.target.value)}
-                      placeholder="İçecek ara (Örn: Ayran, Pepsi, Soda, Şalgam)..."
-                      className="w-full bg-white border border-stone-200 focus:border-amber-400 rounded-xl pl-8 pr-3 py-1.5 text-xs font-medium text-stone-800 focus:outline-none"
-                    />
-                  </div>
+              {/* Ekstra İçecek Arama Çubuğu & Seçili Özet */}
+              {activeOverlay === 'extraDrinks' && (
+                <div className="px-4 sm:px-5 py-3 bg-stone-50/90 border-b border-stone-100 shrink-0 space-y-2.5">
+                  {suggestedDrinks.length > 6 && (
+                    <div className="relative">
+                      <i className="fa-solid fa-magnifying-glass text-stone-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={drinkSearch}
+                        onChange={(e) => setDrinkSearch(e.target.value)}
+                        placeholder="İçecek ara (Örn: Ayran, Pepsi, Soda, Şalgam)..."
+                        className="w-full bg-white border border-stone-200 focus:border-amber-400 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium text-stone-800 focus:outline-none shadow-2xs"
+                      />
+                    </div>
+                  )}
+
+                  {selectedSuggestedDrinks.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {selectedSuggestedDrinks.map(({ product: d, quantity }) => (
+                        <span
+                          key={d.id}
+                          className="inline-flex items-center gap-1.5 bg-amber-100/90 text-amber-950 border border-amber-300/80 text-[11px] font-extrabold pl-2.5 pr-1.5 py-1 rounded-full"
+                        >
+                          <span>{quantity}× {d.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleAdjustSuggestedDrink(d.id, -quantity)}
+                            className="w-4 h-4 rounded-full bg-amber-500/20 hover:bg-amber-500 hover:text-white text-amber-900 flex items-center justify-center text-[9px] cursor-pointer transition-colors"
+                            title="Kaldır"
+                          >
+                            <i className="fa-solid fa-xmark" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Üst Pencere Gövdesi */}
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 bg-[#FAF9F7]">
-                {/* 1) EKSTRA İÇECEKLER — KUTU KUTU KARE KARE GÖRÜNÜM */}
+                {/* 1) EKSTRA İÇECEKLER — FERAH KUTU KUTU KARTLAR */}
                 {activeOverlay === 'extraDrinks' && (
                   filteredSuggestedDrinks.length === 0 ? (
-                    <div className="text-center py-8 text-xs text-stone-400 font-medium">
+                    <div className="text-center py-10 text-xs text-stone-400 font-medium">
                       Aramanızla eşleşen içecek bulunamadı.
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
                       {filteredSuggestedDrinks.map((drinkProd) => {
                         const count = Number(suggestedDrinkCounts[drinkProd.id]) || 0;
                         const isSelected = count > 0;
@@ -1276,67 +1407,82 @@ export default function OptionsModal() {
                                 handleAdjustSuggestedDrink(drinkProd.id, 1);
                               }
                             }}
-                            className={`aspect-square rounded-2xl border-2 p-2.5 flex flex-col items-center justify-between text-center relative transition-all select-none ${
+                            className={`group rounded-2xl border-2 overflow-hidden flex flex-col justify-between bg-white transition-all select-none ${
                               isSelected
-                                ? 'bg-amber-50/70 border-amber-500 ring-2 ring-amber-400/25 shadow-sm'
-                                : 'bg-white border-stone-200/90 hover:border-amber-300 hover:shadow-xs cursor-pointer active:scale-[0.98]'
+                                ? 'border-amber-500 ring-2 ring-amber-400/25 shadow-md'
+                                : 'border-stone-200/90 hover:border-amber-300 hover:shadow-md cursor-pointer active:scale-[0.99]'
                             }`}
                           >
-                            {isSelected && (
-                              <span className="absolute top-2 right-2 bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-2xs">
-                                {count}×
+                            {/* Üst İçecek Görsel Alanı (Kırpılmadan Tam Net Gösterim) */}
+                            <div
+                              className={`relative h-28 sm:h-32 w-full p-3 flex items-center justify-center border-b transition-colors ${
+                                isSelected
+                                  ? 'bg-gradient-to-b from-amber-50/70 to-white border-amber-100'
+                                  : 'bg-gradient-to-b from-white to-stone-50/90 border-stone-100'
+                              }`}
+                            >
+                              <span className="absolute top-2.5 left-2.5 bg-stone-900/90 text-white text-[11px] font-black px-2 py-0.5 rounded-lg shadow-xs">
+                                ₺{formatShortPrice(unitPrice)}
                               </span>
-                            )}
 
-                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-stone-50 border border-stone-100 shrink-0 mt-0.5 flex items-center justify-center">
+                              {isSelected && (
+                                <span className="absolute top-2.5 right-2.5 bg-amber-500 text-white text-[11px] font-black px-2 py-0.5 rounded-full shadow-sm">
+                                  {count}×
+                                </span>
+                              )}
+
                               <img
                                 src={drinkProd.image || '/images/hero_banner.jpg'}
                                 alt={drinkProd.name}
                                 loading="lazy"
-                                className="w-full h-full object-cover"
+                                className="max-h-full max-w-full object-contain drop-shadow-xs group-hover:scale-105 transition-transform duration-300"
                                 onError={(e) => {
                                   e.currentTarget.src = '/images/hero_banner.jpg';
                                 }}
                               />
                             </div>
 
-                            <span
-                              className="text-[11.5px] font-extrabold text-stone-800 leading-tight line-clamp-2 px-0.5"
-                              title={drinkProd.name}
-                            >
-                              {drinkProd.name}
-                            </span>
-
-                            {isSelected ? (
-                              <div
-                                className="w-full flex items-center justify-between bg-white border border-amber-300 rounded-xl p-0.5"
-                                onClick={(e) => e.stopPropagation()}
+                            {/* Alt İsim + Ekle/Adet Alanı */}
+                            <div className="p-3 sm:p-3.5 flex flex-col justify-between gap-2.5 flex-1 bg-white">
+                              <span
+                                className="text-xs sm:text-[13px] font-extrabold text-stone-900 leading-snug line-clamp-2 text-center min-h-[2.25rem] flex items-center justify-center"
+                                title={drinkProd.name}
                               >
-                                <button
-                                  type="button"
-                                  onClick={() => handleAdjustSuggestedDrink(drinkProd.id, -1)}
-                                  className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black flex items-center justify-center cursor-pointer"
-                                  aria-label={`${drinkProd.name} azalt`}
-                                >
-                                  -
-                                </button>
-                                <span className="text-xs font-black text-amber-700">
-                                  {count}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleAdjustSuggestedDrink(drinkProd.id, 1)}
-                                  className="w-6 h-6 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-black flex items-center justify-center cursor-pointer"
-                                  aria-label={`${drinkProd.name} artır`}
-                                >
-                                  +
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="w-full py-1 rounded-xl bg-amber-50 text-amber-700 text-xs font-black">
-                                +₺{formatShortPrice(unitPrice)}
+                                {drinkProd.name}
                               </span>
-                            )}
+
+                              {isSelected ? (
+                                <div
+                                  className="w-full h-9 flex items-center justify-between bg-amber-50 border border-amber-300 rounded-xl px-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAdjustSuggestedDrink(drinkProd.id, -1)}
+                                    className="w-7 h-7 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-200/80 text-xs font-black flex items-center justify-center cursor-pointer transition-colors"
+                                    aria-label={`${drinkProd.name} azalt`}
+                                  >
+                                    -
+                                  </button>
+                                  <span className="text-xs font-black text-amber-900">
+                                    {count} adet
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAdjustSuggestedDrink(drinkProd.id, 1)}
+                                    className="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-black flex items-center justify-center cursor-pointer transition-colors"
+                                    aria-label={`${drinkProd.name} artır`}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="w-full h-9 rounded-xl bg-amber-50 group-hover:bg-amber-500 text-amber-800 group-hover:text-white border border-amber-200/80 group-hover:border-amber-500 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all">
+                                  <i className="fa-solid fa-plus text-[10px]" />
+                                  <span>Ekle</span>
+                                </span>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
@@ -1344,9 +1490,9 @@ export default function OptionsModal() {
                   )
                 )}
 
-                {/* 2) MENÜYE DAHİL İÇECEK — KARE KUTULAR */}
+                {/* 2) MENÜYE DAHİL İÇECEK — FERAH KUTU KARTLAR */}
                 {activeOverlay === 'menuDrink' && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
                     {activeMenuDrinkItems.map((dr) => {
                       const isSelected = !isMenuDrinkRemoved && selectedDrink === dr.name;
                       const drPrice = Math.max(0, Number(dr.price) || 0);
@@ -1359,43 +1505,51 @@ export default function OptionsModal() {
                             handleSelectMenuDrink(dr.name);
                             setActiveOverlay(null);
                           }}
-                          className={`aspect-square rounded-2xl border-2 p-3 flex flex-col items-center justify-between text-center relative transition-all cursor-pointer ${
+                          className={`group rounded-2xl border-2 overflow-hidden flex flex-col justify-between bg-white text-center transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-amber-50/70 border-amber-500 ring-2 ring-amber-400/25 shadow-sm'
-                              : 'bg-white border-stone-200/90 hover:border-amber-300'
+                              ? 'border-amber-500 ring-2 ring-amber-400/25 shadow-md'
+                              : 'border-stone-200/90 hover:border-amber-300 hover:shadow-md'
                           }`}
                         >
-                          {isSelected && (
-                            <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center">
-                              <i className="fa-solid fa-check" />
-                            </span>
-                          )}
+                          <div
+                            className={`relative h-28 sm:h-32 w-full p-3 flex items-center justify-center border-b ${
+                              isSelected
+                                ? 'bg-gradient-to-b from-amber-50/70 to-white border-amber-100'
+                                : 'bg-gradient-to-b from-white to-stone-50/90 border-stone-100'
+                            }`}
+                          >
+                            {isSelected && (
+                              <span className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-amber-500 text-white text-[11px] flex items-center justify-center shadow-sm">
+                                <i className="fa-solid fa-check" />
+                              </span>
+                            )}
 
-                          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-stone-50 border border-stone-100 shrink-0 mt-0.5">
                             {drImg && (
                               <img
                                 src={drImg}
                                 alt={dr.name}
-                                className="w-full h-full object-cover"
+                                className="max-h-full max-w-full object-contain drop-shadow-xs group-hover:scale-105 transition-transform duration-300"
                               />
                             )}
                           </div>
 
-                          <span className="text-xs font-extrabold text-stone-800 leading-tight line-clamp-2">
-                            {dr.name}
-                          </span>
+                          <div className="p-3 sm:p-3.5 flex flex-col justify-between gap-2.5 flex-1 w-full bg-white">
+                            <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 leading-snug line-clamp-2 min-h-[2.25rem] flex items-center justify-center">
+                              {dr.name}
+                            </span>
 
-                          <span
-                            className={`w-full py-1 rounded-xl text-[11px] font-black ${
-                              isSelected
-                                ? 'bg-amber-500 text-white'
-                                : drPrice > 0
-                                ? 'bg-amber-50 text-amber-700'
-                                : 'bg-emerald-50 text-emerald-700'
-                            }`}
-                          >
-                            {drPrice > 0 ? `+₺${formatShortPrice(drPrice)}` : 'Menüye Dahil'}
-                          </span>
+                            <span
+                              className={`w-full h-9 rounded-xl text-xs font-black flex items-center justify-center ${
+                                isSelected
+                                  ? 'bg-amber-500 text-white'
+                                  : drPrice > 0
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                              }`}
+                            >
+                              {drPrice > 0 ? `+₺${formatShortPrice(drPrice)}` : 'Menüye Dahil'}
+                            </span>
+                          </div>
                         </button>
                       );
                     })}

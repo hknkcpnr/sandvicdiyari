@@ -125,7 +125,7 @@ export default function ProductCard({ product, previewMode = false }) {
           </h4>
 
           <p className="text-stone-500 text-xs leading-relaxed line-clamp-2">
-            {product.description}
+            {product.description || product.desc || (Array.isArray(product.ingredients) && product.ingredients.length > 0 ? product.ingredients.join(', ') : '')}
           </p>
 
           {/* Kritik Stok Bildirimi */}
