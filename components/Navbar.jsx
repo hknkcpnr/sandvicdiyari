@@ -107,23 +107,23 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-14 sm:h-20 gap-2 lg:gap-4">
-          {/* Logo (Mobilde Kompakt & Minimal, Masaüstünde Ferah) */}
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16 sm:h-20 gap-2 lg:gap-4">
+          {/* Logo (Mobilde Net & Okunaklı, Masaüstünde Ferah) */}
           <button
             onClick={() => dispatch(setActivePage('home'))}
-            className="flex items-center gap-1.5 sm:gap-3 group shrink-0 text-left cursor-pointer"
+            className="flex items-center gap-2 sm:gap-3 group shrink-0 text-left cursor-pointer"
           >
             <img
               src="/logo.png?v=2"
               alt="Sandviç Diyarı Logo"
-              className="h-7 sm:h-11 w-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform shrink-0"
+              className="h-9 sm:h-11 w-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform shrink-0"
             />
             <div className="flex items-baseline gap-1 sm:gap-1.5">
-              <span className="text-[15px] sm:text-2xl font-extrabold tracking-tight text-stone-900">
+              <span className="text-lg sm:text-2xl font-extrabold tracking-tight text-stone-900">
                 Sandviç
               </span>
-              <span className="text-[15px] sm:text-2xl font-extrabold tracking-tight text-brand-600">
+              <span className="text-lg sm:text-2xl font-extrabold tracking-tight text-brand-600">
                 Diyarı
               </span>
             </div>
@@ -151,37 +151,36 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* Sağ Bölüm (Canlı Sipariş Sorgula, Bildirimler, Sepet ve Kullanıcı) */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 shrink-0">
-            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Tek Satır & Sade İkonlu) */}
+          {/* Sağ Bölüm (Masaüstü Canlı Takip, Bildirimler, Sepet ve Kullanıcı) */}
+          <div className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 shrink-0">
+            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Masaüstünde Header, Mobilde Açılır Menüde) */}
             <button
               type="button"
               onClick={() => dispatch(openTrackOrderModal())}
-              className="group px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/80 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              className="hidden md:flex group px-2.5 py-1.5 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/80 transition-colors items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               title="Sipariş No ve Telefonunuz ile Canlı Sipariş Sorgula"
               aria-label="Sipariş Takibi"
             >
-              <i className="fa-solid fa-location-crosshairs text-amber-600 text-xs sm:text-sm"></i>
-              <span className="sm:hidden text-[11px] font-bold">Takip</span>
-              <span className="hidden sm:inline text-xs lg:text-sm font-bold">Sipariş Takibi</span>
+              <i className="fa-solid fa-location-crosshairs text-amber-600 text-sm"></i>
+              <span className="text-xs lg:text-sm font-bold">Sipariş Takibi</span>
             </button>
 
             {/* Müşteri Bildirim Merkezi Zili */}
             <CustomerNotificationBell />
 
-            {/* Sepet Butonu (Mobilde Minimalist, Masaüstünde Fiyat Detaylı) */}
+            {/* Sepet Butonu (Mobilde İri Dokunma Alanı, Masaüstünde Fiyat Detaylı) */}
             <button
               onClick={() => dispatch(toggleCart())}
-              className="relative bg-brand-50 hover:bg-brand-100 text-brand-900 p-2 sm:p-3 rounded-xl sm:rounded-2xl transition-all border border-brand-200 flex items-center gap-1.5 sm:gap-2 cursor-pointer shrink-0"
+              className="relative bg-brand-50 hover:bg-brand-100 text-brand-900 min-w-[40px] h-10 px-2.5 sm:h-auto sm:p-3 rounded-xl sm:rounded-2xl transition-all border border-brand-200 flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer shrink-0"
             >
-              <i className="fa-solid fa-bag-shopping text-sm sm:text-lg"></i>
+              <i className="fa-solid fa-bag-shopping text-base sm:text-lg"></i>
               <span id="cart-total-header" className="hidden sm:inline font-bold text-sm">
                 ₺{Number(grandTotal || 0).toFixed(2)}
               </span>
               {totalCount > 0 && (
                 <span
                   id="cart-badge"
-                  className="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 bg-brand-600 text-white text-[9px] sm:text-[11px] font-bold w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center shadow-md ring-2 ring-white"
+                  className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-[10px] sm:text-[11px] font-bold w-[18px] h-[18px] sm:w-5 sm:h-5 rounded-full flex items-center justify-center shadow-md ring-2 ring-white"
                 >
                   {totalCount}
                 </span>
@@ -341,17 +340,17 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* Mobil Menü Butonu (Kompakt & Minimal & Animasyonlu) */}
+            {/* Mobil Menü Butonu (Ferah & İri İkonlu) */}
             <button
               onClick={() => dispatch(toggleMobileMenu())}
               aria-label="Açılır Menü"
-              className={`md:hidden p-2 rounded-xl text-sm transition-all duration-300 cursor-pointer border flex items-center justify-center shrink-0 ${
+              className={`md:hidden w-10 h-10 rounded-xl text-base transition-all duration-300 cursor-pointer border flex items-center justify-center shrink-0 ${
                 isMobileMenuOpen
                   ? 'bg-brand-500 text-white border-brand-600 shadow-md rotate-90 scale-105'
                   : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200 rotate-0'
               }`}
             >
-              <i className={isMobileMenuOpen ? 'fa-solid fa-xmark text-sm' : 'fa-solid fa-bars-staggered text-sm'}></i>
+              <i className={isMobileMenuOpen ? 'fa-solid fa-xmark text-lg' : 'fa-solid fa-bars-staggered text-lg'}></i>
             </button>
           </div>
         </div>
@@ -363,7 +362,7 @@ export default function Navbar() {
           {/* Boşluğa / dışarı tıklandığında menüyü anında kapatan arka plan katmanı */}
           <div
             onClick={() => dispatch(toggleMobileMenu())}
-            className="fixed inset-0 top-14 sm:top-20 bg-stone-900/35 backdrop-blur-2xs z-40 md:hidden animate-in fade-in duration-200"
+            className="fixed inset-0 top-16 sm:top-20 bg-stone-900/35 backdrop-blur-2xs z-40 md:hidden animate-in fade-in duration-200"
             aria-hidden="true"
           />
 
