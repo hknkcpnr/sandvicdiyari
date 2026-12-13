@@ -14,6 +14,7 @@ import {
 } from '@/store/slices/uiSlice';
 import { logout } from '@/store/slices/authSlice';
 import CustomerNotificationBell from '@/components/CustomerNotificationBell';
+import FloatingTrackOrderButton from '@/components/FloatingTrackOrderButton';
 
 export default function Navbar() {
   const dispatch = useDispatch();
@@ -107,7 +108,7 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 md:pr-16 2xl:pr-8">
         <div className="flex justify-between items-center h-16 sm:h-20 gap-2 lg:gap-4">
           {/* Logo (Mobilde Net & Okunaklı, Masaüstünde Ferah) */}
           <button
@@ -343,6 +344,8 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+
+      <FloatingTrackOrderButton />
 
       {/* Modern Mobil Açılır Menü (Slide Down Drawer & Akıcı Animasyon) */}
       {isMobileMenuOpen && (
