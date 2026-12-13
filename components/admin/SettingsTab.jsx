@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from 'react';
 import ThemeColorPicker from './ThemeColorPicker';
-import SiteContentEditorTab from './SiteContentEditorTab';
 import QrManagementSection from './QrManagementSection';
 import { playKitchenBellSound } from './KitchenPosBell';
 import { DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS } from '@/lib/notificationDefaults';
@@ -52,14 +51,6 @@ const SETTINGS_PAGES = {
     badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     icon: 'fa-solid fa-sliders',
     desc: 'Panel metinleri, kuryeyi sistemden tamamen görünmez yapma ayarı, sipariş kartları ve arayüz düzenini yönetin.',
-  },
-  site_content: {
-    id: 'site_content',
-    title: 'Müşteri Sayfası & Vitrin Düzenleri',
-    badge: 'Vitrin & Sayfa Tasarımı',
-    badgeColor: 'bg-amber-50 text-amber-800 border-amber-200',
-    icon: 'fa-solid fa-paintbrush',
-    desc: 'Müşteri ana sayfasındaki manşet slider, afiş, kampanyalar ve vitrin bölümlerini özelleştirin.',
   },
   sound: {
     id: 'sound',
@@ -116,7 +107,9 @@ export default function SettingsTab({
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [geocodingStore, setGeocodingStore] = useState(false);
   const [geocodeStatus, setGeocodeStatus] = useState({ type: '', text: '' });
-  const [activeSubTab, setActiveSubTab] = useState(initialSubTab); // 'appearance' | 'delivery' | 'sound' | 'receipt' | 'system'
+  const [activeSubTab, setActiveSubTab] = useState(
+    SETTINGS_PAGES[initialSubTab] ? initialSubTab : 'appearance'
+  ); // 'appearance' | 'delivery' | 'sound' | 'receipt' | 'qr' | 'system'
   const [soundViewMode, setSoundViewMode] = useState('pos_sound'); // 'pos_sound' | 'customer_notif'
   const [showUrlSoundInput, setShowUrlSoundInput] = useState(false);
 
@@ -381,7 +374,7 @@ export default function SettingsTab({
   };
 
   useEffect(() => {
-    if (initialSubTab) {
+    if (initialSubTab && SETTINGS_PAGES[initialSubTab]) {
       setActiveSubTab(initialSubTab);
     }
   }, [initialSubTab]);
@@ -1004,7 +997,6 @@ export default function SettingsTab({
             { id: 'receipt', label: 'Fiş Baskı', icon: 'fa-solid fa-print' },
             { id: 'qr', label: 'QR Kodlar', icon: 'fa-solid fa-qrcode' },
             { id: 'system', label: 'Depolama & Yedek', icon: 'fa-solid fa-database' },
-            { id: 'site_content', label: 'Vitrin', icon: 'fa-solid fa-paintbrush' },
           ].map((tab) => {
             const isActive = activeSubTab === tab.id;
             return (
@@ -1025,7 +1017,7 @@ export default function SettingsTab({
           })}
         </div>
 
-        {activeSubTab !== 'site_content' && activeSubTab !== 'qr' && (
+        {activeSubTab !== 'qr' && (
           <div className="flex items-center gap-2 shrink-0 ml-auto">
             {savedSuccess && (
               <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1 animate-in fade-in">
@@ -2949,13 +2941,6 @@ export default function SettingsTab({
           storeName={settings.storeName || 'Sandviç Diyarı'}
           showToast={showToast}
         />
-      )}
-
-      {/* SEKME: MÜŞTERİ SAYFASI & VİTRİN DÜZENLERİ */}
-      {activeSubTab === 'site_content' && (
-        <div className="w-full">
-          <SiteContentEditorTab />
-        </div>
       )}
     </div>
   );
