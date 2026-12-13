@@ -6131,30 +6131,30 @@ export default function AdminDashboardPage() {
             {/* Hidden Printable Thermal POS Slip (80mm) */}
             <div id="thermal-receipt" className="hidden">
               <div style={{ textAlign: 'center', marginBottom: '8px' }}>
-                <h2 style={{ fontSize: '16px', fontWeight: 'bold', margin: '0 0 2px 0' }}>
+                <h2 style={{ fontSize: '21px', fontWeight: 'bold', margin: '0 0 3px 0' }}>
                   {(adminSettings?.storeName || 'SANDVİÇ DİYARI').toUpperCase()}
                 </h2>
-                <p style={{ fontSize: '11px', margin: '0' }}>
+                <p style={{ fontSize: '13px', margin: '0' }}>
                   {adminSettings?.storeAddress || 'Torbalı Mah. Hüseyin Kurtuldu Sk. No:32 Torbalı / İZMİR'}
                 </p>
-                <p style={{ fontSize: '11px', margin: '0' }}>
+                <p style={{ fontSize: '13px', margin: '0' }}>
                   TEL: {adminSettings?.storePhone || '0 552 104 55 35'}
                 </p>
-                <div style={{ borderBottom: '1px dashed #000', margin: '6px 0' }}></div>
-                <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: '2px 0' }}>
+                <div style={{ borderBottom: '1px dashed #000', margin: '7px 0' }}></div>
+                <h3 style={{ fontSize: '18px', fontWeight: 'bold', margin: '3px 0' }}>
                   ADİSYON: #{detailOrder.orderNumber || detailOrder.id}
                 </h3>
-                <p style={{ fontSize: '10px', margin: '0' }}>
+                <p style={{ fontSize: '13px', margin: '0' }}>
                   Tarih: {detailOrder.date} - {new Date(detailOrder.createdAt || Date.now()).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
 
-              <div style={{ borderBottom: '1px dashed #000', margin: '6px 0' }}></div>
+              <div style={{ borderBottom: '1px dashed #000', margin: '7px 0' }}></div>
 
-              <div style={{ fontSize: '11px', marginBottom: '6px' }}>
-                <p style={{ margin: '2px 0' }}><strong>MÜŞTERİ:</strong> {detailOrder.customerName}</p>
-                <p style={{ margin: '2px 0' }}><strong>TEL:</strong> {detailOrder.phone}</p>
-                <p style={{ margin: '2px 0' }}><strong>ADRES:</strong> {detailOrder.address}</p>
+              <div style={{ fontSize: '14px', marginBottom: '7px', lineHeight: 1.38 }}>
+                <p style={{ margin: '3px 0' }}><strong>MÜŞTERİ:</strong> {detailOrder.customerName}</p>
+                <p style={{ margin: '3px 0' }}><strong>TEL:</strong> {detailOrder.phone}</p>
+                <p style={{ margin: '3px 0' }}><strong>ADRES:</strong> {detailOrder.address}</p>
                 {(() => {
                   const receiptNote = parseOrderApprovalInfo(
                     parseRegionCheckTag(
@@ -6162,19 +6162,19 @@ export default function AdminDashboardPage() {
                     ).cleanNote
                   ).cleanedNote;
                   return receiptNote ? (
-                    <p style={{ margin: '2px 0', fontWeight: 'bold' }}>*** NOT: {receiptNote} ***</p>
+                    <p style={{ margin: '3px 0', fontWeight: 'bold', fontSize: '15px' }}>*** NOT: {receiptNote} ***</p>
                   ) : null;
                 })()}
-                <p style={{ margin: '2px 0' }}><strong>ÖDEME:</strong> {detailOrder.paymentMethod || 'Kapıda Nakit'} ({detailOrder.paymentStatus || 'Bekleniyor'})</p>
+                <p style={{ margin: '3px 0' }}><strong>ÖDEME:</strong> {detailOrder.paymentMethod || 'Kapıda Nakit'} ({detailOrder.paymentStatus || 'Bekleniyor'})</p>
               </div>
 
-              <div style={{ borderBottom: '1px dashed #000', margin: '6px 0' }}></div>
+              <div style={{ borderBottom: '1px dashed #000', margin: '7px 0' }}></div>
 
-              <table style={{ width: '100%', fontSize: '11px', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <table style={{ width: '100%', fontSize: '15px', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #000' }}>
-                    <th style={{ padding: '2px 0' }}>Ürün</th>
-                    <th style={{ textAlign: 'right', padding: '2px 0' }}>Tutar</th>
+                    <th style={{ padding: '3px 0', fontSize: '13px' }}>Ürün</th>
+                    <th style={{ textAlign: 'right', padding: '3px 0', fontSize: '13px' }}>Tutar</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -6184,19 +6184,19 @@ export default function AdminDashboardPage() {
                       const detailLines = formatReceiptDetailLines(it.details);
                       return Array.from({ length: count }).map((_, copyIdx) => (
                         <tr key={`${idx}_${copyIdx}`} style={{ verticalAlign: 'top', borderBottom: '1px dotted #999' }}>
-                          <td style={{ padding: '3px 0' }}>
-                            <strong>1x {it.name}</strong>
+                          <td style={{ padding: '5px 0' }}>
+                            <strong style={{ fontSize: '16px' }}>1x {it.name}</strong>
                             {detailLines.length > 0 && (
-                              <div style={{ fontSize: '9px' }}>
+                              <div style={{ fontSize: '14px', lineHeight: 1.35, marginTop: '2px' }}>
                                 {detailLines.map((line, lIdx) => (
                                   <div
                                     key={lIdx}
                                     style={
                                       line.type === 'heading'
-                                        ? { fontWeight: 'bold', marginTop: '2px' }
+                                        ? { fontWeight: 'bold', marginTop: '3px' }
                                         : line.type === 'slot'
-                                        ? { paddingLeft: '8px' }
-                                        : undefined
+                                        ? { paddingLeft: '10px', fontWeight: 'bold' }
+                                        : { fontWeight: 'bold' }
                                     }
                                   >
                                     {line.type === 'line' ? `↳ ${line.text}` : line.text}
@@ -6205,7 +6205,7 @@ export default function AdminDashboardPage() {
                               </div>
                             )}
                           </td>
-                          <td style={{ textAlign: 'right', padding: '3px 0', whiteSpace: 'nowrap' }}>
+                          <td style={{ textAlign: 'right', padding: '5px 0', whiteSpace: 'nowrap', fontSize: '16px', fontWeight: 'bold' }}>
                             ₺{Number(it.price || 0).toFixed(2)}
                           </td>
                         </tr>
@@ -6219,14 +6219,14 @@ export default function AdminDashboardPage() {
                 </tbody>
               </table>
 
-              <div style={{ borderBottom: '1px dashed #000', margin: '6px 0' }}></div>
+              <div style={{ borderBottom: '1px dashed #000', margin: '7px 0' }}></div>
 
-              <div style={{ fontSize: '13px', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ fontSize: '19px', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
                 <span>TOPLAM:</span>
                 <span>₺{Number(detailOrder.total || 0).toFixed(2)}</span>
               </div>
 
-              <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '10px' }}>
+              <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '13px', fontWeight: 'bold' }}>
                 <p style={{ margin: '2px 0' }}>{adminSettings?.receiptFooter || 'Bizi Tercih Ettiğiniz İçin Teşekkür Ederiz!'}</p>
               </div>
             </div>
