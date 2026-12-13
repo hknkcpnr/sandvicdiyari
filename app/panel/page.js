@@ -142,6 +142,48 @@ const STATUS_CONFIG = {
   },
 };
 
+function parseOrderApprovalInfo(rawNote) {
+  const noteStr = String(rawNote || '');
+  const upper = noteStr.toLocaleUpperCase('tr-TR');
+  const isWhatsapp =
+    upper.includes('WHATSAPP ONAY') || upper.includes('WHATSAPP İLE ONAY');
+  const isPhone =
+    upper.includes('ARANMAK İSTİYOR') || upper.includes('TELEFON ONAY');
+
+  let approvalType = 'email';
+  let approvalLabel = 'E-Posta Onayı';
+  let approvalIcon = 'fa-solid fa-envelope-circle-check';
+  let approvalClass = 'bg-sky-50 text-sky-700 border-sky-200/80';
+
+  if (isWhatsapp) {
+    approvalType = 'whatsapp';
+    approvalLabel = 'WhatsApp Onayı';
+    approvalIcon = 'fa-brands fa-whatsapp';
+    approvalClass = 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
+  } else if (isPhone) {
+    approvalType = 'phone';
+    approvalLabel = 'Telefon Onayı';
+    approvalIcon = 'fa-solid fa-phone-volume';
+    approvalClass = 'bg-blue-50 text-blue-700 border-blue-200/80';
+  }
+
+  const cleanedNote = noteStr
+    .replace(/\[MİSAFİR[^\]]*\]/gi, '')
+    .replace(/\[ONAY TERCİHİ:[^\]]*\]/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  return {
+    approvalType,
+    approvalLabel,
+    approvalIcon,
+    approvalClass,
+    isWhatsapp,
+    isPhone,
+    cleanedNote,
+  };
+}
+
 // Next allowed operational step (Sadeleştirilmiş 3 adımlı akış: Yeni -> Hazırlanıyor -> Yolda / Teslim Edildi)
 function getNextStep(status, isCourierEnabled = true) {
   switch (status) {
@@ -3337,13 +3379,12 @@ export default function AdminDashboardPage() {
                     (order.paymentMethod || '').toLowerCase().includes('kart');
 
                   const rawNotesStr = String(order.notes || order.orderNote || '');
-                  const prefersPhoneConfirm = rawNotesStr.includes('TELEFON İLE ARANMAK İSTİYOR');
-                  const prefersWhatsappConfirm = rawNotesStr.includes('WHATSAPP İLE ONAY');
                   const parsedDelivery = parseDeliveryDistanceTag(rawNotesStr);
                   const parsedRegionCheck = parseRegionCheckTag(parsedDelivery.cleanNote);
-                  const cleanCustomerNote = parsedRegionCheck.cleanNote
-                    .replace(/\[ONAY TERCİHİ:[^\]]*\]/gi, '')
-                    .trim();
+                  const approvalInfo = parseOrderApprovalInfo(parsedRegionCheck.cleanNote);
+                  const prefersPhoneConfirm = approvalInfo.isPhone;
+                  const prefersWhatsappConfirm = approvalInfo.isWhatsapp;
+                  const cleanCustomerNote = approvalInfo.cleanedNote;
 
                   return (
                     <div
@@ -3613,13 +3654,23 @@ export default function AdminDashboardPage() {
                               ))}
                             </div>
 
-                            {/* Gerçek Müşteri Notu (Varsa) */}
-                            {cleanCustomerNote && (
-                              <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-1.5 text-xs text-amber-900 font-semibold max-w-full">
-                                <i className="fa-solid fa-comment-dots text-amber-600 text-[11px] shrink-0"></i>
-                                <span className="truncate">{cleanCustomerNote}</span>
-                              </div>
-                            )}
+                            {/* Onay Türü & Gerçek Müşteri Notu */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`inline-flex items-center gap-1.5 border rounded-xl px-2.5 py-1 text-[11px] font-bold ${approvalInfo.approvalClass}`}
+                                title="Sipariş Onay Türü"
+                              >
+                                <i className={`${approvalInfo.approvalIcon} text-xs shrink-0`}></i>
+                                <span>Onay Türü: {approvalInfo.approvalLabel}</span>
+                              </span>
+
+                              {cleanCustomerNote && (
+                                <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-1 text-xs text-amber-900 font-semibold max-w-full">
+                                  <i className="fa-solid fa-comment-dots text-amber-600 text-[11px] shrink-0"></i>
+                                  <span className="truncate">{cleanCustomerNote}</span>
+                                </div>
+                              )}
+                            </div>
                           </div>
 
                           {/* Sağ İşlem Butonları */}
@@ -5563,11 +5614,27 @@ export default function AdminDashboardPage() {
                 <p>
                   <strong>Teslimat Adresi:</strong> {detailOrder.address}
                 </p>
-                {detailOrder.notes && (
-                  <p className="text-brand-700 font-medium">
-                    <strong>Müşteri Notu:</strong> "{detailOrder.notes}"
-                  </p>
-                )}
+                {(() => {
+                  const detailRawNote = String(detailOrder.notes || detailOrder.orderNote || '');
+                  const detailDelivery = parseDeliveryDistanceTag(detailRawNote);
+                  const detailRegion = parseRegionCheckTag(detailDelivery.cleanNote);
+                  const detailApproval = parseOrderApprovalInfo(detailRegion.cleanNote);
+                  return (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 border rounded-lg px-2 py-0.5 text-[11px] font-bold ${detailApproval.approvalClass}`}
+                      >
+                        <i className={`${detailApproval.approvalIcon} text-[11px]`}></i>
+                        <span>Onay Türü: {detailApproval.approvalLabel}</span>
+                      </span>
+                      {detailApproval.cleanedNote && (
+                        <p className="text-brand-700 font-medium">
+                          <strong>Müşteri Notu:</strong> "{detailApproval.cleanedNote}"
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Payment Summary */}
@@ -5853,9 +5920,16 @@ export default function AdminDashboardPage() {
                 <p style={{ margin: '2px 0' }}><strong>MÜŞTERİ:</strong> {detailOrder.customerName}</p>
                 <p style={{ margin: '2px 0' }}><strong>TEL:</strong> {detailOrder.phone}</p>
                 <p style={{ margin: '2px 0' }}><strong>ADRES:</strong> {detailOrder.address}</p>
-                {detailOrder.notes && (
-                  <p style={{ margin: '2px 0', fontWeight: 'bold' }}>*** NOT: {detailOrder.notes} ***</p>
-                )}
+                {(() => {
+                  const receiptNote = parseOrderApprovalInfo(
+                    parseRegionCheckTag(
+                      parseDeliveryDistanceTag(String(detailOrder.notes || detailOrder.orderNote || '')).cleanNote
+                    ).cleanNote
+                  ).cleanedNote;
+                  return receiptNote ? (
+                    <p style={{ margin: '2px 0', fontWeight: 'bold' }}>*** NOT: {receiptNote} ***</p>
+                  ) : null;
+                })()}
                 <p style={{ margin: '2px 0' }}><strong>ÖDEME:</strong> {detailOrder.paymentMethod || 'Kapıda Nakit'} ({detailOrder.paymentStatus || 'Bekleniyor'})</p>
               </div>
 
