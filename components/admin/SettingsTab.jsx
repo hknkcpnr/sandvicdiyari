@@ -7,7 +7,14 @@ import { playKitchenBellSound } from './KitchenPosBell';
 import { DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS } from '@/lib/notificationDefaults';
 import { BANNER_THEMES } from '@/components/CustomerAnnouncementBanner';
 import { getOrderPauseState } from '@/lib/orderPause';
-import { printTestThermalReceipt, generateReceiptHtml, getSampleThermalOrder } from '@/lib/thermalReceipt';
+import {
+  printTestThermalReceipt,
+  generateReceiptHtml,
+  getSampleThermalOrder,
+  RECEIPT_FONT_OPTIONS,
+  DEFAULT_RECEIPT_FONT_FAMILY,
+  DEFAULT_RECEIPT_FONT_SIZE
+} from '@/lib/thermalReceipt';
 import {
   DEFAULT_DELIVERY_SETTINGS,
   haversineKm,
@@ -46,6 +53,8 @@ export const DEFAULT_ADMIN_SETTINGS = {
   receiptPaperWidth: '80mm',
   receiptCopies: 1,
   receiptShowNotes: true,
+  receiptFontFamily: DEFAULT_RECEIPT_FONT_FAMILY,
+  receiptFontSize: DEFAULT_RECEIPT_FONT_SIZE,
   ...DEFAULT_DELIVERY_SETTINGS,
   ...DEFAULT_SEO_SETTINGS,
 };
@@ -637,6 +646,8 @@ export default function SettingsTab({
           receiptPaperWidth: settings.receiptPaperWidth || '80mm',
           receiptCopies: Number(settings.receiptCopies) || 1,
           receiptShowNotes: settings.receiptShowNotes !== false,
+          receiptFontFamily: settings.receiptFontFamily || DEFAULT_RECEIPT_FONT_FAMILY,
+          receiptFontSize: Number(settings.receiptFontSize) || DEFAULT_RECEIPT_FONT_SIZE,
           ...normalizedDelivery,
           ...normalizedSeo
         })
@@ -2369,6 +2380,128 @@ export default function SettingsTab({
                   <option value={1}>1 Adet (Mutfak)</option>
                   <option value={2}>2 Adet (Mutfak + Kurye)</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Dinamik Fiş Yazı Tipi (5 Font Seçeneği) & Yazı Boyutu (11px - 24px) */}
+            <div className="bg-stone-50 p-3 rounded-xl border border-stone-200/80 space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold text-stone-800 flex items-center gap-1.5">
+                    <i className="fa-solid fa-font text-brand-600"></i>
+                    <span>Fiş Yazı Tipi (Font Family)</span>
+                  </label>
+                  <span className="text-[10px] font-bold text-stone-500">5 seçenek</span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {RECEIPT_FONT_OPTIONS.map((fontOpt) => {
+                    const isSelected =
+                      (settings.receiptFontFamily || DEFAULT_RECEIPT_FONT_FAMILY) === fontOpt.id;
+                    return (
+                      <button
+                        key={fontOpt.id}
+                        type="button"
+                        onClick={() => handleChange('receiptFontFamily', fontOpt.id)}
+                        title={fontOpt.desc}
+                        className={`px-2.5 py-2 rounded-lg border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-brand-600 border-brand-600 text-white shadow-xs'
+                            : 'bg-white border-stone-200 text-stone-800 hover:border-brand-300'
+                        }`}
+                      >
+                        <span
+                          className="block text-xs font-extrabold leading-tight truncate"
+                          style={{ fontFamily: fontOpt.css }}
+                        >
+                          {fontOpt.label.split(' (')[0]}
+                        </span>
+                        <span
+                          className={`block text-[9.5px] leading-tight truncate mt-0.5 ${
+                            isSelected ? 'text-white/80' : 'text-stone-400'
+                          }`}
+                        >
+                          {fontOpt.label.includes('(')
+                            ? fontOpt.label.slice(fontOpt.label.indexOf('(') + 1, -1)
+                            : fontOpt.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-stone-200/70">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold text-stone-800 flex items-center gap-1.5">
+                    <i className="fa-solid fa-text-height text-brand-600"></i>
+                    <span>Fiş Yazı Boyutu (Font Size)</span>
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleChange(
+                          'receiptFontSize',
+                          Math.max(11, (Number(settings.receiptFontSize) || DEFAULT_RECEIPT_FONT_SIZE) - 1)
+                        )
+                      }
+                      className="w-6 h-6 rounded-md bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 font-black text-xs flex items-center justify-center cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="min-w-[44px] text-center text-xs font-black text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded-md">
+                      {Number(settings.receiptFontSize) || DEFAULT_RECEIPT_FONT_SIZE}px
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleChange(
+                          'receiptFontSize',
+                          Math.min(24, (Number(settings.receiptFontSize) || DEFAULT_RECEIPT_FONT_SIZE) + 1)
+                        )
+                      }
+                      className="w-6 h-6 rounded-md bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 font-black text-xs flex items-center justify-center cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="range"
+                  min={11}
+                  max={24}
+                  step={1}
+                  value={Number(settings.receiptFontSize) || DEFAULT_RECEIPT_FONT_SIZE}
+                  onChange={(e) => handleChange('receiptFontSize', Number(e.target.value))}
+                  className="custom-range"
+                />
+
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { label: 'Küçük', size: 12 },
+                    { label: 'Standart', size: 15 },
+                    { label: 'Büyük', size: 18 },
+                    { label: 'Çok Büyük', size: 21 },
+                  ].map((preset) => {
+                    const active = (Number(settings.receiptFontSize) || DEFAULT_RECEIPT_FONT_SIZE) === preset.size;
+                    return (
+                      <button
+                        key={preset.size}
+                        type="button"
+                        onClick={() => handleChange('receiptFontSize', preset.size)}
+                        className={`py-1 px-1.5 rounded-lg border text-[10px] font-extrabold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-brand-600 border-brand-600 text-white'
+                            : 'bg-white border-stone-200 text-stone-600 hover:border-brand-300'
+                        }`}
+                      >
+                        {preset.label} ({preset.size}px)
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

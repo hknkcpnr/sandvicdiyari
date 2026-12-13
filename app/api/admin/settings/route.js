@@ -31,6 +31,8 @@ const DEFAULT_SETTINGS = {
   receiptPaperWidth: '80mm',
   receiptCopies: 1,
   receiptShowNotes: true,
+  receiptFontFamily: 'arial',
+  receiptFontSize: 15,
   ordersPaused: false,
   ordersPausedUntil: null,
   ordersPausedReason: '',
@@ -123,6 +125,8 @@ const ALLOWED_SETTING_KEYS = new Set([
   'receiptPaperWidth',
   'receiptCopies',
   'receiptShowNotes',
+  'receiptFontFamily',
+  'receiptFontSize',
   'ordersPaused',
   'ordersPausedUntil',
   'ordersPausedReason',
@@ -198,6 +202,16 @@ export async function POST(request) {
         ? sanitizeText(incoming.ordersPausedReason, 160, 'ordersPausedReason', '/api/admin/settings')
         : '';
     }
+
+    // Fiş yazı tipi ve boyutunu doğrula
+    const allowedReceiptFonts = ['arial', 'tahoma', 'segoe', 'verdana', 'courier'];
+    if (typeof updated.receiptFontFamily !== 'string' || !allowedReceiptFonts.includes(updated.receiptFontFamily)) {
+      updated.receiptFontFamily = 'arial';
+    }
+    const parsedReceiptSize = Number(updated.receiptFontSize);
+    updated.receiptFontSize = Number.isFinite(parsedReceiptSize)
+      ? Math.max(11, Math.min(24, Math.round(parsedReceiptSize)))
+      : 15;
 
     // Teslimat ve SEO ayarlarını doğrula / sınırla
     Object.assign(updated, normalizeDeliverySettings(updated));

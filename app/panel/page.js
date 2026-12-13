@@ -29,7 +29,7 @@ const OptionsManagementTab = dynamic(() => import('@/components/admin/OptionsMan
 import { buildWhatsAppOrderConfirmUrl } from '@/lib/phoneUtils';
 import { getOrderPauseState } from '@/lib/orderPause';
 import { parseDeliveryDistanceTag, parseRegionCheckTag } from '@/lib/deliveryPricing';
-import { printThermalReceipt, generateReceiptHtml, formatReceiptDetailLines } from '@/lib/thermalReceipt';
+import { printThermalReceipt, generateReceiptHtml, formatReceiptDetailLines, resolveReceiptFontCss, resolveReceiptBaseFontSize } from '@/lib/thermalReceipt';
 import { fetchAdminUsersCached, invalidateAdminUsersCache } from '@/lib/adminUsersCache';
 import {
   getBrowserCache,
@@ -436,6 +436,17 @@ export default function AdminDashboardPage() {
         setOrderPause(getOrderPauseState(res.data));
         setAdminSettings((prev) => ({
           ...prev,
+          ...(res.data.receiptFontFamily ? { receiptFontFamily: res.data.receiptFontFamily } : {}),
+          ...(res.data.receiptFontSize !== undefined ? { receiptFontSize: Number(res.data.receiptFontSize) } : {}),
+          ...(res.data.receiptPaperWidth ? { receiptPaperWidth: res.data.receiptPaperWidth } : {}),
+          ...(res.data.receiptFooter !== undefined ? { receiptFooter: res.data.receiptFooter } : {}),
+          ...(res.data.storeName !== undefined ? { storeName: res.data.storeName } : {}),
+          ...(res.data.storePhone !== undefined ? { storePhone: res.data.storePhone } : {}),
+          ...(res.data.storeAddress !== undefined ? { storeAddress: res.data.storeAddress } : {}),
+          ...(typeof res.data.autoPrintOnApproval === 'boolean' ? { autoPrintOnApproval: res.data.autoPrintOnApproval } : {}),
+          ...(res.data.receiptCopies !== undefined ? { receiptCopies: Number(res.data.receiptCopies) } : {}),
+          ...(typeof res.data.showCustomerNoteOnReceipt === 'boolean' ? { showCustomerNoteOnReceipt: res.data.showCustomerNoteOnReceipt } : {}),
+          ...(typeof res.data.showItemIngredientsOnReceipt === 'boolean' ? { showItemIngredientsOnReceipt: res.data.showItemIngredientsOnReceipt } : {}),
           courierModuleEnabled: res.data.courierModuleEnabled === true
         }));
       }
@@ -6130,7 +6141,14 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Hidden Printable Thermal POS Slip (80mm) */}
-            <div id="thermal-receipt" className="hidden">
+            <div
+              id="thermal-receipt"
+              className="hidden"
+              style={{
+                fontFamily: resolveReceiptFontCss(adminSettings?.receiptFontFamily),
+                fontSize: `${resolveReceiptBaseFontSize(adminSettings?.receiptFontSize, adminSettings?.receiptPaperWidth === '58mm')}px`,
+              }}
+            >
               <div style={{ textAlign: 'center', marginBottom: '8px' }}>
                 <h2 style={{ fontSize: '21px', fontWeight: 'bold', margin: '0 0 3px 0' }}>
                   {(adminSettings?.storeName || 'SANDVİÇ DİYARI').toUpperCase()}
