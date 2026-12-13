@@ -77,8 +77,8 @@ export function DeliveryQuoteBadge({
 
   const regionCheck = quote.regionCheck || null;
   const effectiveMinOrder = Math.max(
-    Number(quote.regionMinOrder) || 0,
-    Number(quote.minOrderAmount) || 0
+    0,
+    Number(quote.regionMinOrder ?? quote.effectiveMinOrder) || 0
   );
 
   if (!quote.enabled) {
@@ -91,7 +91,7 @@ export function DeliveryQuoteBadge({
           </span>
           {effectiveMinOrder > 0 && (
             <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200/80">
-              Min. Sipariş: ₺{effectiveMinOrder}
+              Min. Sepet: ₺{effectiveMinOrder.toLocaleString('tr-TR')}
             </span>
           )}
         </div>
@@ -121,11 +121,10 @@ export function DeliveryQuoteBadge({
     );
   }
 
-  const isFree = Number(quote.fee) === 0;
-  const minOrderAmount = Math.max(0, Number(quote.minOrderAmount) || 0);
   const currentAmount = Number(orderAmount) || 0;
-  const belowDistanceMin = effectiveMinOrder > 0 && currentAmount > 0 && currentAmount < effectiveMinOrder;
-  const missingAmount = belowDistanceMin ? Math.max(0, effectiveMinOrder - currentAmount) : 0;
+  const belowMinOrder = effectiveMinOrder > 0 && currentAmount > 0 && currentAmount < effectiveMinOrder;
+  const meetsMinOrder = effectiveMinOrder > 0 && currentAmount > 0 && currentAmount >= effectiveMinOrder;
+  const missingAmount = belowMinOrder ? Math.max(0, effectiveMinOrder - currentAmount) : 0;
 
   if (hideDistance) {
     const hasExplicitMin = typeof quote.regionMinOrder === 'number' || effectiveMinOrder > 0;
@@ -133,26 +132,30 @@ export function DeliveryQuoteBadge({
       <div className={className}>
         <div
           className={`text-[11px] rounded-xl px-3 py-2 border flex flex-wrap items-center justify-between gap-x-2 gap-y-1 ${
-            isFree ? 'bg-emerald-50/75 border-emerald-200/80 text-emerald-800' : 'bg-amber-50/75 border-amber-200/80 text-amber-900'
+            belowMinOrder
+              ? 'bg-amber-50/80 border-amber-200/90 text-amber-950'
+              : 'bg-emerald-50/75 border-emerald-200/80 text-emerald-800'
           }`}
         >
           <span className="font-bold flex items-center gap-1.5">
             <i className="fa-solid fa-motorcycle text-[11px]"></i>
-            <span>
-              {isFree ? 'Bölgeniz için Teslimat Ücretsiz' : `Teslimat Ücreti: +₺${Number(quote.fee).toFixed(0)}`}
-            </span>
+            <span>Bölgeniz için Teslimat Ücretsiz</span>
           </span>
           {hasExplicitMin && (
             <span
               className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
-                effectiveMinOrder === 0
+                effectiveMinOrder === 0 || meetsMinOrder
                   ? 'bg-emerald-100 text-emerald-800 border-emerald-200/90'
-                  : 'bg-indigo-100 text-indigo-800 border-indigo-200/80'
+                  : belowMinOrder
+                    ? 'bg-rose-100 text-rose-800 border-rose-200/90'
+                    : 'bg-indigo-100 text-indigo-800 border-indigo-200/80'
               }`}
             >
               {effectiveMinOrder === 0
-                ? 'Alt Limit Yok (Ücretsiz)'
-                : `Bölge Min. Sipariş: ₺${effectiveMinOrder.toLocaleString('tr-TR')}`}
+                ? 'Sepet Alt Limiti Yok'
+                : meetsMinOrder
+                  ? `Min. Sepet Karşılandı (₺${effectiveMinOrder.toLocaleString('tr-TR')})`
+                  : `Min. Sepet: ₺${effectiveMinOrder.toLocaleString('tr-TR')}`}
             </span>
           )}
         </div>
@@ -166,7 +169,9 @@ export function DeliveryQuoteBadge({
       <div className={className}>
         <div
           className={`text-[11px] rounded-xl px-3 py-1.5 border flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 ${
-            isFree ? 'bg-emerald-50/75 border-emerald-200/80 text-emerald-800' : 'bg-amber-50/75 border-amber-200/80 text-amber-900'
+            belowMinOrder
+              ? 'bg-amber-50/80 border-amber-200/90 text-amber-950'
+              : 'bg-emerald-50/75 border-emerald-200/80 text-emerald-800'
           }`}
           title={quote.tariff || ''}
         >
@@ -177,17 +182,12 @@ export function DeliveryQuoteBadge({
               {quote.distanceKm} km
               {quote.durationMin ? ` • ~${quote.durationMin} dk` : ''}
             </span>
-            {quote.matchedTier && (
-              <span className="text-[10px] opacity-75 font-semibold">
-                ({quote.matchedTier.minKm}–{quote.matchedTier.maxKm} km)
-              </span>
-            )}
           </span>
           <span className="font-black flex items-center gap-1.5">
-            <span>{isFree ? 'Teslimat Ücretsiz' : `Teslimat: +₺${Number(quote.fee).toFixed(0)}`}</span>
+            <span>Teslimat Ücretsiz</span>
             {effectiveMinOrder > 0 && (
               <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200/80">
-                Min ₺{effectiveMinOrder}
+                Min. Sepet: ₺{effectiveMinOrder.toLocaleString('tr-TR')}
               </span>
             )}
           </span>
@@ -201,11 +201,9 @@ export function DeliveryQuoteBadge({
     <div className={className}>
       <div
         className={`text-[11px] rounded-lg px-2.5 py-1.5 border flex flex-wrap items-center gap-x-2 gap-y-0.5 ${
-          belowDistanceMin
+          belowMinOrder
             ? 'bg-rose-50 border-rose-200 text-rose-800'
-            : isFree
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-amber-50 border-amber-200 text-amber-900'
+            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
         }`}
         title={quote.tariff || ''}
       >
@@ -215,31 +213,22 @@ export function DeliveryQuoteBadge({
           {quote.distanceKm} km
           {quote.durationMin ? <span className="font-medium opacity-80">• ~{quote.durationMin} dk sürüş</span> : null}
         </span>
-        <span className="font-black">
-          {isFree
-            ? quote.freeReason === 'amount'
-              ? 'Teslimat Ücretsiz (sepet tutarı)'
-              : 'Teslimat Ücretsiz'
-            : `Teslimat Ücreti: +₺${Number(quote.fee).toFixed(2)}`}
-        </span>
-        {(minOrderAmount > 0 || effectiveMinOrder > 0) && (
+        <span className="font-black">Teslimat Ücretsiz</span>
+        {effectiveMinOrder > 0 && (
           <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200/80">
-            Min. Sipariş: ₺{effectiveMinOrder}
+            Min. Sepet: ₺{effectiveMinOrder.toLocaleString('tr-TR')}
           </span>
         )}
-        {belowDistanceMin && (
+        {belowMinOrder && (
           <span className="w-full text-[11px] font-bold text-rose-700 mt-0.5 flex items-center gap-1">
             <i className="fa-solid fa-triangle-exclamation text-[10px] shrink-0"></i>
             <span>
-              Bu bölge/mesafe için minimum ₺{effectiveMinOrder.toFixed(0)} sipariş şartı var. Devam etmek için sepetinize{' '}
+              Bu bölge için minimum sepet tutarı ₺{effectiveMinOrder.toLocaleString('tr-TR')}&apos;dir. Devam etmek için sepetinize{' '}
               <strong>₺{missingAmount.toFixed(2)}</strong> daha ekleyin.
             </span>
           </span>
         )}
         <span className="w-full text-[10px] opacity-75">
-          {quote.matchedTier
-            ? `${quote.matchedTier.minKm}–${quote.matchedTier.maxKm} km dilimi • `
-            : ''}
           {SOURCE_LABELS[quote.source] || ''}
         </span>
       </div>

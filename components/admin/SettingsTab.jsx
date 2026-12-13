@@ -67,11 +67,11 @@ const SETTINGS_PAGES = {
   },
   delivery: {
     id: 'delivery',
-    title: 'Mesafeye Dayalı Teslimat Ücreti & Dükkan Konumu',
-    badge: 'Araç Yolu Mesafe Tarifesi',
-    badgeColor: 'bg-orange-50 text-orange-800 border-orange-200',
+    title: 'Bölgesel Minimum Sepet & Dükkan Konumu',
+    badge: 'Ek Teslimat Ücreti Yok',
+    badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     icon: 'fa-solid fa-route',
-    desc: 'Dükkan koordinatını belirleyin, ücretsiz mesafeyi, km başı ücreti ve maksimum servis menzilini yönetin.',
+    desc: 'Tüm bölgelerde paket servis ücretsizdir; dükkan konumunu ve 57 bölge için minimum sepet tutarlarını yönetin.',
   },
   system: {
     id: 'system',
@@ -2209,14 +2209,18 @@ export default function SettingsTab({
                 <div>
                   <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
                     <i className="fa-solid fa-store text-brand-600"></i>
-                    <span>Dükkan Sabit Koordinatı &amp; Teslimat Ayarları</span>
+                    <span>Dükkan Sabit Koordinatı &amp; Servis Menzili</span>
                   </h3>
                   <p className="text-[11px] text-stone-500 mt-0.5">
-                    Müşterinin seçtiği konum veya bölge ile dükkan arasındaki mesafe arka planda buradan ölçülür
+                    Bölgesel siparişlerde ek teslimat ücreti (fiyat artışı) uygulanmaz; dükkan konumu yalnızca arka plan mesafe ve bölge doğrulaması için kullanılır.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <span className="px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5">
+                    <i className="fa-solid fa-motorcycle text-emerald-600"></i>
+                    <span>Tüm Bölgelerde Teslimat Ücretsiz</span>
+                  </span>
                   <a
                     href={`https://www.google.com/maps?q=${encodeURIComponent(`${normalized.storeLat},${normalized.storeLng}`)}`}
                     target="_blank"
@@ -2226,19 +2230,6 @@ export default function SettingsTab({
                     <i className="fa-solid fa-map-location-dot text-sky-600"></i>
                     <span>Haritada Aç</span>
                   </a>
-
-                  <button
-                    type="button"
-                    onClick={() => handleChange('deliveryPricingEnabled', !normalized.deliveryPricingEnabled)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      normalized.deliveryPricingEnabled
-                        ? 'bg-emerald-600 text-white shadow-2xs'
-                        : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
-                    }`}
-                  >
-                    <i className={`fa-solid ${normalized.deliveryPricingEnabled ? 'fa-toggle-on' : 'fa-toggle-off'}`}></i>
-                    <span>{normalized.deliveryPricingEnabled ? 'Aktif' : 'Kapalı (Ücretsiz)'}</span>
-                  </button>
                 </div>
               </div>
 
@@ -2276,7 +2267,7 @@ export default function SettingsTab({
                   )}
                 </div>
 
-                <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold text-stone-700 block">Enlem (Latitude)</label>
                     <input
@@ -2306,19 +2297,6 @@ export default function SettingsTab({
                       step="0.5"
                       value={settings.deliveryMaxKm ?? DEFAULT_DELIVERY_SETTINGS.deliveryMaxKm}
                       onChange={(e) => handleChange('deliveryMaxKm', e.target.value)}
-                      className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-stone-700 block">Ücretsiz Sepet (₺)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100000"
-                      step="50"
-                      value={settings.deliveryFreeOverAmount ?? DEFAULT_DELIVERY_SETTINGS.deliveryFreeOverAmount}
-                      onChange={(e) => handleChange('deliveryFreeOverAmount', e.target.value)}
-                      placeholder="0 = kapalı"
                       className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
                     />
                   </div>

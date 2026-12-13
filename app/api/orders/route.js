@@ -32,7 +32,7 @@ import {
   sanitizeText,
   validateAndPriceOrderPayload
 } from '@/lib/security/validation';
-import { getDeliveryQuote, loadDeliverySettings } from '@/lib/deliveryDistance';
+import { getDeliveryQuote } from '@/lib/deliveryDistance';
 
 export const dynamic = 'force-dynamic';
 
@@ -199,8 +199,9 @@ export async function POST(request) {
     }
     const catalogProducts = Array.isArray(pgProducts) && pgProducts.length > 0 ? pgProducts : db.getProducts();
 
-    // MESAFEYE DAYALI TESLİMAT ÜCRETİ: İstemcinin gönderdiği ücrete güvenilmez,
-    // dükkan ↔ adres arası araç yolu mesafesi sunucuda hesaplanır.
+    // BÖLGESEL TESLİMAT & MİNİMUM SEPET KONTROLÜ:
+    // Bölgesel siparişlerde fiyat artışı / teslimat ücreti uygulanmaz (daima 0);
+    // yalnızca seçilen bölgeye göre minimum sepet tutarı ve arka plan mesafe/konum kontrolü yapılır.
     const rawAddressForQuote = String(body.customerAddress || body.address || '').slice(0, 400);
     const rawCustomerLat = body.customerLat !== undefined && body.customerLat !== null ? Number(body.customerLat) : null;
     const rawCustomerLng = body.customerLng !== undefined && body.customerLng !== null ? Number(body.customerLng) : null;
@@ -221,8 +222,8 @@ export async function POST(request) {
         `Adresiniz dükkanımıza yaklaşık ${deliveryQuote.distanceKm} km uzaklıkta. Paket servis yalnızca ${deliveryQuote.maxKm} km'ye kadar yapılmaktadır.`
       );
     }
-    body.deliveryFee = deliveryQuote ? deliveryQuote.fee : 0;
-    body.distanceMinOrderAmount = deliveryQuote ? Number(deliveryQuote.minOrderAmount) || 0 : 0;
+    body.deliveryFee = 0;
+    body.distanceMinOrderAmount = 0;
     body.regionMinOrderAmount =
       deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
         ? deliveryQuote.regionMinOrder
@@ -255,17 +256,9 @@ export async function POST(request) {
       authoritativeOptions
     );
 
-    // "Belirli tutar üzeri ücretsiz teslimat" kuralı (indirim sonrası ürün tutarına göre)
-    if (deliveryQuote && deliveryQuote.fee > 0) {
-      const { delivery } = await loadDeliverySettings();
-      const productAmount = Number((validatedOrder.total - validatedOrder.deliveryFee).toFixed(2));
-      if (delivery.deliveryFreeOverAmount > 0 && productAmount >= delivery.deliveryFreeOverAmount) {
-        validatedOrder.total = productAmount;
-        validatedOrder.deliveryFee = 0;
-      }
-    }
+    validatedOrder.deliveryFee = 0;
     if (deliveryQuote?.enabled && deliveryQuote.distanceKm !== null) {
-      const distanceTag = `[TESLİMAT: ${deliveryQuote.distanceKm} km • ₺${Number(validatedOrder.deliveryFee).toFixed(2)}]`;
+      const distanceTag = `[TESLİMAT: ${deliveryQuote.distanceKm} km]`;
       validatedOrder.orderNote = `${distanceTag}${validatedOrder.orderNote ? ` ${validatedOrder.orderNote}` : ''}`.slice(0, 500);
     }
     const rc = deliveryQuote?.regionCheck;

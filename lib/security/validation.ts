@@ -513,15 +513,15 @@ export function validateAndPriceOrderPayload(
     });
   }
 
-  // Teslimat ücreti /api/orders içinde sunucu tarafında (araç yolu mesafesine göre) hesaplanıp buraya iletilir.
-  const deliveryFee = Math.max(0, Math.min(2000, Number(body.deliveryFee) || 0));
+  // Bölgesel siparişlerde fiyat artışı / teslimat ücreti uygulanmaz (daima 0); mevcut ürün fiyatı değişmez.
+  const deliveryFee = 0;
   const subtotal = Number(calculatedSubtotal.toFixed(2));
   const rawCouponCode =
     typeof body.couponCode === 'string'
       ? sanitizeText(body.couponCode, 32, 'Kupon Kodu', endpoint)
       : '';
   const { coupon: appliedCoupon, discountAmount } = calculateCouponDiscount(subtotal, rawCouponCode);
-  const total = Number(Math.max(0, subtotal - discountAmount + deliveryFee).toFixed(2));
+  const total = Number(Math.max(0, subtotal - discountAmount).toFixed(2));
 
   const finalOrderNote =
     appliedCoupon && discountAmount > 0
@@ -533,26 +533,18 @@ export function validateAndPriceOrderPayload(
     body.regionMinOrderAmount !== null &&
     body.regionMinOrderAmount !== '' &&
     Number.isFinite(Number(body.regionMinOrderAmount));
-  const regionMin = hasServerRegionMin
+  const requiredMin = hasServerRegionMin
     ? Math.max(0, Math.min(100000, Number(body.regionMinOrderAmount)))
     : getMinOrderAmountForAddress(String(body.neighborhood || ''), customerAddress);
-  const distanceMin = Math.max(0, Math.min(100000, Number(body.distanceMinOrderAmount) || 0));
-  const requiredMin = Math.max(regionMin, distanceMin);
-  // Minimum sepet tutarı kontrolü teslimat ücreti hariç ürün tutarı üzerinden yapılır
-  const productTotal = Number(Math.max(0, subtotal - discountAmount).toFixed(2));
-  if (productTotal < requiredMin) {
-    const kmVal = Number(body.distanceKmForValidation);
-    if (distanceMin > regionMin && Number.isFinite(kmVal) && kmVal > 0) {
-      throw new ValidationError(
-        `Adresiniz dükkanımıza ${kmVal} km uzaklıkta olduğu için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
-      );
-    }
+  // Minimum sepet tutarı kontrolü yalnızca seçilen bölgenin sepet alt limiti üzerinden yapılır
+  const productTotal = total;
+  if (requiredMin > 0 && productTotal < requiredMin) {
     const effectiveRegionName =
       typeof body.effectiveRegionName === 'string' && body.effectiveRegionName.trim()
         ? body.effectiveRegionName.trim()
         : 'Seçilen bölge';
     throw new ValidationError(
-      `${effectiveRegionName} için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
+      `${effectiveRegionName} bölgesi için minimum sepet tutarı ₺${requiredMin.toLocaleString('tr-TR')}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
     );
   }
 

@@ -9,7 +9,6 @@ import {
   DEFAULT_NEIGHBORHOOD_NAME,
   getRestaurantStatus,
   TORBALI_NEIGHBORHOODS,
-  MIN_ORDER_AMOUNT,
   findNeighborhoodByName
 } from '@/lib/openingHours';
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
@@ -172,7 +171,8 @@ export default function CheckoutModal() {
     );
   };
 
-  // Dükkan sabit koordinatı ↔ seçilen bölge / açık adres / GPS arası mesafe ve teslimat ücreti
+  // Dükkan sabit koordinatı ↔ seçilen bölge / açık adres / GPS arası arka plan mesafe ve bölge alt limit kontrolü
+  // Bölgesel siparişlerde fiyat artışı / teslimat ücreti uygulanmaz (daima ₺0).
   const quoteAddress = address.trim() ? `[${neighborhood}] ${address.trim()}` : `[${neighborhood}]`;
   const deliveryState = useDeliveryQuote(quoteAddress, neighborhood, grandTotal, {
     enabled: Boolean(isCheckoutModalOpen && currentUser),
@@ -181,21 +181,19 @@ export default function CheckoutModal() {
   });
   const deliveryQuote = deliveryState.quote;
   const isOutOfRange = Boolean(deliveryQuote?.outOfRange);
-  const deliveryFee = deliveryQuote && !isOutOfRange ? Number(deliveryQuote.fee) || 0 : 0;
   const selectedNh =
     findNeighborhoodByName(neighborhood) ||
     findNeighborhoodByName(DEFAULT_NEIGHBORHOOD_NAME) ||
     TORBALI_NEIGHBORHOODS[0];
-  const staticRegionMin = typeof selectedNh?.minAmount === 'number' ? selectedNh.minAmount : MIN_ORDER_AMOUNT;
-  const distanceMinOrder = deliveryQuote && !isOutOfRange ? Math.max(0, Number(deliveryQuote.minOrderAmount) || 0) : 0;
+  const staticRegionMin = typeof selectedNh?.minAmount === 'number' ? selectedNh.minAmount : 0;
   const regionMinOrder =
     deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
       ? Math.max(0, deliveryQuote.regionMinOrder)
       : staticRegionMin;
-  const effectiveMinOrder = Math.max(regionMinOrder, distanceMinOrder);
-  const isBelowMinOrder = grandTotal < effectiveMinOrder;
+  const effectiveMinOrder = regionMinOrder;
+  const isBelowMinOrder = effectiveMinOrder > 0 && grandTotal < effectiveMinOrder;
   const missingForMinOrder = Math.max(0, Number((effectiveMinOrder - grandTotal).toFixed(2)));
-  const totalWithDelivery = Number((grandTotal + deliveryFee).toFixed(2));
+  const totalWithDelivery = Number(grandTotal.toFixed(2));
 
   if (!isCheckoutModalOpen) return null;
 
@@ -430,23 +428,16 @@ export default function CheckoutModal() {
       findNeighborhoodByName(neighborhood) ||
       findNeighborhoodByName(DEFAULT_NEIGHBORHOOD_NAME) ||
       TORBALI_NEIGHBORHOODS[0];
-    const fallbackNhMin = typeof selectedNhObj?.minAmount === 'number' ? selectedNhObj.minAmount : MIN_ORDER_AMOUNT;
-    const neighborhoodMin =
+    const fallbackNhMin = typeof selectedNhObj?.minAmount === 'number' ? selectedNhObj.minAmount : 0;
+    const requiredMin =
       deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
         ? Math.max(0, deliveryQuote.regionMinOrder)
         : fallbackNhMin;
-    const requiredMin = Math.max(neighborhoodMin, distanceMinOrder);
 
-    if (grandTotal < requiredMin) {
-      if (distanceMinOrder > neighborhoodMin && deliveryQuote?.distanceKm) {
-        setErrorMsg(
-          `Adresiniz dükkanımıza ${deliveryQuote.distanceKm} km uzaklıkta olduğu için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${grandTotal.toFixed(2)}). Devam etmek için sepetinize en az ₺${(requiredMin - grandTotal).toFixed(2)} daha ekleyin.`
-        );
-      } else {
-        setErrorMsg(
-          `${selectedNhObj.name} için minimum paket servis tutarı ₺${requiredMin}.00'dir (Sepetiniz: ₺${grandTotal.toFixed(2)}).`
-        );
-      }
+    if (requiredMin > 0 && grandTotal < requiredMin) {
+      setErrorMsg(
+        `${selectedNhObj.name} bölgesi için minimum sepet tutarı ₺${requiredMin.toLocaleString('tr-TR')}'dir (Sepetiniz: ₺${grandTotal.toFixed(2)}). Devam etmek için sepetinize en az ₺${(requiredMin - grandTotal).toFixed(2)} daha ekleyin.`
+      );
       return;
     }
 
@@ -568,7 +559,6 @@ export default function CheckoutModal() {
       // Saat 03:00 - 10:00 arasında WhatsApp bildirim mesajı ASLA tetiklenmez
       if (sendViaWhatsApp && restaurantStatus.isOpen) {
         const finalOrderTotal = Number(createdOrder.total ?? totalWithDelivery);
-        const finalDeliveryFee = Number(createdOrder.deliveryFee ?? deliveryFee) || 0;
         const itemsText = items
           .map(
             (i) =>
@@ -589,8 +579,7 @@ export default function CheckoutModal() {
             ? `🎟️ *Kupon (${coupon.code}):* -₺${Number(discountAmount).toFixed(2)}\n`
             : '') +
           `💰 *Toplam:* ₺${finalOrderTotal.toFixed(2)}\n` +
-          `🛵 *Paket Servis:* ${finalDeliveryFee > 0 ? `₺${finalDeliveryFee.toFixed(2)}` : 'Ücretsiz'}` +
-          (deliveryQuote?.distanceKm ? ` (${deliveryQuote.distanceKm} km)` : '')
+          `🛵 *Paket Servis:* Ücretsiz`
         );
         window.open(`https://wa.me/905521045535?text=${waMsg}`, '_blank');
       }
@@ -792,8 +781,7 @@ export default function CheckoutModal() {
                   Teslimat Bölgesi / Mahalle <span className="text-rose-500">*</span>
                 </label>
                 <span className={`text-[11px] font-bold ${isBelowMinOrder ? 'text-rose-600' : effectiveMinOrder === 0 ? 'text-emerald-600' : 'text-brand-600'}`}>
-                  {effectiveMinOrder === 0 ? 'Alt Limit: Ücretsiz' : `Min: ₺${effectiveMinOrder}`}
-                  {distanceMinOrder > regionMinOrder ? ' (Mesafe Şartı)' : ''}
+                  {effectiveMinOrder === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${effectiveMinOrder.toLocaleString('tr-TR')}`}
                 </span>
               </div>
               <select
@@ -803,7 +791,7 @@ export default function CheckoutModal() {
               >
                 {TORBALI_NEIGHBORHOODS.map((nh) => (
                   <option key={nh.name} value={nh.name}>
-                    {nh.name} &bull; {nh.minAmount === 0 ? 'Ücretsiz (Alt Limit Yok)' : `Min: ₺${nh.minAmount}`} ({nh.estimate})
+                    {nh.name} &bull; {nh.minAmount === 0 ? 'Alt Limit Yok' : `Min. Sepet: ₺${nh.minAmount.toLocaleString('tr-TR')}`} ({nh.estimate})
                   </option>
                 ))}
               </select>
@@ -965,9 +953,9 @@ export default function CheckoutModal() {
                   İndirim: -₺{Number(discountAmount).toFixed(2)}
                 </span>
               )}
-              {deliveryQuote?.enabled && !isOutOfRange && (
-                <span className="text-[10px] font-bold text-stone-500 leading-tight">
-                  Teslimat: {deliveryFee > 0 ? `+₺${deliveryFee.toFixed(2)}` : 'Ücretsiz'}
+              {!isOutOfRange && (
+                <span className="text-[10px] font-bold text-emerald-600 leading-tight">
+                  Teslimat: Ücretsiz
                 </span>
               )}
               <span className="text-base font-black text-brand-600 leading-tight">₺{totalWithDelivery.toFixed(2)}</span>
@@ -985,9 +973,7 @@ export default function CheckoutModal() {
             <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
               <i className="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
               <span>
-                {distanceMinOrder > regionMinOrder && deliveryQuote?.distanceKm
-                  ? `Adresiniz ${deliveryQuote.distanceKm} km uzaklıkta olduğu için minimum sipariş tutarı ₺${effectiveMinOrder.toFixed(0)}'dir. Devam etmek için sepetinize ₺${missingForMinOrder.toFixed(2)} daha ekleyin.`
-                  : `${selectedNh.name} için minimum sipariş tutarı ₺${effectiveMinOrder.toFixed(0)}'dir. Devam etmek için sepetinize ₺${missingForMinOrder.toFixed(2)} daha ekleyin.`}
+                {selectedNh.name} bölgesi için minimum sepet tutarı ₺{effectiveMinOrder.toLocaleString('tr-TR')}&apos;dir. Devam etmek için sepetinize <strong>₺{missingForMinOrder.toFixed(2)}</strong> daha ekleyin.
               </span>
             </div>
           )}

@@ -4,9 +4,14 @@ import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleCart, openCheckoutModal, openAuthModal, showMessageModal } from '@/store/slices/uiSlice';
 import { changeQuantity, removeItem, applyCoupon, removeCoupon, addToCart, VALID_COUPONS } from '@/store/slices/cartSlice';
-import { getRestaurantStatus, MIN_ORDER_AMOUNT } from '@/lib/openingHours';
+import {
+  getRestaurantStatus,
+  extractBracketNeighborhood,
+  findNeighborhoodByName,
+  getEffectiveRegionMinAmount
+} from '@/lib/openingHours';
 import { resolveSauceImage, resolveExtraImage } from '@/lib/productOptionsDefaults';
-import { DEFAULT_DELIVERY_SETTINGS, describeDeliveryTariff, normalizeDeliverySettings } from '@/lib/deliveryPricing';
+import { DEFAULT_DELIVERY_SETTINGS, normalizeDeliverySettings } from '@/lib/deliveryPricing';
 
 function extractCartItemSelections(item) {
   const rawDetails = typeof item?.details === 'string' ? item.details : '';
@@ -150,6 +155,16 @@ export default function CartDrawer() {
   }, [isCartOpen]);
 
   if (!isCartOpen) return null;
+
+  const userBracketRegion = extractBracketNeighborhood(currentUser?.address || '');
+  const userRegionObj = userBracketRegion ? findNeighborhoodByName(userBracketRegion) : null;
+  const userRegionMin = userRegionObj
+    ? getEffectiveRegionMinAmount(userRegionObj.name, deliverySettings?.regionMinAmounts || {})
+    : null;
+  const missingForUserRegion =
+    typeof userRegionMin === 'number' && userRegionMin > 0 && grandTotal < userRegionMin
+      ? Math.max(0, Number((userRegionMin - grandTotal).toFixed(2)))
+      : 0;
 
   const liveCrossSells = (() => {
     const catalog = Array.isArray(allProducts) ? allProducts : [];
@@ -481,25 +496,36 @@ export default function CartDrawer() {
               </div>
             )}
 
-            {/* Asgari Paket Servis Limiti Kontrolü */}
-            {items.length > 0 && grandTotal < MIN_ORDER_AMOUNT && (
-              <div className="bg-rose-50 border border-rose-200/90 rounded-2xl p-3 text-xs space-y-2">
-                <div className="flex items-center justify-between font-bold text-rose-800">
-                  <span className="flex items-center gap-1.5">
-                    <i className="fa-solid fa-triangle-exclamation text-rose-600"></i>
-                    <span>Min. Paket Servis: ₺{MIN_ORDER_AMOUNT}</span>
+            {/* Bölgesel Minimum Sepet Tutarı Bilgilendirmesi */}
+            {items.length > 0 && userRegionObj && userRegionMin > 0 && grandTotal < userRegionMin && (
+              <div className="bg-amber-50 border border-amber-200/90 rounded-2xl p-3 text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2 font-bold text-amber-950">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <i className="fa-solid fa-basket-shopping text-amber-600 shrink-0"></i>
+                    <span className="truncate">{userRegionObj.name} Min. Sepet: ₺{userRegionMin.toLocaleString('tr-TR')}</span>
                   </span>
-                  <span className="text-rose-600">Kalan: ₺{(MIN_ORDER_AMOUNT - grandTotal).toFixed(2)}</span>
+                  <span className="text-rose-600 shrink-0">Kalan: ₺{missingForUserRegion.toFixed(2)}</span>
                 </div>
-                <div className="w-full bg-rose-200/80 h-1.5 rounded-full overflow-hidden">
+                <div className="w-full bg-amber-200/80 h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-rose-500 h-full rounded-full transition-all duration-300"
-                    style={{ width: `${Math.min(100, (grandTotal / MIN_ORDER_AMOUNT) * 100)}%` }}
+                    className="bg-amber-500 h-full rounded-full transition-all duration-300"
+                    style={{ width: `${Math.min(100, (grandTotal / userRegionMin) * 100)}%` }}
                   />
                 </div>
-                <p className="text-[10px] text-rose-700 leading-tight">
-                  Torbalı içi kapıya sıcak teslimat için sepetinize ₺{(MIN_ORDER_AMOUNT - grandTotal).toFixed(2)} tutarında ürün daha ekleyiniz.
+                <p className="text-[10px] text-amber-900 leading-tight">
+                  Teslimat ücretsizdir. Kayıtlı bölgeniz için sepetinize ₺{missingForUserRegion.toFixed(2)} tutarında ürün daha ekleyebilir veya devam ederek farklı teslimat bölgesi seçebilirsiniz.
                 </p>
+              </div>
+            )}
+
+            {items.length > 0 && userRegionObj && (userRegionMin === 0 || grandTotal >= userRegionMin) && (
+              <div className="bg-emerald-50/85 border border-emerald-200/80 rounded-xl px-3 py-2 text-[11px] font-bold text-emerald-800 flex items-center gap-2">
+                <i className="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
+                <span>
+                  {userRegionMin === 0
+                    ? `${userRegionObj.name} bölgesi için teslimat ücretsiz • Sepet alt limiti yok.`
+                    : `${userRegionObj.name} minimum sepet tutarı (₺${userRegionMin.toLocaleString('tr-TR')}) karşılandı.`}
+                </span>
               </div>
             )}
 
@@ -521,15 +547,11 @@ export default function CartDrawer() {
               <div className="space-y-0.5">
                 <div className="flex justify-between">
                   <span>Paket Servis Ücreti</span>
-                  {deliverySettings.deliveryPricingEnabled ? (
-                    <span className="text-amber-700 font-bold">Adrese göre hesaplanır</span>
-                  ) : (
-                    <span className="text-emerald-600 font-bold">Ücretsiz</span>
-                  )}
+                  <span className="text-emerald-600 font-bold">Ücretsiz</span>
                 </div>
-                {deliverySettings.deliveryPricingEnabled && (
+                {!userRegionObj && (
                   <p className="text-[10px] text-stone-500 text-right leading-snug">
-                    {describeDeliveryTariff(deliverySettings)}
+                    Ek teslimat ücreti yoktur; minimum sepet tutarı teslimat bölgesine göre belirlenir.
                   </p>
                 )}
               </div>
@@ -560,9 +582,9 @@ export default function CartDrawer() {
                 dispatch(openCheckoutModal());
               }}
               id="checkout-btn"
-              disabled={items.length === 0 || grandTotal < MIN_ORDER_AMOUNT}
+              disabled={items.length === 0}
               className={`w-full font-bold py-3.5 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${
-                items.length === 0 || grandTotal < MIN_ORDER_AMOUNT
+                items.length === 0
                   ? 'bg-stone-300 text-stone-500 cursor-not-allowed shadow-none'
                   : 'bg-brand-500 hover:bg-brand-600 text-white shadow-brand-500/20'
               }`}
@@ -570,8 +592,6 @@ export default function CartDrawer() {
               <span>
                 {items.length === 0
                   ? 'Sepetiniz Boş'
-                  : grandTotal < MIN_ORDER_AMOUNT
-                  ? `Min. Sipariş ₺${MIN_ORDER_AMOUNT} (₺${(MIN_ORDER_AMOUNT - grandTotal).toFixed(2)} Eksik)`
                   : !restaurantStatus.isOpen
                   ? '10:00 İçin Siparişi Tamamla'
                   : 'Siparişi Tamamla'}

@@ -12,7 +12,6 @@ import { login } from '@/store/slices/authSlice';
 import { formatTurkishPhoneInput, isValidTurkishPhone, toWhatsAppPhone } from '@/lib/phoneUtils';
 import {
   DEFAULT_NEIGHBORHOOD_NAME,
-  MIN_ORDER_AMOUNT,
   TORBALI_NEIGHBORHOODS,
   findNeighborhoodByName
 } from '@/lib/openingHours';
@@ -382,7 +381,7 @@ export default function AuthModal() {
         setPendingToken('');
         dispatch(closeAuthModal());
 
-        if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
+        if (cartItems.length > 0) {
           dispatch(openCheckoutModal());
         } else {
           dispatch(
@@ -462,7 +461,7 @@ export default function AuthModal() {
         dispatch(login({ email: json.data.user.email || loginEmail, pass: loginPass, user: json.data.user }));
         dispatch(closeAuthModal());
 
-        if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
+        if (cartItems.length > 0) {
           dispatch(openCheckoutModal());
         } else {
           dispatch(
@@ -1039,7 +1038,7 @@ export default function AuthModal() {
       setEmailVerifyInfo('');
       dispatch(closeAuthModal());
 
-      if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
+      if (cartItems.length > 0) {
         dispatch(openCheckoutModal());
       } else {
         dispatch(

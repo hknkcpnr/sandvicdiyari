@@ -3485,7 +3485,7 @@ export default function AdminDashboardPage() {
                               {parsedDelivery.distanceKm !== null && (
                                 <span
                                   className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md font-extrabold text-[10px] shrink-0"
-                                  title="Dükkana olan tahmini araç yolu mesafesi ve teslimat ücreti"
+                                  title="Dükkana olan tahmini araç yolu mesafesi"
                                 >
                                   <i className="fa-solid fa-route text-amber-600 text-[9px]"></i>
                                   <span>{parsedDelivery.distanceKm} km</span>
