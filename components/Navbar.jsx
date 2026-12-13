@@ -151,20 +151,8 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* Sağ Bölüm (Masaüstü Canlı Takip, Bildirimler, Sepet ve Kullanıcı) */}
+          {/* Sağ Bölüm (Bildirimler, Sepet, Kullanıcı ve Masaüstü Canlı Takip) */}
           <div className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 shrink-0">
-            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Masaüstünde Header, Mobilde Açılır Menüde) */}
-            <button
-              type="button"
-              onClick={() => dispatch(openTrackOrderModal())}
-              className="hidden md:flex group px-2.5 py-1.5 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/80 transition-colors items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
-              title="Sipariş No ve Telefonunuz ile Canlı Sipariş Sorgula"
-              aria-label="Sipariş Takibi"
-            >
-              <i className="fa-solid fa-location-crosshairs text-amber-600 text-sm"></i>
-              <span className="text-xs lg:text-sm font-bold">Sipariş Takibi</span>
-            </button>
-
             {/* Müşteri Bildirim Merkezi Zili */}
             <CustomerNotificationBell />
 
@@ -339,6 +327,18 @@ export default function Navbar() {
                 </button>
               )}
             </div>
+
+            {/* Canlı Sipariş Sorgula / Sipariş Takibi (Masaüstünde En Sağda, Mobilde Açılır Menüde) */}
+            <button
+              type="button"
+              onClick={() => dispatch(openTrackOrderModal())}
+              className="hidden md:flex group items-center gap-2 bg-amber-50 hover:bg-amber-500 text-amber-900 hover:text-white px-3.5 py-2.5 rounded-2xl font-bold text-xs tracking-wide border border-amber-300/90 hover:border-amber-500 shadow-2xs hover:shadow-md transition-all cursor-pointer shrink-0 whitespace-nowrap active:scale-95"
+              title="Sipariş No ve Telefonunuz ile Canlı Sipariş Sorgula"
+              aria-label="Sipariş Takibi"
+            >
+              <i className="fa-solid fa-location-crosshairs text-amber-600 group-hover:text-white text-xs transition-colors"></i>
+              <span>Sipariş Takibi</span>
+            </button>
 
             {/* Mobil Menü Butonu (Ferah & İri İkonlu) */}
             <button
