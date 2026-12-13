@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import {
   closeOptionsModal,
-  openAuthModal,
   adjustSauceCount,
   showMessageModal
 } from '@/store/slices/uiSlice';
@@ -27,6 +26,10 @@ import {
   CACHE_TTL_LONG
 } from '@/lib/browserDataCache';
 
+const INLINE_INGREDIENT_LIMIT = 4;
+const INLINE_SAUCE_LIMIT = 2;
+const INLINE_EXTRA_LIMIT = 6;
+
 function extractProductIngredients(product) {
   if (!product) return [];
   if (Array.isArray(product.ingredients) && product.ingredients.length > 0) {
@@ -43,8 +46,6 @@ function extractProductIngredients(product) {
   const rawDesc = String(product.description || product.desc || '').trim();
   const descLower = rawDesc.toLocaleLowerCase('tr-TR');
 
-  // Menü ürünlerinde açıklama sadece "Maxi Karışık Sandviç + Patates + İçecek" şeklindeyse
-  // sandviçin içindekilerini de çıkarılabilir etiket olarak sun
   if (
     (nameLower.includes('maxi karışık') || descLower.includes('maxi karışık')) &&
     !descLower.includes('sosis') &&
@@ -160,12 +161,15 @@ export default function OptionsModal() {
   const { isOptionsModalOpen, selectedProductForOptions, sauceCounts } = useSelector(
     (state) => state.ui
   );
-  const { currentUser } = useSelector((state) => state.auth);
   const allProducts = useSelector((state) => state.product.items);
 
+  const [productQty, setProductQty] = useState(1);
   const [selectedDrink, setSelectedDrink] = useState('Ayran');
   const [suggestedDrinkCounts, setSuggestedDrinkCounts] = useState({});
-  const [activeTab, setActiveTab] = useState('customize'); // 'customize' | 'drinks'
+  // activeOverlay: null | 'ingredients' | 'sauces' | 'extras' | 'menuDrink' | 'extraDrinks'
+  const [activeOverlay, setActiveOverlay] = useState(null);
+  const [drinkSearch, setDrinkSearch] = useState('');
+
   const [saucesList, setSaucesList] = useState([]);
   const [freeSauceLimit, setFreeSauceLimit] = useState(DEFAULT_PRODUCT_OPTIONS.freeSauceLimit ?? 2);
   const [extraSaucePrice, setExtraSaucePrice] = useState(DEFAULT_PRODUCT_OPTIONS.extraSaucePrice ?? 5);
@@ -181,7 +185,9 @@ export default function OptionsModal() {
 
   useEffect(() => {
     if (isOptionsModalOpen) {
-      setActiveTab('customize');
+      setProductQty(1);
+      setActiveOverlay(null);
+      setDrinkSearch('');
       setRemovedIngredients([]);
       setSuggestedDrinkCounts({});
       setNote('');
@@ -197,7 +203,24 @@ export default function OptionsModal() {
     }
   }, [isOptionsModalOpen, selectedProductForOptions?.id]);
 
-  // Fetch dynamic options using browser cache (instant open, syncs on updates or >2 min stale)
+  // ESC tuşu ile önce üst pencereyi, yoksa ana modalı kapat
+  useEffect(() => {
+    if (!isOptionsModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (activeOverlay) {
+          e.stopPropagation();
+          setActiveOverlay(null);
+        } else {
+          dispatch(closeOptionsModal());
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOptionsModalOpen, activeOverlay, dispatch]);
+
+  // Dinamik opsiyonları yükle (tarayıcı önbellekli)
   useEffect(() => {
     let isMounted = true;
 
@@ -300,7 +323,7 @@ export default function OptionsModal() {
     };
   }, [isOptionsModalOpen]);
 
-  // Menü boyutu veya ürüne özel liste değiştiğinde ilk uygun içeceği otomatik seç
+  // Menü boyutu değiştiğinde uygun ilk içeceği otomatik seç
   useEffect(() => {
     if (!isOptionsModalOpen || !selectedProductForOptions || selectedProductForOptions.category !== 'menu') return;
     const tierList = getEffectiveMenuDrinks(
@@ -319,6 +342,14 @@ export default function OptionsModal() {
   const isMenu = selectedProductForOptions.category === 'menu';
   const isDrink = selectedProductForOptions.category === 'drink';
   const menuTier = isMenu ? getMenuSizeTier(selectedProductForOptions) : '1';
+  const portionBadgeLabel = isMenu
+    ? `${menuTier} Kişilik`
+    : selectedProductForOptions.category === 'sandwich'
+    ? 'Sandviç'
+    : selectedProductForOptions.category === 'snack'
+    ? 'Atıştırmalık'
+    : 'Tekli Ürün';
+
   const activeMenuDrinkItems = isMenu
     ? (() => {
         const tierList = getEffectiveMenuDrinks(
@@ -330,6 +361,7 @@ export default function OptionsModal() {
         return drinkOptions.map((name, i) => ({ id: `dr-${i}`, name, price: 0, isAvailable: true }));
       })()
     : [];
+
   const selectedMenuDrinkObj = isMenu
     ? activeMenuDrinkItems.find((d) => d.name === selectedDrink) || activeMenuDrinkItems[0] || null
     : null;
@@ -349,10 +381,18 @@ export default function OptionsModal() {
     );
   };
 
-  // İçecek harici tüm ürünlerde (tekli veya menü) yanına birden fazla soğuk içecek eklenebilir
+  // İçecek harici ürünlerde yanına soğuk içecek eklenebilir
   const suggestedDrinks = !isDrink
     ? (allProducts || []).filter((p) => p.category === 'drink' && p.isAvailable !== false)
     : [];
+
+  const filteredSuggestedDrinks = drinkSearch.trim()
+    ? suggestedDrinks.filter((d) =>
+        String(d.name || '')
+          .toLocaleLowerCase('tr-TR')
+          .includes(drinkSearch.trim().toLocaleLowerCase('tr-TR'))
+      )
+    : suggestedDrinks;
 
   const selectedSuggestedDrinks = suggestedDrinks
     .map((d) => ({
@@ -380,7 +420,6 @@ export default function OptionsModal() {
     });
   };
 
-  // Only show available sauces and extras to the customer
   const availableSauces = (saucesList || []).filter((s) => s.isAvailable !== false);
   const availableExtras = (extras || []).filter((e) => e.isAvailable !== false);
 
@@ -391,21 +430,24 @@ export default function OptionsModal() {
   const paidSauceCount = Math.max(0, totalSauceCount - freeSauceLimit);
   const extraSauceCost = paidSauceCount * extraSaucePrice;
 
-  const extrasCost = extras
-    .filter((e) => e.checked && e.isAvailable !== false)
-    .reduce((sum, e) => sum + (Number(e.price) || 0), 0);
+  const checkedExtrasList = availableExtras.filter((e) => e.checked);
+  const selectedExtrasCount = checkedExtrasList.length;
+  const extrasCost = checkedExtrasList.reduce((sum, e) => sum + (Number(e.price) || 0), 0);
 
-  const currentTotalPrice =
+  const unitCustomizedPrice =
     Number(selectedProductForOptions.price || 0) +
     extrasCost +
     extraSauceCost +
-    suggestedDrinksCost +
     drinkExtraCost;
 
-  const handleToggleExtra = (index) => {
+  const grandSelectionTotal = unitCustomizedPrice * productQty + suggestedDrinksCost;
+
+  const handleToggleExtraByItem = (targetExtra) => {
     setExtras((prev) =>
-      prev.map((extra, i) =>
-        i === index ? { ...extra, checked: !extra.checked } : extra
+      prev.map((e) =>
+        (e.id && e.id === targetExtra.id) || e.name === targetExtra.name
+          ? { ...e, checked: !e.checked }
+          : e
       )
     );
   };
@@ -432,6 +474,26 @@ export default function OptionsModal() {
     return next;
   })();
 
+  const includedIngredientCount = Math.max(
+    0,
+    productIngredients.filter((ing) => !removedIngredients.includes(ing)).length
+  );
+
+  const inlineIngredients = productIngredients.slice(0, INLINE_INGREDIENT_LIMIT);
+  const hiddenIngredientCount = Math.max(0, productIngredients.length - INLINE_INGREDIENT_LIMIT);
+
+  const inlineSauces = availableSauces.slice(0, INLINE_SAUCE_LIMIT);
+  const hiddenSauceCount = Math.max(0, availableSauces.length - INLINE_SAUCE_LIMIT);
+  const hiddenSelectedSauceCount = availableSauces
+    .slice(INLINE_SAUCE_LIMIT)
+    .reduce((sum, s) => sum + (Number(sauceCounts[s.id || s.key || s.name]) || 0), 0);
+
+  const inlineExtras = availableExtras.slice(0, INLINE_EXTRA_LIMIT);
+  const hiddenExtraCount = Math.max(0, availableExtras.length - INLINE_EXTRA_LIMIT);
+  const hiddenCheckedExtraCount = availableExtras
+    .slice(INLINE_EXTRA_LIMIT)
+    .filter((e) => e.checked).length;
+
   const handleToggleIngredient = (ingredient) => {
     setRemovedIngredients((prev) =>
       prev.includes(ingredient)
@@ -450,7 +512,6 @@ export default function OptionsModal() {
         image: resolveExtraImage(e) || '',
       }));
 
-    // Build sauceLabels and sauceImages maps for dynamic cart, thumbnail, and adisyon display
     const sauceLabels = {};
     const sauceImages = {};
     (saucesList || []).forEach((s) => {
@@ -463,6 +524,7 @@ export default function OptionsModal() {
     dispatch(
       addToCart({
         product: selectedProductForOptions,
+        quantity: productQty,
         sauces: sauceCounts,
         sauceLabels,
         sauceImages,
@@ -476,7 +538,6 @@ export default function OptionsModal() {
       })
     );
 
-    // Seçilen tüm ek içecekleri adetleriyle birlikte sepete ekle
     selectedSuggestedDrinks.forEach(({ product: drinkProd, quantity }) => {
       dispatch(
         addToCart({
@@ -497,13 +558,15 @@ export default function OptionsModal() {
         title: 'Sepete Eklendi! 🥪',
         text:
           totalSuggestedDrinkCount > 0
-            ? `${selectedProductForOptions.name} ve ${totalSuggestedDrinkCount} adet içecek sepetinize eklendi!`
-            : `${selectedProductForOptions.name} sepetinize eklendi!`,
+            ? `${productQty > 1 ? `${productQty}× ` : ''}${selectedProductForOptions.name} ve ${totalSuggestedDrinkCount} adet içecek sepetinize eklendi!`
+            : `${productQty > 1 ? `${productQty}× ` : ''}${selectedProductForOptions.name} sepetinize eklendi!`,
         type: 'success',
       })
     );
-    // Reset form state
-    setActiveTab('customize');
+
+    setProductQty(1);
+    setActiveOverlay(null);
+    setDrinkSearch('');
     setNote('');
     setRemovedIngredients([]);
     setSuggestedDrinkCounts({});
@@ -513,13 +576,124 @@ export default function OptionsModal() {
     setExtras((prev) => prev.map((e) => ({ ...e, checked: false })));
   };
 
-  const hasDrinkTab = isMenu || (!isDrink && suggestedDrinks.length > 0);
-  const effectiveTab = hasDrinkTab ? activeTab : 'customize';
+  const hasDrinkSection = isMenu || (!isDrink && suggestedDrinks.length > 0);
 
   const prepBadgeText = (() => {
     const raw = String(selectedProductForOptions.prepTime || '15 dk').trim();
     return /^tahmini/i.test(raw) ? raw : `Tahmini ${raw}`;
   })();
+
+  const renderExtraCard = (extra) => {
+    const extraKey = extra.id || extra.name;
+    const extraImg = resolveExtraImage(extra);
+    const isChecked = Boolean(extra.checked);
+    return (
+      <button
+        key={extraKey}
+        type="button"
+        onClick={() => handleToggleExtraByItem(extra)}
+        className={`flex items-center justify-between px-3 py-2.5 rounded-2xl border text-left transition-all cursor-pointer gap-2.5 ${
+          isChecked
+            ? 'border-amber-500 bg-amber-50/60 ring-1 ring-amber-400/40 shadow-xs'
+            : 'border-stone-200/90 bg-white hover:border-amber-300 hover:bg-stone-50/50'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          {extraImg ? (
+            <img
+              src={extraImg}
+              alt={extra.name}
+              loading="lazy"
+              decoding="async"
+              className="w-8 h-8 rounded-xl object-cover bg-stone-50 border border-stone-100 shrink-0"
+            />
+          ) : (
+            <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
+              <i className="fa-solid fa-cheese"></i>
+            </span>
+          )}
+          <div className="min-w-0">
+            <span className="block text-xs font-extrabold text-stone-900 truncate">
+              {extra.name}
+            </span>
+            <span className="block text-xs font-black text-amber-500 leading-tight mt-0.5">
+              +₺{formatShortPrice(extra.price)}
+            </span>
+          </div>
+        </div>
+
+        <span
+          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+            isChecked
+              ? 'bg-amber-500 border-amber-500 text-white'
+              : 'bg-white border-stone-300 text-transparent'
+          }`}
+        >
+          <i className="fa-solid fa-check text-[10px]"></i>
+        </span>
+      </button>
+    );
+  };
+
+  const renderSauceRow = (s, boxed = false) => {
+    const sKey = s.id || s.key || s.name;
+    const label = s.name || s.label;
+    const count = Number(sauceCounts[sKey]) || 0;
+    const sauceImg = resolveSauceImage(s);
+    return (
+      <div
+        key={sKey}
+        className={`flex items-center justify-between gap-2 ${
+          boxed
+            ? `p-2.5 rounded-2xl border transition-colors ${
+                count > 0
+                  ? 'border-amber-400 bg-amber-50/50'
+                  : 'border-stone-200/90 bg-white hover:border-stone-300'
+              }`
+            : 'py-1'
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          {sauceImg ? (
+            <img
+              src={sauceImg}
+              alt={label}
+              loading="lazy"
+              decoding="async"
+              className="w-7 h-7 rounded-full object-cover border border-stone-200/80 bg-stone-50 shrink-0"
+            />
+          ) : (
+            <span className="w-7 h-7 rounded-full bg-rose-50 border border-rose-200/70 text-rose-500 flex items-center justify-center text-xs shrink-0">
+              <i className="fa-solid fa-bottle-droplet"></i>
+            </span>
+          )}
+          <span className="text-xs font-bold text-stone-800 truncate" title={label}>
+            {label}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: -1 }))}
+            className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-xs font-bold text-stone-600 transition-colors cursor-pointer"
+          >
+            -
+          </button>
+          <span className="text-xs font-black text-stone-900 w-5 text-center">
+            {count}
+          </span>
+          <button
+            type="button"
+            onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: 1 }))}
+            className="w-6 h-6 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-200/80 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -527,11 +701,13 @@ export default function OptionsModal() {
       onClick={(e) => {
         if (e.target === e.currentTarget) dispatch(closeOptionsModal());
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-2 lg:p-3 bg-stone-900/65 backdrop-blur-xs overflow-hidden animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 lg:p-4 bg-stone-950/70 backdrop-blur-xs overflow-hidden animate-in fade-in duration-200"
     >
-      <div className="bg-[#FAF9F7] rounded-2xl sm:rounded-[28px] max-w-[700px] lg:max-w-5xl xl:max-w-[1220px] w-full shadow-2xl flex flex-col lg:flex-row max-h-[96dvh] lg:max-h-[95dvh] overflow-hidden border border-stone-200/80 relative">
-        {/* SOL VİTRİN PANELİ */}
-        <div className="shrink-0 lg:w-[275px] xl:w-[300px] bg-stone-950 relative overflow-hidden flex flex-col justify-between text-left min-h-[140px] sm:min-h-[165px] lg:min-h-0">
+      <div className="bg-[#FAF9F7] rounded-3xl sm:rounded-[28px] max-w-[720px] lg:max-w-[1060px] xl:max-w-[1140px] w-full shadow-2xl flex flex-col lg:flex-row max-h-[96dvh] lg:max-h-[92dvh] overflow-hidden border border-stone-200/80 relative">
+        {/* ================================================================= */}
+        {/* SOL VİTRİN PANELİ                                                 */}
+        {/* ================================================================= */}
+        <div className="shrink-0 lg:w-[330px] xl:w-[360px] bg-stone-950 relative overflow-hidden flex flex-col justify-between text-left min-h-[165px] sm:min-h-[195px] lg:min-h-0">
           <img
             id="opt-modal-img"
             src={selectedProductForOptions.image}
@@ -543,138 +719,27 @@ export default function OptionsModal() {
             }}
           />
 
-          <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/65 to-stone-950/10 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/55 to-black/25 pointer-events-none" />
 
-          {/* Üst Satır: Tahmini Süre Rozeti & Mobil Kapat */}
-          <div className="relative z-10 flex items-center justify-between gap-2 p-3.5 sm:p-4 lg:p-5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-md shadow-orange-500/30">
-                <i className="fa-regular fa-clock text-[11px]"></i>
-                <span>{prepBadgeText}</span>
-              </span>
+          {/* Üst Rozetler */}
+          <div className="relative z-10 flex items-center justify-between gap-2 p-4 sm:p-5">
+            <span className="inline-flex items-center gap-1.5 bg-stone-900/75 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1.5 rounded-full border border-white/15 shadow-sm">
+              <i className="fa-regular fa-clock text-amber-400 text-[11px]"></i>
+              <span>{prepBadgeText}</span>
+            </span>
+
+            <div className="flex items-center gap-2">
               {selectedProductForOptions.badge && (
-                <span className="inline-flex items-center gap-1 bg-black/55 backdrop-blur-md text-white/95 text-[10px] font-bold px-2.5 py-1 rounded-full border border-white/15">
-                  <i className="fa-solid fa-fire text-amber-400 text-[9px]"></i>
-                  {selectedProductForOptions.badge}
+                <span className="inline-flex items-center gap-1.5 bg-amber-500 text-stone-950 text-[11px] font-extrabold px-3 py-1.5 rounded-full shadow-md">
+                  <i className="fa-solid fa-fire text-stone-950 text-[10px]"></i>
+                  <span>{selectedProductForOptions.badge}</span>
                 </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => dispatch(closeOptionsModal())}
-              className="lg:hidden w-8 h-8 rounded-full bg-black/55 backdrop-blur-md hover:bg-black/75 text-white border border-white/20 flex items-center justify-center shadow-md cursor-pointer transition-colors"
-              title="Kapat"
-            >
-              <i className="fa-solid fa-xmark text-sm"></i>
-            </button>
-          </div>
-
-          {/* Alt Satır: Ürün Başlığı, Açıklama, Fiyat & Taze Sıcak */}
-          <div className="relative z-10 p-3.5 sm:p-4 lg:p-5 pt-8 space-y-2 mt-auto">
-            <div className="space-y-1">
-              <h4
-                id="opt-modal-title"
-                className="font-black text-lg sm:text-2xl lg:text-[26px] text-white leading-tight tracking-tight drop-shadow-sm"
-              >
-                {selectedProductForOptions.name}
-              </h4>
-
-              {(selectedProductForOptions.description || selectedProductForOptions.desc) && (
-                <p className="text-stone-200/90 text-xs sm:text-[13px] leading-snug line-clamp-3">
-                  {selectedProductForOptions.description || selectedProductForOptions.desc}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <div className="flex items-baseline gap-2">
-                <span
-                  id="opt-modal-price"
-                  className="text-2xl lg:text-[30px] font-black text-[#FBBF24] leading-none tracking-tight drop-shadow"
-                >
-                  ₺{formatTrPrice(currentTotalPrice)}
-                </span>
-                {(extrasCost > 0 || extraSauceCost > 0 || suggestedDrinksCost > 0 || drinkExtraCost > 0) && (
-                  <span className="text-xs font-bold text-stone-300/80 line-through">
-                    ₺{formatTrPrice(selectedProductForOptions.price)}
-                  </span>
-                )}
-              </div>
-
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-100 bg-emerald-900/90 backdrop-blur-xs border border-emerald-500/40 px-3 py-1 rounded-full shadow-xs">
-                <i className="fa-solid fa-check text-emerald-300 text-[10px]"></i>
-                <span>Taze &amp; Sıcak</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* SAĞ ÖZELLEŞTİRME PANELİ */}
-        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#FAF9F7]">
-          {/* Masaüstü Üst Başlık */}
-          <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-stone-100 bg-white shrink-0 gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-sm shadow-md shadow-orange-500/25 shrink-0">
-                <i className={`fa-solid ${effectiveTab === 'drinks' ? 'fa-glass-water' : 'fa-burger'}`}></i>
-              </span>
-              <div className="min-w-0">
-                <h5 className="text-sm sm:text-[15px] font-extrabold text-stone-900 leading-tight truncate">
-                  {effectiveTab === 'drinks' ? 'İçeceğini Seç' : 'Siparişini Özelleştir'}
-                </h5>
-                <p className="text-[11px] text-stone-500 font-medium truncate">
-                  {effectiveTab === 'drinks'
-                    ? 'Siparişinin yanına dilediğin kadar soğuk içecek ekle'
-                    : 'İçerik, sos ve ekstra lezzet tercihlerini seç'}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {hasDrinkTab && (
-                <div className="inline-flex items-center p-1 rounded-full bg-stone-100 border border-stone-200/80">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('customize')}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      effectiveTab === 'customize'
-                        ? 'bg-white text-stone-900 shadow-xs'
-                        : 'text-stone-500 hover:text-stone-800'
-                    }`}
-                  >
-                    <i className="fa-solid fa-sliders text-[11px] text-orange-500"></i>
-                    <span>Özelleştir</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('drinks')}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      effectiveTab === 'drinks'
-                        ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    <i className={`fa-solid fa-glass-water text-[11px] ${effectiveTab === 'drinks' ? 'text-white' : 'text-orange-500'}`}></i>
-                    <span>İçeceğini Seç</span>
-                    {totalSuggestedDrinkCount > 0 && (
-                      <span
-                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                          effectiveTab === 'drinks'
-                            ? 'bg-white/25 text-white'
-                            : 'bg-orange-500 text-white'
-                        }`}
-                      >
-                        {totalSuggestedDrinkCount}
-                      </span>
-                    )}
-                  </button>
-                </div>
               )}
 
               <button
                 type="button"
                 onClick={() => dispatch(closeOptionsModal())}
-                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                className="lg:hidden w-8 h-8 rounded-xl bg-black/55 backdrop-blur-md hover:bg-black/75 text-white border border-white/20 flex items-center justify-center shadow-md cursor-pointer transition-colors"
                 title="Kapat"
               >
                 <i className="fa-solid fa-xmark text-sm"></i>
@@ -682,89 +747,127 @@ export default function OptionsModal() {
             </div>
           </div>
 
-          {/* Mobil Sekme Çubuğu */}
-          {hasDrinkTab && (
-            <div className="flex lg:hidden items-center gap-1.5 px-3 py-2 bg-white border-b border-stone-100 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab('customize')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  effectiveTab === 'customize'
-                    ? 'bg-stone-900 text-white shadow-xs'
-                    : 'bg-stone-100 text-stone-600'
-                }`}
-              >
-                <i className="fa-solid fa-sliders text-[11px]"></i>
-                <span>Özelleştir</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('drinks')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  effectiveTab === 'drinks'
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-xs'
-                    : 'bg-orange-50 text-orange-700 border border-orange-200/80'
-                }`}
-              >
-                <i className="fa-solid fa-glass-water text-[11px]"></i>
-                <span>İçeceğini Seç</span>
-                {totalSuggestedDrinkCount > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                      effectiveTab === 'drinks'
-                        ? 'bg-white/25 text-white'
-                        : 'bg-orange-500 text-white'
-                    }`}
-                  >
-                    {totalSuggestedDrinkCount}
-                  </span>
-                )}
-              </button>
-            </div>
-          )}
+          {/* Alt Ürün Özeti ve Başlangıç Fiyatı Kartı */}
+          <div className="relative z-10 p-4 sm:p-5 pt-6 space-y-3 mt-auto">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white bg-emerald-600/85 backdrop-blur-md px-3 py-1 rounded-full shadow-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-200"></span>
+                <span>Taze &amp; Sıcak Servis</span>
+              </span>
 
-          {/* Orta Seçenekler Alanı */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-2.5 sm:px-3.5 sm:py-3 text-left touch-pan-y space-y-2.5">
-            {effectiveTab === 'customize' ? (
-              <>
-            {/* 1. ÜRÜN İÇERİĞİ & SOS SEÇİMİ */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-stretch">
+              <h4
+                id="opt-modal-title"
+                className="font-black text-xl sm:text-2xl lg:text-[26px] text-white leading-tight tracking-tight drop-shadow-sm"
+              >
+                {selectedProductForOptions.name}
+              </h4>
+
+              {(selectedProductForOptions.description || selectedProductForOptions.desc) && (
+                <p className="text-stone-200/90 text-xs leading-relaxed line-clamp-2 lg:line-clamp-3">
+                  {selectedProductForOptions.description || selectedProductForOptions.desc}
+                </p>
+              )}
+            </div>
+
+            <div className="bg-white/12 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+              <div>
+                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-stone-300">
+                  Başlangıç Fiyatı
+                </span>
+                <span
+                  id="opt-modal-price"
+                  className="text-2xl font-black text-[#FBBF24] leading-tight tracking-tight"
+                >
+                  ₺{formatTrPrice(selectedProductForOptions.price)}
+                </span>
+              </div>
+
+              <span className="bg-white/15 border border-white/15 text-white text-[11px] font-bold px-3 py-1 rounded-full shrink-0">
+                {portionBadgeLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ================================================================= */}
+        {/* SAĞ SİPARİŞ DÜZENLEME PANELİ                                      */}
+        {/* ================================================================= */}
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#FAF9F7]">
+          {/* Üst Başlık */}
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-stone-200/70 bg-white shrink-0 gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-sm shadow-sm shadow-amber-500/25 shrink-0">
+                <i className="fa-solid fa-utensils"></i>
+              </span>
+              <div className="min-w-0">
+                <h5 className="text-base sm:text-[17px] font-black text-stone-900 leading-tight truncate">
+                  Siparişi Düzenle
+                </h5>
+                <p className="text-xs text-stone-500 font-medium truncate">
+                  İçerik, sos, ekstra lezzet ve içecek tercihlerini belirle
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => dispatch(closeOptionsModal())}
+              className="hidden lg:flex w-9 h-9 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 text-stone-500 hover:text-stone-900 items-center justify-center shrink-0 cursor-pointer transition-colors"
+              title="Kapat"
+            >
+              <i className="fa-solid fa-xmark text-sm"></i>
+            </button>
+          </div>
+
+          {/* Orta Sadeleştirilmiş İçerik */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-3.5 sm:p-5 text-left touch-pan-y space-y-3.5">
+            {/* 1. SATIR: ÜRÜN/MENÜ İÇERİĞİ + SOS TERCİHİ */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
               {productIngredients.length > 0 && (
-                <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col gap-2">
+                <div className="bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between gap-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
-                      <i className="fa-solid fa-utensils text-orange-500 text-xs"></i>
-                      <span>Ürün İçeriği</span>
-                    </span>
-                    <span className="text-[11px] font-semibold text-orange-500 inline-flex items-center gap-1 shrink-0">
-                      <span>Çıkarmak için dokunun</span>
-                      <i className="fa-solid fa-circle-info text-xs"></i>
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                      <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 truncate">
+                        {isMenu ? 'Menü İçeriği' : 'Ürün İçeriği'}
+                      </span>
+                      <span className="text-[11px] text-stone-400 font-medium shrink-0">
+                        • {includedIngredientCount} malzeme dahil
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {removedIngredients.length > 0 && (
+                        <span className="text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200 px-2 py-0.5 rounded-full">
+                          {removedIngredients.length} çıkarıldı
+                        </span>
+                      )}
+                      {hiddenIngredientCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveOverlay('ingredients')}
+                          className="text-[11px] font-extrabold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          +{hiddenIngredientCount} Daha Fazla
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {productIngredients.map((ing) => {
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {inlineIngredients.map((ing) => {
                       const isRemoved = removedIngredients.includes(ing);
-                      const isSyncedDrinkChip = isMenu && ing === activeMenuDrinkLabel;
                       return (
                         <button
                           key={ing}
                           type="button"
                           onClick={() => handleToggleIngredient(ing)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                          title={isRemoved ? 'Tekrar eklemek için dokunun' : 'Çıkarmak için dokunun'}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                             isRemoved
-                              ? 'bg-rose-50 border-rose-200 text-rose-600 line-through opacity-80 hover:opacity-100'
-                              : isSyncedDrinkChip
-                              ? 'bg-orange-50/70 border-orange-200 text-stone-800 hover:border-rose-300 hover:bg-rose-50/40'
-                              : 'bg-white border-stone-200 text-stone-800 hover:border-rose-300 hover:bg-rose-50/40 shadow-2xs'
+                              ? 'bg-rose-50 border-rose-200 text-rose-600 line-through opacity-85'
+                              : 'bg-stone-50/80 border-stone-200/90 text-stone-800 hover:border-rose-300 hover:bg-rose-50/40'
                           }`}
-                          title={
-                            isRemoved
-                              ? 'Tekrar eklemek için tıklayın'
-                              : isSyncedDrinkChip
-                              ? 'Seçili menü içeceği (çıkarmak için tıklayın)'
-                              : 'Çıkarmak için tıklayın'
-                          }
                         >
                           <i
                             className={`fa-solid ${
@@ -772,373 +875,389 @@ export default function OptionsModal() {
                                 ? 'fa-rotate-left text-[10px] text-rose-500'
                                 : 'fa-check text-[10px] text-emerald-600'
                             }`}
-                          ></i>
+                          />
                           <span>{ing}</span>
-                          {!isRemoved && (
-                            <i className="fa-solid fa-xmark text-[10px] text-stone-400 ml-0.5"></i>
-                          )}
                         </button>
                       );
                     })}
+
+                    {hiddenIngredientCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveOverlay('ingredients')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-stone-100 hover:bg-stone-200/80 text-stone-700 cursor-pointer transition-colors"
+                      >
+                        <span>Tümü ({productIngredients.length})</span>
+                        <i className="fa-solid fa-chevron-right text-[9px]" />
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* SOS SEÇİMİ */}
+              {/* SOS TERCİHİ */}
               <div
                 className={`${
-                  productIngredients.length > 0 ? 'md:col-span-5' : 'md:col-span-12'
-                } bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-1.5`}
+                  productIngredients.length > 0 ? '' : 'md:col-span-2'
+                } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between gap-2.5`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
-                    <i className="fa-solid fa-bottle-droplet text-orange-500 text-xs"></i>
-                    <span>Sos Seçimi</span>
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-                      {freeSauceLimit > 0 ? `İlk ${freeSauceLimit} Adet Ücretsiz` : 'Tümü Ücretli'}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                    <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 truncate">
+                      Sos Tercihi
                     </span>
-                    {extraSaucePrice > 0 && paidSauceCount > 0 && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
-                        +₺{formatShortPrice(extraSauceCost)}
-                      </span>
-                    )}
+                    <span className="text-[11px] text-stone-400 font-medium truncate">
+                      •{' '}
+                      {totalSauceCount > 0
+                        ? `${totalSauceCount} adet${
+                            extraSauceCost > 0 ? ` (+₺${formatShortPrice(extraSauceCost)})` : ''
+                          }`
+                        : 'Seçilmedi'}
+                    </span>
                   </div>
-                </div>
 
-                <div
-                  className={`grid grid-cols-1 ${
-                    productIngredients.length > 0 ? '' : 'sm:grid-cols-3'
-                  } gap-1.5`}
-                  id="sauces-container"
-                >
-                  {!optionsLoaded ? (
-                    <div className="col-span-full text-center py-2 text-xs text-stone-400">
-                      Soslar yükleniyor...
-                    </div>
-                  ) : availableSauces.length === 0 ? (
-                    <div className="col-span-full text-center py-2 text-xs text-stone-400">
-                      Şu an için seçilebilir sos bulunmuyor.
-                    </div>
+                  {hiddenSauceCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveOverlay('sauces')}
+                      className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                        hiddenSelectedSauceCount > 0
+                          ? 'bg-amber-500 text-white border-amber-500'
+                          : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-200/80'
+                      }`}
+                    >
+                      +{hiddenSauceCount} Daha Fazla
+                      {hiddenSelectedSauceCount > 0 ? ` (${hiddenSelectedSauceCount})` : ''}
+                    </button>
                   ) : (
-                    availableSauces.map((s) => {
-                      const sKey = s.id || s.key || s.name;
-                      const label = s.name || s.label;
-                      const count = sauceCounts[sKey] || 0;
-                      const sauceImg = resolveSauceImage(s);
-                      return (
-                        <div
-                          key={sKey}
-                          className="flex items-center justify-between gap-2 py-0.5"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {sauceImg ? (
-                              <img
-                                src={sauceImg}
-                                alt={label}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-7 h-7 rounded-full object-cover border border-stone-200/80 bg-stone-50 shrink-0 shadow-2xs"
-                              />
-                            ) : (
-                              <span className="w-7 h-7 rounded-full bg-orange-50 border border-orange-200/70 text-orange-500 flex items-center justify-center text-xs shrink-0">
-                                <i className="fa-solid fa-bottle-droplet"></i>
-                              </span>
-                            )}
-                            <span
-                              className="text-xs font-bold text-stone-800 truncate"
-                              title={label}
-                            >
-                              {label}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: -1 }))}
-                              className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-xs font-bold text-stone-500 transition-colors cursor-pointer"
-                            >
-                              -
-                            </button>
-                            <span className="text-xs sm:text-sm font-extrabold text-stone-900 w-5 text-center">
-                              {count}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => dispatch(adjustSauceCount({ sauceKey: sKey, delta: 1 }))}
-                              className="w-6 h-6 rounded-lg bg-orange-50 hover:bg-orange-500 text-orange-500 hover:text-white border border-orange-200/70 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full shrink-0">
+                      {freeSauceLimit > 0 ? `İlk ${freeSauceLimit} Ücretsiz` : 'Ücretli'}
+                    </span>
                   )}
                 </div>
-              </div>
-            </div>
 
-            {/* 2. EKSTRA LEZZETLER */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
-                  <i className="fa-solid fa-star text-amber-400 text-xs"></i>
-                  <span>Ekstra Lezzetler</span>
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" id="extras-container">
                 {!optionsLoaded ? (
-                  <div className="col-span-full text-center py-2 text-xs text-stone-400">
-                    Ekstralar yükleniyor...
-                  </div>
-                ) : availableExtras.length === 0 ? (
-                  <div className="col-span-full text-center py-2 text-xs text-stone-400">
-                    Şu an için seçilebilir ekstra malzeme bulunmuyor.
-                  </div>
+                  <div className="text-xs text-stone-400 py-1">Soslar yükleniyor...</div>
+                ) : availableSauces.length === 0 ? (
+                  <div className="text-xs text-stone-400 py-1">Seçilebilir sos bulunmuyor.</div>
                 ) : (
-                  availableExtras.map((extra) => {
-                    const extraKey = extra.id || extra.name;
-                    const extraImg = resolveExtraImage(extra);
-                    return (
-                      <label
-                        key={extraKey}
-                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl border transition-all text-xs cursor-pointer gap-2 ${
-                          extra.checked
-                            ? 'border-orange-500 bg-orange-50/70 text-stone-900 ring-1 ring-orange-400/40'
-                            : 'border-stone-200 bg-white text-stone-800 hover:border-orange-300'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={!!extra.checked}
-                            onChange={() => {
-                              setExtras((prev) =>
-                                prev.map((e) =>
-                                  (e.id && e.id === extra.id) || e.name === extra.name
-                                    ? { ...e, checked: !e.checked }
-                                    : e
-                                )
-                              );
-                            }}
-                            className="w-4 h-4 rounded border-stone-300 accent-orange-500 shrink-0 cursor-pointer"
-                          />
-                          {extraImg ? (
-                            <img
-                              src={extraImg}
-                              alt={extra.name}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-8 h-8 rounded-lg object-cover bg-stone-50 shrink-0"
-                            />
-                          ) : (
-                            <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
-                              <i className="fa-solid fa-cheese"></i>
-                            </span>
-                          )}
-                          <span className="font-bold text-stone-800 leading-tight line-clamp-2">
-                            {extra.name}
-                          </span>
-                        </div>
-                        <span className="text-orange-500 font-black shrink-0 text-xs">
-                          +₺{formatShortPrice(extra.price)}
-                        </span>
-                      </label>
-                    );
-                  })
+                  <div
+                    className={`grid ${
+                      productIngredients.length > 0 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                    } gap-1`}
+                  >
+                    {inlineSauces.map((s) => renderSauceRow(s, false))}
+                  </div>
                 )}
               </div>
             </div>
 
-            {/* 3. KOMPAKT İÇECEK SEÇİMİ KARTI (AYRI SEKMESİNE GEÇİŞ BUTONU) */}
-            {hasDrinkTab && (
-              <div className="bg-white rounded-2xl border border-stone-200/80 p-3 sm:px-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                  <span className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-500 flex items-center justify-center text-sm shrink-0">
-                    <i className="fa-solid fa-glass-water"></i>
+            {/* 2. SATIR: EKSTRA LEZZETLER (MAKS 6 ADET + DAHA FAZLA ÜST PENCERE) */}
+            <div className="bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                  <span className="text-xs sm:text-[13px] font-extrabold text-stone-900">
+                    Ekstra Lezzetler
                   </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs sm:text-sm font-extrabold text-stone-900">
-                        İçecek Tercihi
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {hiddenExtraCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveOverlay('extras')}
+                      className={`text-[11px] font-extrabold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                        hiddenCheckedExtraCount > 0
+                          ? 'bg-amber-500 text-white border-amber-500'
+                          : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200/80'
+                      }`}
+                    >
+                      +{hiddenExtraCount} Daha Fazla
+                      {hiddenCheckedExtraCount > 0 ? ` (${hiddenCheckedExtraCount})` : ''}
+                    </button>
+                  )}
+
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                      selectedExtrasCount > 0
+                        ? 'bg-amber-500 text-white font-extrabold'
+                        : 'bg-amber-50 text-amber-800 border border-amber-200/70'
+                    }`}
+                  >
+                    {selectedExtrasCount > 0
+                      ? `${selectedExtrasCount} seçildi • +₺${formatShortPrice(extrasCost)}`
+                      : 'Seçim yok'}
+                  </span>
+                </div>
+              </div>
+
+              {!optionsLoaded ? (
+                <div className="text-center py-3 text-xs text-stone-400">
+                  Ekstralar yükleniyor...
+                </div>
+              ) : availableExtras.length === 0 ? (
+                <div className="text-center py-3 text-xs text-stone-400">
+                  Seçilebilir ekstra lezzet bulunmuyor.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                  {inlineExtras.map((extra) => renderExtraCard(extra))}
+                </div>
+              )}
+            </div>
+
+            {/* 3. SATIR: SEÇİLİ İÇECEK / EKSTRA İÇECEK + SİPARİŞ NOTU */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+              {hasDrinkSection && (
+                <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-500 flex items-center justify-center shrink-0">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                        <path d="M17 8h1a4 4 0 0 1 0 8h-1" opacity="0" />
+                        <path d="M6 8h12l-1.4 11.2a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6 8Z" />
+                        <path d="M5 8h14" />
+                        <path d="m12 8 1.5-5H17" />
+                      </svg>
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
+                        {isMenu ? 'Seçili İçecek' : 'İçecek Tercihi'}
                       </span>
-                      {isMenu && !isMenuDrinkRemoved && activeMenuDrinkLabel && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                          Menü: {activeMenuDrinkLabel}
-                        </span>
-                      )}
-                      {totalSuggestedDrinkCount > 0 && (
-                        <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-orange-500 text-white">
-                          +{totalSuggestedDrinkCount} İçecek (+₺{formatShortPrice(suggestedDrinksCost)})
+                      <span className="block text-xs sm:text-[13px] font-black text-stone-900 truncate">
+                        {isMenu
+                          ? isMenuDrinkRemoved
+                            ? 'İçecek Çıkarıldı'
+                            : activeMenuDrinkLabel
+                          : totalSuggestedDrinkCount > 0
+                          ? `${totalSuggestedDrinkCount} Adet İçecek (+₺${formatShortPrice(
+                              suggestedDrinksCost
+                            )})`
+                          : 'Ekstra İçecek Seçilmedi'}
+                      </span>
+                      {isMenu && totalSuggestedDrinkCount > 0 && (
+                        <span className="block text-[11px] font-bold text-amber-600 truncate">
+                          +{totalSuggestedDrinkCount} ekstra içecek (+₺
+                          {formatShortPrice(suggestedDrinksCost)})
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-stone-500 mt-0.5 truncate">
-                      {selectedSuggestedDrinks.length > 0
-                        ? selectedSuggestedDrinks
-                            .map((e) => `${e.quantity}× ${e.product.name}`)
-                            .join(', ')
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 ml-auto">
+                    {isMenu && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveOverlay('menuDrink')}
+                        className="px-3 py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-200 text-xs font-extrabold text-stone-800 transition-colors cursor-pointer"
+                      >
+                        Değiştir
+                      </button>
+                    )}
+
+                    {!isDrink && suggestedDrinks.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrinkSearch('');
+                          setActiveOverlay('extraDrinks');
+                        }}
+                        className="px-3.5 py-2 rounded-xl bg-amber-100/80 hover:bg-amber-200/80 text-amber-800 border border-amber-200/80 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span>+ Ekstra İçecek</span>
+                        {totalSuggestedDrinkCount > 0 && (
+                          <span className="bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">
+                            {totalSuggestedDrinkCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* SİPARİŞ NOTU */}
+              <div
+                className={`${
+                  hasDrinkSection ? 'md:col-span-5' : 'md:col-span-12'
+                } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-center gap-1.5`}
+              >
+                <label
+                  htmlFor="opt-note"
+                  className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5"
+                >
+                  <i className="fa-solid fa-pen text-amber-500 text-[11px]"></i>
+                  <span>Sipariş Notu</span>
+                </label>
+                <input
+                  type="text"
+                  id="opt-note"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="w-full bg-stone-50 focus:bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400 font-medium text-stone-800 placeholder:text-stone-400 transition-colors"
+                  placeholder="Örn: Ekmek biraz fazla kızarsın."
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* =============================================================== */}
+          {/* SABİT ALT BAR: ADET + TOPLAM TUTAR + SEPETE EKLE                */}
+          {/* =============================================================== */}
+          <div className="shrink-0 px-4 sm:px-6 py-3 bg-white border-t border-stone-200/80 z-10 flex items-center justify-between gap-3 sm:gap-5">
+            {/* Ürün Adet Seçici */}
+            <div className="h-11 px-1.5 rounded-2xl bg-stone-50 border border-stone-200/90 flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setProductQty((q) => Math.max(1, q - 1))}
+                className="w-8 h-8 rounded-xl hover:bg-stone-200/70 text-stone-500 hover:text-stone-900 font-bold text-sm flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Adet azalt"
+              >
+                -
+              </button>
+              <span className="w-7 text-center text-sm font-black text-stone-900">
+                {productQty}
+              </span>
+              <button
+                type="button"
+                onClick={() => setProductQty((q) => Math.min(50, q + 1))}
+                className="w-8 h-8 rounded-xl hover:bg-amber-100 text-amber-600 font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Adet artır"
+              >
+                +
+              </button>
+            </div>
+
+            {/* Toplam Tutar */}
+            <div className="hidden sm:flex flex-col shrink-0">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
+                Toplam Tutar
+              </span>
+              <span className="text-xl sm:text-2xl font-black text-stone-950 leading-tight tracking-tight">
+                ₺{formatTrPrice(grandSelectionTotal)}
+              </span>
+            </div>
+
+            {/* Sepete Ekle */}
+            {selectedProductForOptions.isAvailable !== false ? (
+              <button
+                type="button"
+                onClick={handleConfirm}
+                className="flex-1 sm:flex-initial sm:min-w-[270px] ml-auto h-12 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black px-5 sm:px-7 shadow-md shadow-amber-500/25 text-sm sm:text-[15px] transition-all flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]"
+              >
+                <i className="fa-solid fa-bag-shopping text-sm"></i>
+                <span>Sepete Ekle</span>
+                <span className="text-white/70">&bull;</span>
+                <span>₺{formatTrPrice(grandSelectionTotal)}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="flex-1 h-12 rounded-2xl bg-stone-300 text-stone-600 font-bold text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
+              >
+                <i className="fa-solid fa-ban text-rose-500"></i>
+                <span>Bu Ürün Tükendi</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ================================================================= */}
+        {/* ÜST PENCERE (SUB-MODAL): KARE İÇECEKLER & DAHA FAZLA SEÇENEKLER   */}
+        {/* ================================================================= */}
+        {activeOverlay && (
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setActiveOverlay(null);
+            }}
+            className="absolute inset-0 z-30 bg-stone-950/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150"
+          >
+            <div className="bg-white rounded-3xl border border-stone-200 shadow-2xl w-full max-w-2xl max-h-[86dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+              {/* Üst Pencere Başlık */}
+              <div className="px-4 sm:px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-3 shrink-0 bg-white">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center text-sm shrink-0">
+                    <i
+                      className={`fa-solid ${
+                        activeOverlay === 'extraDrinks' || activeOverlay === 'menuDrink'
+                          ? 'fa-glass-water'
+                          : activeOverlay === 'sauces'
+                          ? 'fa-bottle-droplet'
+                          : activeOverlay === 'extras'
+                          ? 'fa-cheese'
+                          : 'fa-utensils'
+                      }`}
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <h6 className="text-sm sm:text-base font-black text-stone-900 truncate">
+                      {activeOverlay === 'extraDrinks'
+                        ? 'Ekstra Soğuk İçecek Seç'
+                        : activeOverlay === 'menuDrink'
+                        ? 'Menü İçeceğini Değiştir'
+                        : activeOverlay === 'sauces'
+                        ? 'Tüm Sos Tercihleri'
+                        : activeOverlay === 'extras'
+                        ? 'Tüm Ekstra Lezzetler'
                         : isMenu
-                          ? 'Menü içeceğini değiştirmek veya yanına ek içecek almak için dokun'
-                          : 'Siparişinin yanına soğuk içecek eklemek ister misin?'}
+                        ? 'Menü İçeriğini Düzenle'
+                        : 'Ürün İçeriğini Düzenle'}
+                    </h6>
+                    <p className="text-[11px] text-stone-500 truncate">
+                      {activeOverlay === 'extraDrinks'
+                        ? 'Kare kutulara dokunarak siparişinin yanına dilediğin kadar içecek ekle'
+                        : activeOverlay === 'menuDrink'
+                        ? 'Menüne dahil içeceği aşağıdan seçebilirsin'
+                        : activeOverlay === 'sauces'
+                        ? freeSauceLimit > 0
+                          ? `İlk ${freeSauceLimit} adet sos ücretsiz, sonrası +₺${formatShortPrice(extraSaucePrice)}`
+                          : 'Dilediğin sosları adetli olarak ekleyebilirsin'
+                        : activeOverlay === 'extras'
+                        ? 'Siparişine lezzet katacak ekstra malzemeleri seç'
+                        : 'Çıkarmak istediğin malzemelerin üzerine dokun'}
                     </p>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('drinks')}
-                  className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-extrabold text-xs shadow-sm shadow-orange-500/20 transition-all cursor-pointer active:scale-[0.98]"
+                  onClick={() => setActiveOverlay(null)}
+                  className="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                  aria-label="Üst pencereyi kapat"
                 >
-                  <i className="fa-solid fa-glass-water text-[11px]"></i>
-                  <span>
-                    {totalSuggestedDrinkCount > 0 || isMenu ? 'İçeceğini Değiştir / Ekle' : 'İçeceğini Seç'}
-                  </span>
-                  <i className="fa-solid fa-arrow-right text-[11px]"></i>
+                  <i className="fa-solid fa-xmark text-sm"></i>
                 </button>
               </div>
-            )}
 
-            {/* 4. NOTUN VAR MI? */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-2.5 sm:px-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-              <label
-                htmlFor="opt-note"
-                className="text-xs sm:text-sm font-extrabold text-stone-900 mb-1 flex items-center gap-1.5"
-              >
-                <i className="fa-solid fa-pen text-orange-500 text-xs"></i>
-                <span>Notun Var Mı?</span>
-              </label>
-              <input
-                type="text"
-                id="opt-note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                className="w-full bg-stone-100/80 focus:bg-white border border-stone-200/90 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-orange-400 font-medium text-stone-800 placeholder:text-stone-400 transition-colors"
-                placeholder="Örn: Ekmek biraz fazla kızarsın..."
-              />
-            </div>
-              </>
-            ) : (
-              /* AYRI SEKME: İÇECEĞİNİ SEÇ */
-              <div className="space-y-2.5 animate-in fade-in duration-150">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-stone-200/80 px-3 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('customize')}
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200/80 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
-                  >
-                    <i className="fa-solid fa-arrow-left text-[11px]"></i>
-                    <span>Özelleştirmeye Dön</span>
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    {totalSuggestedDrinkCount > 0 ? (
-                      <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-orange-500 text-white shadow-2xs">
-                        {totalSuggestedDrinkCount} İçecek Seçildi (+₺{formatShortPrice(suggestedDrinksCost)})
-                      </span>
-                    ) : (
-                      <span className="text-xs font-medium text-stone-500">
-                        Birden fazla içecek seçebilirsiniz
-                      </span>
-                    )}
+              {/* Ekstra İçecek Arama Çubuğu (Çok seçenek varsa anında bulmak için) */}
+              {activeOverlay === 'extraDrinks' && suggestedDrinks.length > 6 && (
+                <div className="px-4 sm:px-5 py-2.5 bg-stone-50/80 border-b border-stone-100 shrink-0">
+                  <div className="relative">
+                    <i className="fa-solid fa-magnifying-glass text-stone-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={drinkSearch}
+                      onChange={(e) => setDrinkSearch(e.target.value)}
+                      placeholder="İçecek ara (Örn: Ayran, Pepsi, Soda, Şalgam)..."
+                      className="w-full bg-white border border-stone-200 focus:border-amber-400 rounded-xl pl-8 pr-3 py-1.5 text-xs font-medium text-stone-800 focus:outline-none"
+                    />
                   </div>
                 </div>
+              )}
 
-                {/* Menüye Dahil İçecek Seçimi */}
-                {isMenu && (
-                  <div className="bg-white rounded-2xl border border-stone-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
-                        <i className="fa-solid fa-star text-amber-500 text-xs"></i>
-                        <span>Menüye Dahil İçeceğin</span>
-                      </span>
-                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-                        1 Adet Seçiniz
-                      </span>
+              {/* Üst Pencere Gövdesi */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 bg-[#FAF9F7]">
+                {/* 1) EKSTRA İÇECEKLER — KUTU KUTU KARE KARE GÖRÜNÜM */}
+                {activeOverlay === 'extraDrinks' && (
+                  filteredSuggestedDrinks.length === 0 ? (
+                    <div className="text-center py-8 text-xs text-stone-400 font-medium">
+                      Aramanızla eşleşen içecek bulunamadı.
                     </div>
-
-                    {activeMenuDrinkItems.length <= 6 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                        {activeMenuDrinkItems.map((dr) => {
-                          const isSelected = selectedDrink === dr.name;
-                          const drPrice = Math.max(0, Number(dr.price) || 0);
-                          const drImg = resolveMenuDrinkImage(dr.name, suggestedDrinks);
-                          return (
-                            <button
-                              key={dr.id || dr.name}
-                              type="button"
-                              onClick={() => handleSelectMenuDrink(dr.name)}
-                              className={`px-3 py-2 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                                isSelected
-                                  ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/25'
-                                  : 'bg-white border-stone-200 text-stone-800 hover:border-orange-300'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2 min-w-0">
-                                {!isSelected && (
-                                  <span className="w-4 h-4 rounded border-2 border-stone-300 shrink-0" />
-                                )}
-                                {drImg && (
-                                  <img
-                                    src={drImg}
-                                    alt={dr.name}
-                                    className="w-7 h-7 rounded-lg object-cover bg-white/95 shrink-0 shadow-2xs"
-                                  />
-                                )}
-                                <span className="truncate text-xs sm:text-[13px]">{dr.name}</span>
-                              </span>
-                              <span
-                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
-                                  isSelected
-                                    ? 'bg-white/25 text-white border border-white/40'
-                                    : drPrice > 0
-                                    ? 'text-orange-500 font-black'
-                                    : 'bg-emerald-50 text-emerald-700'
-                                }`}
-                              >
-                                {drPrice > 0 ? `+₺${formatShortPrice(drPrice)}` : 'Dahil'}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <select
-                        value={selectedDrink}
-                        onChange={(e) => handleSelectMenuDrink(e.target.value)}
-                        className="app-select w-full bg-white border border-stone-200 hover:border-orange-400 rounded-xl px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-orange-500 font-bold cursor-pointer transition-all"
-                      >
-                        {activeMenuDrinkItems.map((dr) => {
-                          const drPrice = Math.max(0, Number(dr.price) || 0);
-                          return (
-                            <option key={dr.id || dr.name} value={dr.name}>
-                              {drPrice > 0 ? `${dr.name} (+₺${formatShortPrice(drPrice)})` : `${dr.name} (Dahil)`}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    )}
-                  </div>
-                )}
-
-                {/* Çoklu & Adetli Soğuk İçecek Seçenekleri */}
-                {suggestedDrinks.length > 0 && (
-                  <div className="bg-white rounded-2xl border border-stone-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
-                        <i className="fa-solid fa-glass-water text-orange-500 text-xs"></i>
-                        <span>{isMenu ? 'Ekstra Soğuk İçecekler' : 'Soğuk İçecekler'}</span>
-                      </span>
-                      <span className="text-[11px] font-medium text-stone-400">
-                        {suggestedDrinks.length} seçenek
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {suggestedDrinks.map((drinkProd) => {
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      {filteredSuggestedDrinks.map((drinkProd) => {
                         const count = Number(suggestedDrinkCounts[drinkProd.id]) || 0;
                         const isSelected = count > 0;
                         const unitPrice = Number(drinkProd.price || 0);
@@ -1157,70 +1276,64 @@ export default function OptionsModal() {
                                 handleAdjustSuggestedDrink(drinkProd.id, 1);
                               }
                             }}
-                            className={`flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border text-left transition-all ${
+                            className={`aspect-square rounded-2xl border-2 p-2.5 flex flex-col items-center justify-between text-center relative transition-all select-none ${
                               isSelected
-                                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/20'
-                                : 'bg-white border-stone-200 hover:border-orange-300 cursor-pointer active:scale-[0.98]'
+                                ? 'bg-amber-50/70 border-amber-500 ring-2 ring-amber-400/25 shadow-sm'
+                                : 'bg-white border-stone-200/90 hover:border-amber-300 hover:shadow-xs cursor-pointer active:scale-[0.98]'
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              {!isSelected && (
-                                <span className="w-4 h-4 rounded border-2 border-stone-300 shrink-0" />
-                              )}
-                              <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/95 border border-stone-200/70 shrink-0">
-                                <img
-                                  src={drinkProd.image || '/images/hero_banner.jpg'}
-                                  alt={drinkProd.name}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    e.currentTarget.src = '/images/hero_banner.jpg';
-                                  }}
-                                />
-                              </div>
-                              <div className="min-w-0">
-                                <span
-                                  className={`text-xs font-bold truncate block ${
-                                    isSelected ? 'text-white' : 'text-stone-800'
-                                  }`}
-                                  title={drinkProd.name}
-                                >
-                                  {drinkProd.name}
-                                </span>
-                                {isSelected && (
-                                  <span className="text-[10px] font-bold text-white/90 block leading-tight">
-                                    ₺{formatShortPrice(unitPrice)} / adet
-                                  </span>
-                                )}
-                              </div>
+                            {isSelected && (
+                              <span className="absolute top-2 right-2 bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-2xs">
+                                {count}×
+                              </span>
+                            )}
+
+                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-stone-50 border border-stone-100 shrink-0 mt-0.5 flex items-center justify-center">
+                              <img
+                                src={drinkProd.image || '/images/hero_banner.jpg'}
+                                alt={drinkProd.name}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.src = '/images/hero_banner.jpg';
+                                }}
+                              />
                             </div>
+
+                            <span
+                              className="text-[11.5px] font-extrabold text-stone-800 leading-tight line-clamp-2 px-0.5"
+                              title={drinkProd.name}
+                            >
+                              {drinkProd.name}
+                            </span>
 
                             {isSelected ? (
                               <div
-                                className="flex items-center gap-1 shrink-0"
+                                className="w-full flex items-center justify-between bg-white border border-amber-300 rounded-xl p-0.5"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <button
                                   type="button"
                                   onClick={() => handleAdjustSuggestedDrink(drinkProd.id, -1)}
+                                  className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black flex items-center justify-center cursor-pointer"
                                   aria-label={`${drinkProd.name} azalt`}
-                                  className="w-6 h-6 rounded-lg bg-white/25 hover:bg-white/35 text-white border border-white/40 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
                                 >
                                   -
                                 </button>
-                                <span className="text-xs font-black text-white w-4 text-center">
+                                <span className="text-xs font-black text-amber-700">
                                   {count}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleAdjustSuggestedDrink(drinkProd.id, 1)}
+                                  className="w-6 h-6 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-black flex items-center justify-center cursor-pointer"
                                   aria-label={`${drinkProd.name} artır`}
-                                  className="w-6 h-6 rounded-lg bg-white text-orange-600 hover:bg-orange-50 flex items-center justify-center text-xs font-black cursor-pointer transition-colors"
                                 >
                                   +
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-xs font-black text-orange-500 shrink-0">
+                              <span className="w-full py-1 rounded-xl bg-amber-50 text-amber-700 text-xs font-black">
                                 +₺{formatShortPrice(unitPrice)}
                               </span>
                             )}
@@ -1228,41 +1341,153 @@ export default function OptionsModal() {
                         );
                       })}
                     </div>
+                  )
+                )}
+
+                {/* 2) MENÜYE DAHİL İÇECEK — KARE KUTULAR */}
+                {activeOverlay === 'menuDrink' && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {activeMenuDrinkItems.map((dr) => {
+                      const isSelected = !isMenuDrinkRemoved && selectedDrink === dr.name;
+                      const drPrice = Math.max(0, Number(dr.price) || 0);
+                      const drImg = resolveMenuDrinkImage(dr.name, suggestedDrinks);
+                      return (
+                        <button
+                          key={dr.id || dr.name}
+                          type="button"
+                          onClick={() => {
+                            handleSelectMenuDrink(dr.name);
+                            setActiveOverlay(null);
+                          }}
+                          className={`aspect-square rounded-2xl border-2 p-3 flex flex-col items-center justify-between text-center relative transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-amber-50/70 border-amber-500 ring-2 ring-amber-400/25 shadow-sm'
+                              : 'bg-white border-stone-200/90 hover:border-amber-300'
+                          }`}
+                        >
+                          {isSelected && (
+                            <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center">
+                              <i className="fa-solid fa-check" />
+                            </span>
+                          )}
+
+                          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-stone-50 border border-stone-100 shrink-0 mt-0.5">
+                            {drImg && (
+                              <img
+                                src={drImg}
+                                alt={dr.name}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                          </div>
+
+                          <span className="text-xs font-extrabold text-stone-800 leading-tight line-clamp-2">
+                            {dr.name}
+                          </span>
+
+                          <span
+                            className={`w-full py-1 rounded-xl text-[11px] font-black ${
+                              isSelected
+                                ? 'bg-amber-500 text-white'
+                                : drPrice > 0
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {drPrice > 0 ? `+₺${formatShortPrice(drPrice)}` : 'Menüye Dahil'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* 3) TÜM ÜRÜN / MENÜ İÇERİĞİ */}
+                {activeOverlay === 'ingredients' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {productIngredients.map((ing) => {
+                      const isRemoved = removedIngredients.includes(ing);
+                      return (
+                        <button
+                          key={ing}
+                          type="button"
+                          onClick={() => handleToggleIngredient(ing)}
+                          className={`flex items-center justify-between px-3.5 py-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                            isRemoved
+                              ? 'bg-rose-50/80 border-rose-200 text-rose-700'
+                              : 'bg-white border-stone-200/90 text-stone-900 hover:border-emerald-300'
+                          }`}
+                        >
+                          <span className={`text-xs font-extrabold ${isRemoved ? 'line-through' : ''}`}>
+                            {ing}
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                              isRemoved
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {isRemoved ? 'Çıkarıldı' : 'Dahil'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* 4) TÜM SOS TERCİHLERİ */}
+                {activeOverlay === 'sauces' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {availableSauces.map((s) => renderSauceRow(s, true))}
+                  </div>
+                )}
+
+                {/* 5) TÜM EKSTRA LEZZETLER */}
+                {activeOverlay === 'extras' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {availableExtras.map((extra) => renderExtraCard(extra))}
                   </div>
                 )}
               </div>
-            )}
-          </div>
 
-          {/* SABİT ALT BAR */}
-          <div className="shrink-0 px-4 py-2 bg-white border-t border-stone-100 z-10 flex items-center justify-between gap-4">
-            <div className="hidden sm:flex flex-col shrink-0">
-              <span className="text-[11px] font-semibold text-stone-600">Toplam Tutar</span>
-              <span className="text-xl font-black text-stone-950 leading-none tracking-tight">
-                ₺{formatTrPrice(currentTotalPrice)}
-              </span>
+              {/* Üst Pencere Alt Onay Çubuğu */}
+              <div className="px-4 sm:px-5 py-3 bg-white border-t border-stone-100 flex items-center justify-between gap-3 shrink-0">
+                <div className="text-xs font-bold text-stone-600 truncate">
+                  {activeOverlay === 'extraDrinks' && (
+                    totalSuggestedDrinkCount > 0
+                      ? `${totalSuggestedDrinkCount} adet ekstra içecek (+₺${formatShortPrice(suggestedDrinksCost)})`
+                      : 'Henüz ekstra içecek seçilmedi'
+                  )}
+                  {activeOverlay === 'menuDrink' && `Seçili: ${activeMenuDrinkLabel}`}
+                  {activeOverlay === 'sauces' && (
+                    totalSauceCount > 0
+                      ? `${totalSauceCount} adet sos seçildi${extraSauceCost > 0 ? ` (+₺${formatShortPrice(extraSauceCost)})` : ' (Ücretsiz)'}`
+                      : 'Sos seçilmedi'
+                  )}
+                  {activeOverlay === 'extras' && (
+                    selectedExtrasCount > 0
+                      ? `${selectedExtrasCount} ekstra seçildi (+₺${formatShortPrice(extrasCost)})`
+                      : 'Ekstra seçilmedi'
+                  )}
+                  {activeOverlay === 'ingredients' && (
+                    removedIngredients.length > 0
+                      ? `${removedIngredients.length} malzeme çıkarıldı`
+                      : 'Tüm malzemeler dahil'
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveOverlay(null)}
+                  className="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-black text-white text-xs font-extrabold cursor-pointer transition-colors shrink-0"
+                >
+                  Tamam • Uygula
+                </button>
+              </div>
             </div>
-            {selectedProductForOptions.isAvailable !== false ? (
-              <button
-                type="button"
-                onClick={handleConfirm}
-                className="flex-1 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-extrabold py-2.5 px-5 shadow-lg shadow-orange-500/30 text-sm sm:text-[15px] transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
-              >
-                <i className="fa-solid fa-cart-shopping text-sm"></i>
-                <span>Sepete Ekle &bull; ₺{formatTrPrice(currentTotalPrice)}</span>
-                <i className="fa-solid fa-arrow-right text-sm"></i>
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled
-                className="flex-1 rounded-full bg-stone-300 text-stone-600 font-bold py-2.5 text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
-              >
-                <i className="fa-solid fa-ban text-rose-500"></i> Bu Ürün Tükendi
-              </button>
-            )}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
