@@ -459,7 +459,7 @@ export default function AuthModal() {
         if (json.data.token && typeof window !== 'undefined') {
           localStorage.setItem('sd_auth_token', json.data.token);
         }
-        dispatch(login({ email: loginEmail, pass: loginPass, user: json.data.user }));
+        dispatch(login({ email: json.data.user.email || loginEmail, pass: loginPass, user: json.data.user }));
         dispatch(closeAuthModal());
 
         if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
@@ -486,7 +486,7 @@ export default function AuthModal() {
       return;
     }
 
-    setFormError('E-posta veya şifreniz hatalı. Lütfen kontrol ediniz.');
+    setFormError('E-posta, telefon numarası veya şifreniz hatalı. Lütfen kontrol ediniz.');
   };
 
   // --------------------------------------------------------------------------
@@ -2033,10 +2033,11 @@ export default function AuthModal() {
                         <input
                           type="text"
                           required
+                          autoComplete="username"
                           value={loginEmail}
                           onChange={(e) => setLoginEmail(e.target.value)}
                           className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 text-stone-800 focus:bg-white"
-                          placeholder="ornek@mail.com veya 0532..."
+                          placeholder="ornek@mail.com veya 0532 123 45 67"
                         />
                       </div>
 

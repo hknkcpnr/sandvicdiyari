@@ -19,6 +19,7 @@ import {
 } from '@/lib/security/auth';
 import { signPendingRegistration } from '@/lib/pendingRegistration';
 import { sanitizeEmailOrUsername } from '@/lib/security/validation';
+import { buildTurkishPhoneLookupVariants } from '@/lib/phoneUtils';
 
 export async function POST(request) {
   try {
@@ -30,70 +31,93 @@ export async function POST(request) {
     });
 
     const body = await parseJsonBody(request);
-    const rawInput = String(body.email || body.username || '').trim();
+    const rawInput = String(body.email || body.phone || body.username || '').trim();
     const identifier = sanitizeEmailOrUsername(rawInput, true, '/api/auth/login');
     const email = identifier.includes('@') ? identifier : `${identifier}@sandwichdiyari.com`;
     const pass = String(body.pass || body.password || '');
 
     if (!pass) {
-      throw new ValidationError('E-posta ve şifre zorunludur.');
+      throw new ValidationError('E-posta / telefon numarası ve şifre zorunludur.');
     }
 
     let user = null;
     let pgCustomerChecked = false;
 
-    // 1. Prisma (PostgreSQL / Supabase) müşteri sorgusu
+    // 1. Prisma (PostgreSQL) müşteri sorgusu
     try {
       if (rawPrisma && rawPrisma.user) {
-        const cleanDigits = rawInput.replace(/\D/g, '');
-        const pgUser = await rawPrisma.user.findFirst({
+        const phoneLookup = buildTurkishPhoneLookupVariants(rawInput);
+        let pgUsers = await rawPrisma.user.findMany({
           where: {
             OR: [
               { email: { equals: email, mode: 'insensitive' } },
               { email: { equals: identifier, mode: 'insensitive' } },
               { name: { equals: rawInput, mode: 'insensitive' } },
-              ...(cleanDigits.length >= 10 ? [{ phone: { contains: cleanDigits.slice(-10) } }] : [])
+              ...(phoneLookup ? phoneLookup.prismaOrClauses : [])
             ]
-          }
+          },
+          take: 10
         });
+
+        // Standart dışı biçimde kaydedilmiş telefon numaraları için (örn: "(0532) 1234567") rakam bazlı yedek arama
+        if (pgUsers.length === 0 && phoneLookup && typeof rawPrisma.$queryRaw === 'function') {
+          const matchedRows = await rawPrisma.$queryRaw`
+            SELECT "id" FROM "users"
+            WHERE regexp_replace(COALESCE("phone", ''), '[^0-9]', '', 'g') LIKE ${`%${phoneLookup.last10}`}
+            LIMIT 10
+          `;
+          const ids = Array.isArray(matchedRows) ? matchedRows.map((r) => r?.id).filter(Boolean) : [];
+          if (ids.length > 0) {
+            pgUsers = await rawPrisma.user.findMany({
+              where: { id: { in: ids } },
+              take: 10
+            });
+          }
+        }
+
         pgCustomerChecked = true;
 
+        const matchingUsers = pgUsers.filter((candidate) => verifyPassword(pass, candidate.passHash));
+        // Aynı telefona sahip eski/doğrulanmamış bir kayıt varsa aktif & onaylı hesabı önceliklendir
+        matchingUsers.sort((a, b) => {
+          const scoreA = (a.phoneVerified ? 2 : 0) + (a.isBlocked ? 0 : 1);
+          const scoreB = (b.phoneVerified ? 2 : 0) + (b.isBlocked ? 0 : 1);
+          return scoreB - scoreA;
+        });
+
+        const pgUser = matchingUsers[0] || null;
         if (pgUser) {
-          const passOk = verifyPassword(pass, pgUser.passHash);
-
-          if (passOk) {
-            let activePassHash = pgUser.passHash;
-            if (!isPasswordHashed(pgUser.passHash)) {
-              activePassHash = hashPassword(pass);
-              rawPrisma.user
-                .update({
-                  where: { id: pgUser.id },
-                  data: { passHash: activePassHash }
-                })
-                .catch(() => {});
-            }
-
-            user = {
-              id: pgUser.id,
-              name: pgUser.name,
-              email: pgUser.email,
-              phone: pgUser.phone || '',
-              address: pgUser.address || '',
-              passHash: activePassHash,
-              phoneVerified: Boolean(pgUser.phoneVerified),
-              phoneVerifiedAt: pgUser.phoneVerifiedAt || null,
-              isBlocked: Boolean(pgUser.isBlocked),
-              blockReason: pgUser.blockReason || '',
-              notifications: Array.isArray(pgUser.notifications) ? pgUser.notifications : []
-            };
+          let activePassHash = pgUser.passHash;
+          if (!isPasswordHashed(pgUser.passHash)) {
+            activePassHash = hashPassword(pass);
+            rawPrisma.user
+              .update({
+                where: { id: pgUser.id },
+                data: { passHash: activePassHash }
+              })
+              .catch(() => {});
           }
+
+          user = {
+            id: pgUser.id,
+            name: pgUser.name,
+            email: pgUser.email,
+            phone: pgUser.phone || '',
+            address: pgUser.address || '',
+            passHash: activePassHash,
+            phoneVerified: Boolean(pgUser.phoneVerified),
+            phoneVerifiedAt: pgUser.phoneVerifiedAt || null,
+            isBlocked: Boolean(pgUser.isBlocked),
+            blockReason: pgUser.blockReason || '',
+            notifications: Array.isArray(pgUser.notifications) ? pgUser.notifications : []
+          };
         }
       }
     } catch (pgErr) {
       // Fallback
     }
 
-    // 2. Yerel DB müşteri sorgusu (yalnızca Supabase erişilemezse)
+    // 2. Yerel DB müşteri sorgusu (yalnızca PostgreSQL erişilemezse)
     if (!user && !pgCustomerChecked) {
       user = orm.executePrepared(
         'User',
@@ -105,7 +129,7 @@ export async function POST(request) {
     }
 
     if (!user) {
-      throw new AuthenticationError('E-posta veya şifre hatalı.');
+      throw new AuthenticationError('E-posta, telefon numarası veya şifre hatalı.');
     }
 
     if (user.isBlocked) {

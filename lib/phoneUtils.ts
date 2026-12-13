@@ -8,9 +8,17 @@ export function normalizeTurkishPhoneDigits(input: string = ''): string {
   let digits = String(input || '').replace(/\D/g, '');
   if (!digits) return '';
 
+  // 00900532... -> 0532...
+  if (digits.startsWith('00900') && digits.length >= 15) {
+    digits = '0' + digits.slice(5);
+  }
   // 0090532... -> 0532...
-  if (digits.startsWith('0090') && digits.length >= 14) {
+  else if (digits.startsWith('0090') && digits.length >= 14) {
     digits = '0' + digits.slice(4);
+  }
+  // 900532... -> 0532...
+  else if (digits.startsWith('900') && digits.length === 13) {
+    digits = '0' + digits.slice(3);
   }
   // 90532... -> 0532...
   else if (digits.startsWith('90') && digits.length === 12) {
@@ -22,6 +30,59 @@ export function normalizeTurkishPhoneDigits(input: string = ''): string {
   }
 
   return digits.slice(0, 11);
+}
+
+export interface TurkishPhoneLookupVariants {
+  digits11: string;
+  last10: string;
+  formatted: string;
+  spacedLast10: string;
+  dashedLast10: string;
+  prismaOrClauses: Array<{ phone: { equals: string } } | { phone: { contains: string } }>;
+}
+
+/**
+ * Giriş ekranında farklı biçimlerde yazılan telefon numaralarını
+ * ("0532 123 45 67", "05321234567", "5321234567", "+90 532 123 45 67", "(0532) 123-45-67")
+ * PostgreSQL'de boşluklu/boşluksuz kayıtlarla eşleştirmek için arama varyantları üretir.
+ */
+export function buildTurkishPhoneLookupVariants(input: string = ''): TurkishPhoneLookupVariants | null {
+  const rawTrimmed = String(input || '').trim();
+  const rawDigits = rawTrimmed.replace(/\D/g, '');
+  if (rawDigits.length < 10) return null;
+
+  const normalized = normalizeTurkishPhoneDigits(rawDigits);
+  const last10 =
+    normalized.length === 11 && normalized.startsWith('0')
+      ? normalized.slice(1)
+      : rawDigits.slice(-10);
+  if (last10.length !== 10) return null;
+
+  const digits11 = `0${last10}`;
+  const formatted = formatTurkishPhoneInput(digits11); // "0532 123 45 67"
+  const spacedLast10 = formatted.startsWith('0') ? formatted.slice(1) : formatted; // "532 123 45 67"
+  const dashedLast10 = `${last10.slice(0, 3)}-${last10.slice(3, 6)}-${last10.slice(6, 8)}-${last10.slice(8, 10)}`;
+
+  const prismaOrClauses: Array<{ phone: { equals: string } } | { phone: { contains: string } }> = [
+    { phone: { equals: formatted } },
+    { phone: { equals: digits11 } },
+    { phone: { contains: spacedLast10 } },
+    { phone: { contains: last10 } },
+    { phone: { contains: dashedLast10 } }
+  ];
+
+  if (rawTrimmed && rawTrimmed !== formatted && rawTrimmed !== digits11) {
+    prismaOrClauses.push({ phone: { equals: rawTrimmed } });
+  }
+
+  return {
+    digits11,
+    last10,
+    formatted,
+    spacedLast10,
+    dashedLast10,
+    prismaOrClauses
+  };
 }
 
 /**

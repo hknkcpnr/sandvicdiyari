@@ -90,11 +90,11 @@ export function sanitizeEmailOrUsername(
 ): string {
   const clean = sanitizeText(input, 191, 'email', endpoint).toLowerCase();
   if (!clean) {
-    throw new ValidationError('Kullanıcı adı veya e-posta adresi zorunludur.');
+    throw new ValidationError('E-posta, telefon numarası veya kullanıcı adı zorunludur.');
   }
   if (allowUsername && !clean.includes('@')) {
-    if (!/^[\p{L}\p{N}._\s-]{2,64}$/u.test(clean)) {
-      throw new ValidationError('Geçersiz kullanıcı adı formatı.');
+    if (!/^[\p{L}\p{N}._\s+()-]{2,64}$/u.test(clean)) {
+      throw new ValidationError('Geçersiz kullanıcı adı veya telefon numarası formatı.');
     }
     return clean;
   }

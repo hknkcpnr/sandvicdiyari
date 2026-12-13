@@ -19,6 +19,7 @@ import {
   verifyPassword
 } from '@/lib/security/auth';
 import { sanitizeEmailOrUsername } from '@/lib/security/validation';
+import { buildTurkishPhoneLookupVariants } from '@/lib/phoneUtils';
 
 const ALL_SUPER_PERMS = ['overview', 'orders', 'delete_order', 'inventory', 'stock_update', 'products', 'product_add', 'product_edit', 'product_delete', 'options_manage', 'manage_prices', 'members', 'users', 'reviews', 'api', 'view_revenue', 'settings', 'site_content', 'courier_delivery'];
 
@@ -137,12 +138,12 @@ export async function POST(request) {
     });
 
     const body = await parseJsonBody(request);
-    const rawIdentifier = String(body.username || body.email || '').trim();
+    const rawIdentifier = String(body.username || body.email || body.phone || '').trim();
     const pass = String(body.pass || body.password || '');
     const portal = String(body.portal || '').trim().toLowerCase(); // 'yonetici' | 'panel' | 'kurye'
 
     if (!rawIdentifier || !pass) {
-      throw new ValidationError('Kullanıcı adı / e-posta ve şifre zorunludur.');
+      throw new ValidationError('Kullanıcı adı / e-posta / telefon ve şifre zorunludur.');
     }
 
     const email = sanitizeEmailOrUsername(rawIdentifier, true, '/api/admin/login');
@@ -150,26 +151,50 @@ export async function POST(request) {
     let authenticatedAdmin = null;
     let pgAdminChecked = false;
 
-    // 1. Prisma (PostgreSQL / Supabase) kontrolü
+    // 1. Prisma (PostgreSQL) kontrolü
     try {
       if (rawPrisma && rawPrisma.adminUser) {
         const cleanInput = rawIdentifier.toLowerCase();
         const cleanWithDomain = cleanInput.includes('@')
           ? cleanInput
           : `${cleanInput}@sandwichdiyari.com`;
-        const cleanDigits = rawIdentifier.replace(/\D/g, '');
-        const pgUser = await rawPrisma.adminUser.findFirst({
+        const phoneLookup = buildTurkishPhoneLookupVariants(rawIdentifier);
+        let pgUsers = await rawPrisma.adminUser.findMany({
           where: {
             OR: [
               { email: { equals: cleanInput, mode: 'insensitive' } },
               { email: { equals: cleanWithDomain, mode: 'insensitive' } },
               { name: { equals: rawIdentifier, mode: 'insensitive' } },
-              ...(cleanDigits.length >= 10 ? [{ phone: { contains: cleanDigits.slice(-10) } }] : [])
+              ...(phoneLookup ? phoneLookup.prismaOrClauses : [])
             ]
           },
-          include: { role: true }
+          include: { role: true },
+          take: 10
         });
+
+        // Standart dışı biçimde kaydedilmiş telefon numaraları için rakam bazlı yedek arama
+        if (pgUsers.length === 0 && phoneLookup && typeof rawPrisma.$queryRaw === 'function') {
+          const matchedRows = await rawPrisma.$queryRaw`
+            SELECT "id" FROM "admin_users"
+            WHERE regexp_replace(COALESCE("phone", ''), '[^0-9]', '', 'g') LIKE ${`%${phoneLookup.last10}`}
+            LIMIT 10
+          `;
+          const ids = Array.isArray(matchedRows) ? matchedRows.map((r) => r?.id).filter(Boolean) : [];
+          if (ids.length > 0) {
+            pgUsers = await rawPrisma.adminUser.findMany({
+              where: { id: { in: ids } },
+              include: { role: true },
+              take: 10
+            });
+          }
+        }
+
         pgAdminChecked = true;
+
+        // Güvenli şifre doğrulaması (Zamanlama saldırılarına karşı korumalı scrypt doğrulaması)
+        const matchingAdmins = pgUsers.filter((candidate) => verifyPassword(pass, candidate.passHash));
+        matchingAdmins.sort((a, b) => Number(b.isActive !== false) - Number(a.isActive !== false));
+        const pgUser = matchingAdmins[0] || null;
 
         if (pgUser) {
           const lowerEmail = String(pgUser.email || '').toLowerCase();
@@ -179,26 +204,21 @@ export async function POST(request) {
             pgUser.roleId === 'role_super_admin' ||
             pgUser.role?.code === 'super_admin';
 
-          // Güvenli şifre doğrulaması (Zamanlama saldırılarına karşı korumalı scrypt doğrulaması)
-          const passOk = verifyPassword(pass, pgUser.passHash);
-
-          if (passOk) {
-            if (pgUser.isActive === false) {
-              throw new AuthorizationError('Bu kullanıcı hesabı pasif durumdadır. Yönetici ile iletişime geçin.');
-            }
-            authenticatedAdmin = {
-              id: pgUser.id,
-              name: pgUser.name,
-              email: pgUser.email,
-              phone: pgUser.phone,
-              role: isOwner ? 'Süper Yönetici' : (pgUser.role?.name || pgUser.roleName || 'Yetkili'),
-              roleId: isOwner ? 'role_super_admin' : pgUser.roleId,
-              roleColor: isOwner ? 'rose' : (pgUser.role?.color || 'rose'),
-              permissions: isOwner
-                ? ['overview', 'orders', 'delete_order', 'inventory', 'stock_update', 'products', 'product_add', 'product_edit', 'product_delete', 'options_manage', 'manage_prices', 'members', 'users', 'reviews', 'api', 'view_revenue', 'settings', 'site_content', 'courier_delivery']
-                : (pgUser.role?.permissions || ['overview', 'orders', 'inventory', 'stock_update'])
-            };
+          if (pgUser.isActive === false) {
+            throw new AuthorizationError('Bu kullanıcı hesabı pasif durumdadır. Yönetici ile iletişime geçin.');
           }
+          authenticatedAdmin = {
+            id: pgUser.id,
+            name: pgUser.name,
+            email: pgUser.email,
+            phone: pgUser.phone,
+            role: isOwner ? 'Süper Yönetici' : (pgUser.role?.name || pgUser.roleName || 'Yetkili'),
+            roleId: isOwner ? 'role_super_admin' : pgUser.roleId,
+            roleColor: isOwner ? 'rose' : (pgUser.role?.color || 'rose'),
+            permissions: isOwner
+              ? ['overview', 'orders', 'delete_order', 'inventory', 'stock_update', 'products', 'product_add', 'product_edit', 'product_delete', 'options_manage', 'manage_prices', 'members', 'users', 'reviews', 'api', 'view_revenue', 'settings', 'site_content', 'courier_delivery']
+              : (pgUser.role?.permissions || ['overview', 'orders', 'inventory', 'stock_update'])
+          };
         }
       }
     } catch (pgErr) {
@@ -222,7 +242,7 @@ export async function POST(request) {
 
     if (!authenticatedAdmin) {
       throw new AuthenticationError(
-        'Geçersiz kullanıcı adı veya şifre!'
+        'Geçersiz kullanıcı adı, telefon numarası veya şifre!'
       );
     }
 
