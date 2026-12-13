@@ -1003,19 +1003,31 @@ export default function YoneticiPage() {
 
     const totalValidOrders = memberOrdersCount + guestOrdersCount;
     const memberOrderRate = totalValidOrders > 0 ? Math.round((memberOrdersCount / totalValidOrders) * 100) : 0;
+    const guestOrderRate = totalValidOrders > 0 ? 100 - memberOrderRate : 0;
     const memberAvgBasket = memberOrdersCount > 0 ? memberRevenue / memberOrdersCount : 0;
     const guestAvgBasket = guestOrdersCount > 0 ? guestRevenue / guestOrdersCount : 0;
+    const overallAvgBasket = totalValidOrders > 0 ? (memberRevenue + guestRevenue) / totalValidOrders : 0;
     const totalSoldItemsCount = allStats.reduce((s, p) => s + p.totalQuantity, 0);
+    const avgItemsPerOrder = totalValidOrders > 0 ? totalSoldItemsCount / totalValidOrders : 0;
+    const dailyAvgItems = daysSpan > 0 ? totalSoldItemsCount / daysSpan : 0;
 
     return {
       topProducts,
       stockRunouts,
       memberOrderRate,
+      guestOrderRate,
       memberOrdersCount,
       guestOrdersCount,
+      totalValidOrders,
+      memberRevenue,
+      guestRevenue,
       memberAvgBasket,
       guestAvgBasket,
-      totalSoldItemsCount
+      overallAvgBasket,
+      totalSoldItemsCount,
+      avgItemsPerOrder,
+      dailyAvgItems,
+      daysSpan
     };
   }, [orders, products]);
 
@@ -2132,59 +2144,226 @@ export default function YoneticiPage() {
               </div>
             </div>
 
-            {/* 3B. Üye Sadakat & Sepet Davranışı Özet Şeridi */}
-            <div className="bg-gradient-to-r from-stone-900 via-stone-850 to-stone-900 rounded-2xl p-4 text-white border border-stone-800 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-400 border border-amber-400/30 flex items-center justify-center text-sm shrink-0">
-                  <i className="fa-solid fa-award"></i>
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-bold text-stone-400 block uppercase tracking-wider">
-                    Müşteri Sadakat Oranı
-                  </span>
-                  <p className="text-base font-extrabold text-amber-400">
-                    %{productInsights.memberOrderRate} Üye &bull; %{100 - productInsights.memberOrderRate} Misafir
-                  </p>
-                  <span className="text-[10px] text-stone-400">
-                    {productInsights.memberOrdersCount} üye, {productInsights.guestOrdersCount} misafir siparişi
-                  </span>
-                </div>
-              </div>
+            {/* 3B. Müşteri Sadakati & Sipariş Hacmi Analizi (Açık & İstatistiksel Panel) */}
+            {(() => {
+              const memberRate = productInsights.memberOrderRate;
+              const guestRate = productInsights.guestOrderRate;
+              const memberAvg = productInsights.memberAvgBasket;
+              const guestAvg = productInsights.guestAvgBasket;
+              const maxBasket = Math.max(memberAvg, guestAvg, 1);
+              const memberBasketPct = memberAvg > 0 ? Math.max(8, Math.round((memberAvg / maxBasket) * 100)) : 0;
+              const guestBasketPct = guestAvg > 0 ? Math.max(8, Math.round((guestAvg / maxBasket) * 100)) : 0;
 
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-400/20 text-emerald-400 border border-emerald-400/30 flex items-center justify-center text-sm shrink-0">
-                  <i className="fa-solid fa-basket-shopping"></i>
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-bold text-stone-400 block uppercase tracking-wider">
-                    Üye vs Misafir Sepet Tutarı
-                  </span>
-                  <p className="text-base font-extrabold text-emerald-400">
-                    ₺{productInsights.memberAvgBasket.toFixed(0)} <span className="text-xs text-stone-400 font-normal">/ ₺{productInsights.guestAvgBasket.toFixed(0)}</span>
-                  </p>
-                  <span className="text-[10px] text-stone-400">
-                    Üyeler ortalama %{productInsights.guestAvgBasket > 0 ? Math.max(0, Math.round(((productInsights.memberAvgBasket - productInsights.guestAvgBasket) / productInsights.guestAvgBasket) * 100)) : 0} daha fazla harcıyor
-                  </span>
-                </div>
-              </div>
+              let basketDiffBadge = {
+                text: 'Dengeli Dağılım',
+                cls: 'bg-stone-100 text-stone-600 border-stone-200'
+              };
+              if (productInsights.memberOrdersCount === 0 && productInsights.guestOrdersCount > 0) {
+                basketDiffBadge = {
+                  text: 'Henüz üye siparişi yok',
+                  cls: 'bg-sky-50 text-sky-700 border-sky-200'
+                };
+              } else if (productInsights.guestOrdersCount === 0 && productInsights.memberOrdersCount > 0) {
+                basketDiffBadge = {
+                  text: 'Tamamı üye siparişi',
+                  cls: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                };
+              } else if (memberAvg > guestAvg && guestAvg > 0) {
+                const diffPct = Math.round(((memberAvg - guestAvg) / guestAvg) * 100);
+                basketDiffBadge = {
+                  text: `Üyeler +%${diffPct}`,
+                  cls: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                };
+              } else if (guestAvg > memberAvg && memberAvg > 0) {
+                const diffPct = Math.round(((guestAvg - memberAvg) / memberAvg) * 100);
+                basketDiffBadge = {
+                  text: `Misafir +%${diffPct}`,
+                  cls: 'bg-sky-50 text-sky-700 border-sky-200'
+                };
+              }
 
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-400/20 text-indigo-400 border border-indigo-400/30 flex items-center justify-center text-sm shrink-0">
-                  <i className="fa-solid fa-chart-line"></i>
+              return (
+                <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
+                  <div className="px-4 py-3 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center text-xs shrink-0">
+                        <i className="fa-solid fa-chart-column"></i>
+                      </span>
+                      <div>
+                        <h3 className="font-extrabold text-xs sm:text-sm text-stone-900 leading-tight">
+                          Müşteri Sadakati &amp; Sipariş Hacmi Analizi
+                        </h3>
+                        <p className="text-[10.5px] text-stone-400">
+                          Üye ve misafir siparişlerinin oransal dağılımı, sepet ortalaması ve satış yoğunluğu
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-bold text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-full shrink-0">
+                      {productInsights.totalValidOrders} Aktif Sipariş
+                    </span>
+                  </div>
+
+                  <div className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                    {/* Kart 1: Müşteri Sadakat Dağılımı */}
+                    <div className="rounded-xl border border-stone-200/80 bg-stone-50/55 p-3.5 flex flex-col justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wide flex items-center gap-1.5">
+                          <i className="fa-solid fa-award text-amber-500"></i>
+                          <span>Müşteri Sadakat Oranı</span>
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                          Üye / Misafir
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="bg-white rounded-lg border border-stone-200/75 px-3 py-2">
+                          <span className="text-[10px] font-bold text-stone-400 block">Kayıtlı Üye</span>
+                          <span className="text-lg font-black text-amber-600 leading-tight block mt-0.5">
+                            %{memberRate}
+                          </span>
+                          <span className="text-[10px] font-semibold text-stone-500">
+                            {productInsights.memberOrdersCount} sipariş
+                          </span>
+                        </div>
+                        <div className="bg-white rounded-lg border border-stone-200/75 px-3 py-2">
+                          <span className="text-[10px] font-bold text-stone-400 block">Misafir</span>
+                          <span className="text-lg font-black text-slate-700 leading-tight block mt-0.5">
+                            %{guestRate}
+                          </span>
+                          <span className="text-[10px] font-semibold text-stone-500">
+                            {productInsights.guestOrdersCount} sipariş
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="h-2.5 w-full rounded-full bg-stone-200/80 overflow-hidden flex">
+                          {memberRate > 0 && (
+                            <div
+                              style={{ width: `${memberRate}%` }}
+                              className="h-full bg-amber-500 transition-all duration-500"
+                              title={`Üye: %${memberRate}`}
+                            />
+                          )}
+                          {guestRate > 0 && (
+                            <div
+                              style={{ width: `${guestRate}%` }}
+                              className="h-full bg-slate-400 transition-all duration-500"
+                              title={`Misafir: %${guestRate}`}
+                            />
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-stone-500 font-semibold">
+                          <span className="flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+                            Üye: ₺{Math.round(productInsights.memberRevenue).toLocaleString('tr-TR')}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full bg-slate-400 inline-block"></span>
+                            Misafir: ₺{Math.round(productInsights.guestRevenue).toLocaleString('tr-TR')}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Kart 2: Ortalama Sepet Karşılaştırması */}
+                    <div className="rounded-xl border border-stone-200/80 bg-stone-50/55 p-3.5 flex flex-col justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wide flex items-center gap-1.5">
+                          <i className="fa-solid fa-basket-shopping text-emerald-600"></i>
+                          <span>Ortalama Sepet</span>
+                        </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${basketDiffBadge.cls}`}>
+                          {basketDiffBadge.text}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-stone-600">Üye Sepet Ort.</span>
+                            <span className="font-black text-emerald-700">
+                              ₺{Math.round(memberAvg).toLocaleString('tr-TR')}
+                            </span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-stone-200/80 overflow-hidden">
+                            <div
+                              style={{ width: `${memberBasketPct}%` }}
+                              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-stone-600">Misafir Sepet Ort.</span>
+                            <span className="font-black text-sky-700">
+                              ₺{Math.round(guestAvg).toLocaleString('tr-TR')}
+                            </span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-stone-200/80 overflow-hidden">
+                            <div
+                              style={{ width: `${guestBasketPct}%` }}
+                              className="h-full rounded-full bg-sky-500 transition-all duration-500"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-stone-200/70 flex items-center justify-between text-[10.5px]">
+                        <span className="text-stone-500 font-semibold">Genel Ortalama Sepet</span>
+                        <span className="font-extrabold text-stone-900">
+                          ₺{Math.round(productInsights.overallAvgBasket).toLocaleString('tr-TR')}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Kart 3: Satış Hacmi & Sepet Yoğunluğu */}
+                    <div className="rounded-xl border border-stone-200/80 bg-stone-50/55 p-3.5 flex flex-col justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wide flex items-center gap-1.5">
+                          <i className="fa-solid fa-chart-line text-indigo-600"></i>
+                          <span>Toplam Satış Hacmi</span>
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          Porsiyon / Adet
+                        </span>
+                      </div>
+
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-2xl font-black text-indigo-700 leading-none">
+                          {productInsights.totalSoldItemsCount.toLocaleString('tr-TR')}
+                        </span>
+                        <span className="text-xs font-bold text-stone-500">
+                          adet ürün hazırlandı
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="bg-white rounded-lg border border-stone-200/75 px-2.5 py-2">
+                          <span className="text-[10px] font-bold text-stone-400 block">Sipariş Başı Ürün</span>
+                          <span className="text-sm font-black text-stone-800 block mt-0.5">
+                            {productInsights.avgItemsPerOrder.toFixed(1)} <span className="text-[10px] font-semibold text-stone-400">adet</span>
+                          </span>
+                        </div>
+                        <div className="bg-white rounded-lg border border-stone-200/75 px-2.5 py-2">
+                          <span className="text-[10px] font-bold text-stone-400 block">Günlük Ort. Hız</span>
+                          <span className="text-sm font-black text-indigo-700 block mt-0.5">
+                            {productInsights.dailyAvgItems.toFixed(1)} <span className="text-[10px] font-semibold text-stone-400">/ gün</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-[10px] text-stone-400 font-medium flex items-center gap-1">
+                        <i className="fa-regular fa-clock text-[9px]"></i>
+                        <span>Son {productInsights.daysSpan} günlük aktif sipariş hacmine göre</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-bold text-stone-400 block uppercase tracking-wider">
-                    Toplam Satılan Sandviç &amp; Lezzet
-                  </span>
-                  <p className="text-base font-extrabold text-indigo-300">
-                    {productInsights.totalSoldItemsCount} Porsiyon / Adet
-                  </p>
-                  <span className="text-[10px] text-stone-400">
-                    Aktif siparişlerde hazırlanan toplam hacim
-                  </span>
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* 4. Anlık Kurye ve Sipariş İlişkileri (Kurye Modülü Açıkken Gösterilir) */}
             {isCourierEnabled && (
