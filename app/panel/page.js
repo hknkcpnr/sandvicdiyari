@@ -29,7 +29,7 @@ const OptionsManagementTab = dynamic(() => import('@/components/admin/OptionsMan
 import { buildWhatsAppOrderConfirmUrl } from '@/lib/phoneUtils';
 import { getOrderPauseState } from '@/lib/orderPause';
 import { parseDeliveryDistanceTag, parseRegionCheckTag } from '@/lib/deliveryPricing';
-import { printThermalReceipt, generateReceiptHtml } from '@/lib/thermalReceipt';
+import { printThermalReceipt, generateReceiptHtml, formatReceiptDetailLines } from '@/lib/thermalReceipt';
 import { fetchAdminUsersCached, invalidateAdminUsersCache } from '@/lib/adminUsersCache';
 import {
   getBrowserCache,
@@ -5761,9 +5761,27 @@ export default function AdminDashboardPage() {
                           <span className="font-semibold text-stone-900">
                             {it.quantity}x {it.name}
                           </span>
-                          {it.details && (
-                            <span className="text-[10px] text-stone-500 block">{it.details}</span>
-                          )}
+                          {it.details && (() => {
+                            const formattedLines = formatReceiptDetailLines(it.details);
+                            return formattedLines.length > 0 ? (
+                              <div className="mt-1 space-y-0.5 text-[10px] text-stone-500">
+                                {formattedLines.map((line, lIdx) => (
+                                  <div
+                                    key={lIdx}
+                                    className={
+                                      line.type === 'heading'
+                                        ? 'font-extrabold text-stone-700 pt-0.5'
+                                        : line.type === 'slot'
+                                        ? 'pl-2.5 text-stone-600'
+                                        : ''
+                                    }
+                                  >
+                                    {line.type === 'line' ? `↳ ${line.text}` : line.text}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null;
+                          })()}
                         </div>
                         <BlurredAmount
                           canView={canViewRevenue}
@@ -5946,19 +5964,26 @@ export default function AdminDashboardPage() {
                   {Array.isArray(detailOrder.items) ? (
                     detailOrder.items.flatMap((it, idx) => {
                       const count = Math.max(1, Math.min(100, Math.floor(Number(it.quantity || 1))));
-                      const cleanDetails = String(it.details || '')
-                        .replace(/\((\d+)\s*adet\)/gi, '($1x)')
-                        .replace(/\b(\d+)\s*adet\b/gi, '$1x')
-                        .replace(/\badet\b/gi, '')
-                        .trim();
+                      const detailLines = formatReceiptDetailLines(it.details);
                       return Array.from({ length: count }).map((_, copyIdx) => (
                         <tr key={`${idx}_${copyIdx}`} style={{ verticalAlign: 'top', borderBottom: '1px dotted #999' }}>
                           <td style={{ padding: '3px 0' }}>
                             <strong>1x {it.name}</strong>
-                            {cleanDetails && (
+                            {detailLines.length > 0 && (
                               <div style={{ fontSize: '9px' }}>
-                                {cleanDetails.split(/\s*\|\s*|\n/).filter(Boolean).map((line, lIdx) => (
-                                  <div key={lIdx}>↳ {line}</div>
+                                {detailLines.map((line, lIdx) => (
+                                  <div
+                                    key={lIdx}
+                                    style={
+                                      line.type === 'heading'
+                                        ? { fontWeight: 'bold', marginTop: '2px' }
+                                        : line.type === 'slot'
+                                        ? { paddingLeft: '8px' }
+                                        : undefined
+                                    }
+                                  >
+                                    {line.type === 'line' ? `↳ ${line.text}` : line.text}
+                                  </div>
                                 ))}
                               </div>
                             )}

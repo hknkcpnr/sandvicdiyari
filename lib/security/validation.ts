@@ -185,8 +185,8 @@ function extractOptionExtraPrice(
       const str = String(opt || '').trim();
       if (!str) continue;
 
-      // Çoklu menü öneki: "[1. Menü] ...", "[2. Menü] ...", "[3. Menü] ...", "[4. Menü] ..."
-      const slotPrefixMatch = str.match(/^\[(\d+)\.\s*menü\]\s*/i);
+      // Çoklu menü öneki: "[1. Ürün] ...", "[2. Ürün] ..." (ve eski "[1. Menü] ..." uyumlu)
+      const slotPrefixMatch = str.match(/^\[(\d+)\.\s*(?:menü|ürün|urun)\]\s*/i);
       const rawSlotIndex = slotPrefixMatch ? parseInt(slotPrefixMatch[1], 10) : 0;
       const effectiveSlotKey =
         maxAllowedMenuSlots > 1 && rawSlotIndex >= 1 && rawSlotIndex <= maxAllowedMenuSlots
@@ -196,7 +196,7 @@ function extractOptionExtraPrice(
       if (!cleanStr) continue;
 
       const lower = cleanStr.toLocaleLowerCase('tr-TR');
-      if (lower.startsWith('not:') || lower.startsWith('çıkarılanlar:')) {
+      if (lower.startsWith('not:') || lower.startsWith('çıkarılanlar:') || lower.startsWith('çıkartılanlar:')) {
         continue;
       }
 

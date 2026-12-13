@@ -470,7 +470,7 @@ export default function OptionsModal() {
   const safeMenuIndex = isMultiMenu
     ? Math.max(0, Math.min(activeMenuIndex, menuSlotCount - 1))
     : 0;
-  const activeMenuLabel = `${safeMenuIndex + 1}. Menü`;
+  const activeMenuLabel = `${safeMenuIndex + 1}. Ürün`;
 
   const normalizedMenuSlots = Array.from({ length: menuSlotCount }, (_, idx) => {
     const existing = menuSlots[idx];
@@ -622,7 +622,7 @@ export default function OptionsModal() {
         const addedPrice = slotExtrasCost + slotExtraSauceCost;
         return {
           index: idx,
-          label: `${idx + 1}. Menü`,
+          label: `${idx + 1}. Ürün`,
           removedCount,
           sauceCount: slotSauceCount,
           paidSauceCount: slotPaidSauceCount,
@@ -811,7 +811,7 @@ export default function OptionsModal() {
           }));
         return {
           menuIndex: idx + 1,
-          label: `${idx + 1}. Menü`,
+          label: `${idx + 1}. Ürün`,
           removedIngredients: slot.removedIngredients,
           sauces: slot.sauceCounts,
           extras: slotExtras,
@@ -1149,7 +1149,7 @@ export default function OptionsModal() {
 
           {/* Orta Sadeleştirilmiş İçerik */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-3.5 sm:p-5 text-left touch-pan-y space-y-3.5">
-            {/* ÇOKLU MENÜ SEÇİCİ (2, 3, 4 KİŞİLİK MENÜLERDE HER MENÜYÜ AYRI DÜZENLEME) */}
+            {/* ÇOKLU MENÜ SEÇİCİ (2, 3, 4 KİŞİLİK MENÜLERDE HER ÜRÜNÜ AYRI DÜZENLEME) */}
             {isMultiMenu && (
               <div className="bg-white rounded-2xl border border-amber-200/90 p-3 sm:p-3.5 shadow-[0_1px_4px_rgba(245,158,11,0.08)] space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1159,10 +1159,10 @@ export default function OptionsModal() {
                     </span>
                     <div className="min-w-0">
                       <span className="block text-xs font-black text-stone-900 leading-tight">
-                        Her Menüyü Ayrı Düzenle
+                        Her Ürünü Ayrı Düzenle
                       </span>
                       <span className="block text-[10px] font-medium text-stone-500 leading-tight">
-                        Aşağıdan menü seçerek içerik, sos ve ekstraları tek tek belirle
+                        Aşağıdan ürün seçerek içerik, sos ve ekstraları tek tek belirle
                       </span>
                     </div>
                   </div>
@@ -1187,7 +1187,7 @@ export default function OptionsModal() {
                           ? 'bg-emerald-600 text-white border-emerald-600'
                           : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200/90'
                       }`}
-                      title={`${activeMenuLabel} tercihlerini tüm menülere kopyala`}
+                      title={`${activeMenuLabel} tercihlerini tüm ürünlere kopyala`}
                     >
                       <i
                         className={`fa-solid ${
@@ -1453,7 +1453,7 @@ export default function OptionsModal() {
 
                   {isMultiMenu && allSlotsExtrasCount > selectedExtrasCount && (
                     <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                      Tüm Menüler: +₺{formatShortPrice(allSlotsExtrasCost)}
+                      Tüm Ürünler: +₺{formatShortPrice(allSlotsExtrasCost)}
                     </span>
                   )}
                 </div>
@@ -1690,7 +1690,7 @@ export default function OptionsModal() {
                         ? 'Menüne dahil içeceği aşağıdan seçebilirsin'
                         : activeOverlay === 'sauces'
                         ? freeSauceLimit > 0
-                          ? `${isMultiMenu ? 'Her menü için ilk' : 'İlk'} ${freeSauceLimit} adet sos ücretsiz, sonrası +₺${formatShortPrice(extraSaucePrice)}`
+                          ? `${isMultiMenu ? 'Her ürün için ilk' : 'İlk'} ${freeSauceLimit} adet sos ücretsiz, sonrası +₺${formatShortPrice(extraSaucePrice)}`
                           : 'Dilediğin sosları adetli olarak ekleyebilirsin'
                         : activeOverlay === 'extras'
                         ? 'Siparişine lezzet katacak ekstra malzemeleri seç'

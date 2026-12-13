@@ -20,10 +20,10 @@ function extractCartItemSelections(item) {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  // Çoklu menü özelleştirmesi (2, 3, 4 kişilik menülerde 1. Menü / 2. Menü / ...)
+  // Çoklu menü özelleştirmesi (2, 3, 4 kişilik menülerde 1. Ürün / 2. Ürün / ...)
   const hasStructuredSlots =
     Array.isArray(item?.menuCustomizations) && item.menuCustomizations.length > 1;
-  const hasPrefixedSegments = segments.some((seg) => /^\[\d+\.\s*Menü\]/i.test(seg));
+  const hasPrefixedSegments = segments.some((seg) => /^\[\d+\.\s*(?:Menü|Ürün|Urun)\]/i.test(seg));
 
   if (hasStructuredSlots || hasPrefixedSegments) {
     const otherDetails = [];
@@ -32,7 +32,7 @@ function extractCartItemSelections(item) {
     if (hasStructuredSlots) {
       menuSlots = item.menuCustomizations
         .map((slot, idx) => ({
-          label: slot.label || `${slot.menuIndex || idx + 1}. Menü`,
+          label: String(slot.label || `${slot.menuIndex || idx + 1}. Ürün`).replace(/Menü$/i, 'Ürün'),
           removedIngredients: Array.isArray(slot.removedIngredients)
             ? slot.removedIngredients
             : [],
@@ -62,19 +62,19 @@ function extractCartItemSelections(item) {
         );
 
       segments.forEach((seg) => {
-        if (!/^\[\d+\.\s*Menü\]/i.test(seg)) {
+        if (!/^\[\d+\.\s*(?:Menü|Ürün|Urun)\]/i.test(seg)) {
           otherDetails.push(seg);
         }
       });
     } else {
       const slotMap = new Map();
       segments.forEach((seg) => {
-        const prefixMatch = seg.match(/^\[(\d+\.\s*Menü)\]\s*(.+)$/i);
+        const prefixMatch = seg.match(/^\[(\d+)\.\s*(?:Menü|Ürün|Urun)\]\s*(.+)$/i);
         if (!prefixMatch) {
           otherDetails.push(seg);
           return;
         }
-        const label = prefixMatch[1];
+        const label = `${prefixMatch[1]}. Ürün`;
         const rest = prefixMatch[2].trim();
         if (!slotMap.has(label)) {
           slotMap.set(label, {
@@ -86,9 +86,9 @@ function extractCartItemSelections(item) {
           });
         }
         const slot = slotMap.get(label);
-        if (rest.startsWith('Çıkarılanlar:')) {
+        if (rest.startsWith('Çıkarılanlar:') || rest.startsWith('Çıkartılanlar:')) {
           const list = rest
-            .slice('Çıkarılanlar:'.length)
+            .slice(rest.indexOf(':') + 1)
             .split(',')
             .map((p) => p.trim())
             .filter(Boolean);

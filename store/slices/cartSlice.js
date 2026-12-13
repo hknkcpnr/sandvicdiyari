@@ -78,11 +78,14 @@ export const cartSlice = createSlice({
       if (Array.isArray(menuCustomizations) && menuCustomizations.length > 1) {
         const combinedSauceMap = new Map();
         const slotKeyParts = [];
+        const removedDetailSegments = [];
+        const sauceDetailSegments = [];
+        const extraDetailSegments = [];
         normalizedMenuCustomizations = [];
 
         menuCustomizations.forEach((slot, idx) => {
           const menuIndex = Number(slot?.menuIndex) || idx + 1;
-          const label = String(slot?.label || `${menuIndex}. Menü`).trim();
+          const label = String(slot?.label || `${menuIndex}. Ürün`).trim();
 
           const slotRemoved = Array.isArray(slot?.removedIngredients)
             ? slot.removedIngredients.map((r) => String(r).trim()).filter(Boolean)
@@ -132,7 +135,7 @@ export const cartSlice = createSlice({
           });
 
           if (slotRemoved.length > 0) {
-            descriptionDetails.push(`[${label}] Çıkarılanlar: ${slotRemoved.join(', ')}`);
+            removedDetailSegments.push(`[${label}] Çıkartılanlar: ${slotRemoved.join(', ')}`);
           }
           if (slotSauceEntries.length > 0) {
             const formatted = slotSauceEntries.map(([k, count]) => `${sauceNames[k] || k} (${count}x)`);
@@ -140,10 +143,10 @@ export const cartSlice = createSlice({
             if (slotChargeable > 0) {
               sauceText += ` (+${slotChargeable}x Ekstra Sos: +₺${slotSauceFee.toFixed(2)})`;
             }
-            descriptionDetails.push(sauceText);
+            sauceDetailSegments.push(sauceText);
           }
           if (slotExtrasFormatted.length > 0) {
-            descriptionDetails.push(
+            extraDetailSegments.push(
               `[${label}] Ekstralar: ${slotExtrasFormatted
                 .map((e) => (e.price > 0 ? `${e.name} (+₺${formatOptionPrice(e.price)})` : e.name))
                 .join(', ')}`
@@ -168,6 +171,12 @@ export const cartSlice = createSlice({
               .join(',')}`
           );
         });
+
+        descriptionDetails.push(
+          ...removedDetailSegments,
+          ...sauceDetailSegments,
+          ...extraDetailSegments
+        );
 
         selectedSaucesList = Array.from(combinedSauceMap.values());
 
