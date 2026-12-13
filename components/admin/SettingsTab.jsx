@@ -143,6 +143,8 @@ export default function SettingsTab({
   const [storageInfo, setStorageInfo] = useState(null);
   const [loadingStorage, setLoadingStorage] = useState(false);
   const [showReceiptPreview, setShowReceiptPreview] = useState(false);
+  const [regionSearch, setRegionSearch] = useState('');
+  const [regionFilter, setRegionFilter] = useState('all'); // 'all' | 'free' | 'paid'
 
   const fetchStorageInfo = async () => {
     setLoadingStorage(true);
@@ -2631,77 +2633,210 @@ export default function SettingsTab({
               </div>
             </div>
 
-            {/* Alt: Canlı Bölge ve Mesafe Ücret Önizlemesi */}
+            {/* Alt: Canlı Bölge ve Mesafe Ücret Önizlemesi & Dinamik Minimum Harcama Tutarı Editörü */}
             <div className="lg:col-span-12 bg-white p-4 rounded-xl border border-stone-200/90 shadow-2xs space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
-                  <i className="fa-solid fa-map-pin text-brand-600"></i>
-                  <span>Bölgelere Göre Canlı Mesafe &amp; Fiyat Artışı Önizlemesi</span>
-                </h4>
-                <span className="text-[11px] text-stone-500">
-                  Değişikliklerin canlı siteye geçmesi için sağ üstteki <strong>Kaydet</strong> butonuna basın.
-                </span>
-              </div>
+              {(() => {
+                const allRegions = TORBALI_NEIGHBORHOODS.filter(
+                  (nh) => Number.isFinite(nh.lat) && Number.isFinite(nh.lng)
+                );
+                const getRegionVal = (nh) => {
+                  const custom = settings.regionMinAmounts?.[nh.name];
+                  if (custom !== undefined && custom !== null && custom !== '' && Number.isFinite(Number(custom))) {
+                    return Math.max(0, Number(custom));
+                  }
+                  return typeof nh.minAmount === 'number' ? nh.minAmount : 0;
+                };
+                const freeCount = allRegions.filter((nh) => getRegionVal(nh) === 0).length;
+                const paidCount = allRegions.length - freeCount;
+                const q = regionSearch.trim().toLocaleLowerCase('tr-TR');
+                const visibleRegions = allRegions.filter((nh) => {
+                  const val = getRegionVal(nh);
+                  if (regionFilter === 'free' && val !== 0) return false;
+                  if (regionFilter === 'paid' && val === 0) return false;
+                  if (q && !nh.name.toLocaleLowerCase('tr-TR').includes(q)) return false;
+                  return true;
+                });
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-                {TORBALI_NEIGHBORHOODS.filter((nh) => Number.isFinite(nh.lat) && Number.isFinite(nh.lng)).map((nh) => {
-                  const estRoadKm = Math.round(haversineKm(normalized.storeLat, normalized.storeLng, nh.lat, nh.lng) * 1.35 * 10) / 10;
-                  const res = calculateDeliveryFee(estRoadKm, normalized, 0);
-                  const customRegionMin = settings.regionMinAmounts?.[nh.name];
-                  const displayRegionMin =
-                    customRegionMin !== undefined && customRegionMin !== null && customRegionMin !== ''
-                      ? customRegionMin
-                      : nh.minAmount;
-                  const effectiveMin = Math.max(Number(displayRegionMin) || 0, Number(res.minOrderAmount) || 0);
-                  return (
-                    <div
-                      key={nh.name}
-                      className={`rounded-xl border px-2.5 py-2 text-center space-y-1 ${
-                        res.outOfRange
-                          ? 'bg-rose-50 border-rose-200 text-rose-700'
-                          : res.fee === 0
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                            : 'bg-stone-50 border-stone-200 text-stone-900'
-                      }`}
-                    >
-                      <span className="block text-[10px] font-bold truncate" title={nh.name}>
-                        {nh.name.replace(/\(.*?\)/g, '').replace(/\s*Mahallesi/i, '').trim()}
-                      </span>
-                      <span className="block text-[10px] opacity-70">~{estRoadKm} km</span>
-                      <span className="block text-xs font-black">
-                        {res.outOfRange ? 'Menzil Dışı' : res.fee === 0 ? 'Ücretsiz' : `+₺${res.fee.toFixed(0)}`}
-                      </span>
-                      <label className="flex items-center justify-center gap-1 pt-0.5 text-[9.5px] font-bold text-indigo-800">
-                        <span>Min ₺</span>
-                        <input
-                          type="number"
-                          min="0"
-                          max="100000"
-                          step="10"
-                          value={displayRegionMin}
-                          onChange={(e) => {
-                            const rawVal = e.target.value;
-                            setSettings((prev) => ({
-                              ...prev,
-                              regionMinAmounts: {
-                                ...(prev.regionMinAmounts || {}),
-                                [nh.name]: rawVal === '' ? '' : Number(rawVal)
-                              }
-                            }));
-                          }}
-                          title={`${nh.name} minimum sipariş tutarı (₺)`}
-                          className="w-12 text-center bg-white border border-indigo-200 rounded px-1 py-0.5 text-[10px] font-extrabold text-indigo-900 focus:outline-none focus:border-indigo-500"
-                        />
-                      </label>
-                      {!res.outOfRange && effectiveMin > Number(displayRegionMin || 0) && (
-                        <span className="block text-[9px] font-extrabold text-amber-700">
-                          Mesafe Min: ₺{effectiveMin}
-                        </span>
-                      )}
+                return (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
+                          <i className="fa-solid fa-map-pin text-brand-600"></i>
+                          <span>Bölgelere Göre Minimum Harcama &amp; Teslimat Ayarları ({allRegions.length} Bölge)</span>
+                        </h4>
+                        <p className="text-[11px] text-stone-500 mt-0.5">
+                          <strong>0</strong> = Ücretsiz (Alt Limit Yok). İstediğiniz bölge tutarını değiştirip sağ üstten <strong>Kaydet</strong>&apos;e basın.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="relative">
+                          <i className="fa-solid fa-magnifying-glass text-[10px] text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                          <input
+                            type="text"
+                            value={regionSearch}
+                            onChange={(e) => setRegionSearch(e.target.value)}
+                            placeholder="Bölge ara..."
+                            className="pl-7 pr-6 py-1 text-[11px] bg-stone-50 border border-stone-200 rounded-lg text-stone-800 focus:outline-none focus:border-brand-500 w-36 sm:w-44"
+                          />
+                          {regionSearch && (
+                            <button
+                              type="button"
+                              onClick={() => setRegionSearch('')}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 text-[10px] cursor-pointer"
+                              aria-label="Aramayı temizle"
+                            >
+                              <i className="fa-solid fa-xmark"></i>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-[10px] font-bold">
+                          <button
+                            type="button"
+                            onClick={() => setRegionFilter('all')}
+                            className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
+                              regionFilter === 'all' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-800'
+                            }`}
+                          >
+                            Tümü ({allRegions.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRegionFilter('free')}
+                            className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
+                              regionFilter === 'free' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-stone-500 hover:text-stone-800'
+                            }`}
+                          >
+                            Ücretsiz ({freeCount})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRegionFilter('paid')}
+                            className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
+                              regionFilter === 'paid' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-stone-500 hover:text-stone-800'
+                            }`}
+                          >
+                            Limitli ({paidCount})
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    {visibleRegions.length === 0 ? (
+                      <div className="text-center py-6 text-xs text-stone-400 border border-dashed border-stone-200 rounded-xl">
+                        Aramanızla eşleşen bölge bulunamadı.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 max-h-[460px] overflow-y-auto pr-1">
+                        {visibleRegions.map((nh) => {
+                          const estRoadKm = Math.round(haversineKm(normalized.storeLat, normalized.storeLng, nh.lat, nh.lng) * 1.35 * 10) / 10;
+                          let res = calculateDeliveryFee(estRoadKm, normalized, 0);
+                          if (res.outOfRange && estRoadKm <= 40) {
+                            const maxTierKm = Array.isArray(normalized.deliveryTiers)
+                              ? normalized.deliveryTiers.reduce((mx, t) => Math.max(mx, Number(t.maxKm) || 0), 0)
+                              : 0;
+                            const fallbackKm = normalized.deliveryPricingMode === 'tiers' && maxTierKm > 0
+                              ? Math.min(estRoadKm, maxTierKm)
+                              : estRoadKm;
+                            res = {
+                              ...calculateDeliveryFee(fallbackKm, { ...normalized, deliveryMaxKm: Math.max(normalized.deliveryMaxKm, 40) }, 0),
+                              outOfRange: false
+                            };
+                          }
+
+                          const customRegionMin = settings.regionMinAmounts?.[nh.name];
+                          const hasCustomOverride =
+                            customRegionMin !== undefined &&
+                            customRegionMin !== null &&
+                            customRegionMin !== '' &&
+                            Number(customRegionMin) !== nh.minAmount;
+                          const displayRegionMin =
+                            customRegionMin !== undefined && customRegionMin !== null && customRegionMin !== ''
+                              ? customRegionMin
+                              : nh.minAmount;
+                          const numericRegionMin = Number(displayRegionMin) || 0;
+                          const effectiveMin = Math.max(numericRegionMin, Number(res.minOrderAmount) || 0);
+
+                          return (
+                            <div
+                              key={nh.name}
+                              className={`rounded-xl border px-2.5 py-2 text-center space-y-1 transition-colors ${
+                                numericRegionMin === 0
+                                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                                  : 'bg-stone-50 border-stone-200 text-stone-900'
+                              }`}
+                            >
+                              <div className="flex items-center justify-center gap-1 min-w-0">
+                                <span className="text-[10.5px] font-extrabold truncate" title={nh.name}>
+                                  {nh.name}
+                                </span>
+                                {hasCustomOverride && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSettings((prev) => {
+                                        const nextMap = { ...(prev.regionMinAmounts || {}) };
+                                        delete nextMap[nh.name];
+                                        return { ...prev, regionMinAmounts: nextMap };
+                                      });
+                                    }}
+                                    title={`Varsayılana (₺${nh.minAmount}) sıfırla`}
+                                    className="text-[9px] text-amber-700 hover:text-amber-900 cursor-pointer shrink-0"
+                                  >
+                                    <i className="fa-solid fa-rotate-left"></i>
+                                  </button>
+                                )}
+                              </div>
+                              <div className="flex items-center justify-center gap-1.5 text-[10px] opacity-80">
+                                <span>~{estRoadKm} km</span>
+                                <span>&bull;</span>
+                                <span className="font-bold">
+                                  {res.fee === 0 ? 'Tesl. Ücretsiz' : `+₺${res.fee.toFixed(0)}`}
+                                </span>
+                              </div>
+                              <label className="flex items-center justify-center gap-1 pt-0.5 text-[9.5px] font-bold text-indigo-800">
+                                <span>Min ₺</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="100000"
+                                  step="100"
+                                  value={displayRegionMin}
+                                  onChange={(e) => {
+                                    const rawVal = e.target.value;
+                                    setSettings((prev) => ({
+                                      ...prev,
+                                      regionMinAmounts: {
+                                        ...(prev.regionMinAmounts || {}),
+                                        [nh.name]: rawVal === '' ? '' : Number(rawVal)
+                                      }
+                                    }));
+                                  }}
+                                  title={`${nh.name} minimum sipariş tutarı (0 = Ücretsiz)`}
+                                  className="w-16 text-center bg-white border border-indigo-200 rounded px-1 py-0.5 text-[10.5px] font-extrabold text-indigo-900 focus:outline-none focus:border-indigo-500"
+                                />
+                              </label>
+                              {numericRegionMin === 0 ? (
+                                <span className="inline-block text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                  Ücretsiz / Limit Yok
+                                </span>
+                              ) : (
+                                effectiveMin > numericRegionMin && (
+                                  <span className="block text-[9px] font-extrabold text-amber-700">
+                                    Mesafe Min: ₺{effectiveMin}
+                                  </span>
+                                )
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
                 <span className="text-[10px] font-bold text-stone-500 uppercase mr-1">Örnek Mesafeler:</span>

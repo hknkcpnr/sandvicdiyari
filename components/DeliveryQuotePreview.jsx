@@ -128,6 +128,7 @@ export function DeliveryQuoteBadge({
   const missingAmount = belowDistanceMin ? Math.max(0, effectiveMinOrder - currentAmount) : 0;
 
   if (hideDistance) {
+    const hasExplicitMin = typeof quote.regionMinOrder === 'number' || effectiveMinOrder > 0;
     return (
       <div className={className}>
         <div
@@ -141,9 +142,17 @@ export function DeliveryQuoteBadge({
               {isFree ? 'Bölgeniz için Teslimat Ücretsiz' : `Teslimat Ücreti: +₺${Number(quote.fee).toFixed(0)}`}
             </span>
           </span>
-          {effectiveMinOrder > 0 && (
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200/80">
-              Bölge Min. Sipariş: ₺{effectiveMinOrder}
+          {hasExplicitMin && (
+            <span
+              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
+                effectiveMinOrder === 0
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200/90'
+                  : 'bg-indigo-100 text-indigo-800 border-indigo-200/80'
+              }`}
+            >
+              {effectiveMinOrder === 0
+                ? 'Alt Limit Yok (Ücretsiz)'
+                : `Bölge Min. Sipariş: ₺${effectiveMinOrder.toLocaleString('tr-TR')}`}
             </span>
           )}
         </div>

@@ -10,7 +10,12 @@ import {
 } from '@/store/slices/uiSlice';
 import { login } from '@/store/slices/authSlice';
 import { formatTurkishPhoneInput, isValidTurkishPhone, toWhatsAppPhone } from '@/lib/phoneUtils';
-import { MIN_ORDER_AMOUNT, TORBALI_NEIGHBORHOODS } from '@/lib/openingHours';
+import {
+  DEFAULT_NEIGHBORHOOD_NAME,
+  MIN_ORDER_AMOUNT,
+  TORBALI_NEIGHBORHOODS,
+  findNeighborhoodByName
+} from '@/lib/openingHours';
 import { validateEmailClient } from '@/lib/emailValidation';
 import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
 import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
@@ -82,7 +87,7 @@ export default function AuthModal() {
     suggestion: ''
   });
   const [regPhone, setRegPhone] = useState('');
-  const [regNeighborhood, setRegNeighborhood] = useState(TORBALI_NEIGHBORHOODS[0].name);
+  const [regNeighborhood, setRegNeighborhood] = useState(DEFAULT_NEIGHBORHOOD_NAME);
   const [regAddress, setRegAddress] = useState('');
   const [regFloor, setRegFloor] = useState('');
   const [regDoorNo, setRegDoorNo] = useState('');
@@ -973,9 +978,7 @@ export default function AuthModal() {
             } else {
               if (matchedNeighborhood) {
                 setRegGpsNeighborhood(matchedNeighborhood);
-                const matchedNh = TORBALI_NEIGHBORHOODS.find(
-                  (nh) => nh.name === matchedNeighborhood
-                );
+                const matchedNh = findNeighborhoodByName(matchedNeighborhood);
                 if (matchedNh) {
                   setRegNeighborhood(matchedNh.name);
                 }

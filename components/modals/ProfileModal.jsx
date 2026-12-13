@@ -10,7 +10,11 @@ import {
 } from '@/store/slices/uiSlice';
 import { logout, updateUserProfile } from '@/store/slices/authSlice';
 import { addToCart } from '@/store/slices/cartSlice';
-import { TORBALI_NEIGHBORHOODS } from '@/lib/openingHours';
+import {
+  DEFAULT_NEIGHBORHOOD_NAME,
+  TORBALI_NEIGHBORHOODS,
+  findNeighborhoodByName
+} from '@/lib/openingHours';
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { validatePasswordMatch, validatePasswordStrength } from '@/lib/passwordPolicy';
 import PasswordStrengthMeter, { PasswordMatchIndicator } from '@/components/PasswordStrengthMeter';
@@ -21,16 +25,14 @@ import DeliveryQuotePreview from '@/components/DeliveryQuotePreview';
  * düzenlenebilir alt alanlara ayrıştırır.
  */
 function parseStoredCustomerAddress(rawAddress = '') {
-  const defaultNh = TORBALI_NEIGHBORHOODS[0].name;
+  const defaultNh = DEFAULT_NEIGHBORHOOD_NAME;
   let text = String(rawAddress || '').trim();
   let neighborhood = defaultNh;
 
   const bracketMatch = text.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
   if (bracketMatch) {
     const candidate = bracketMatch[1].trim();
-    const matched = TORBALI_NEIGHBORHOODS.find(
-      (n) => n.name.toLocaleLowerCase('tr-TR') === candidate.toLocaleLowerCase('tr-TR')
-    );
+    const matched = findNeighborhoodByName(candidate);
     if (matched) {
       neighborhood = matched.name;
     }
@@ -59,7 +61,7 @@ function parseStoredCustomerAddress(rawAddress = '') {
 }
 
 function buildComposedAddress({ neighborhood, openAddress, floor, doorNo }) {
-  const cleanNh = neighborhood || TORBALI_NEIGHBORHOODS[0].name;
+  const cleanNh = neighborhood || DEFAULT_NEIGHBORHOOD_NAME;
   const cleanOpen = String(openAddress || '').trim();
   const cleanFloor = String(floor || '').trim();
   const cleanDoor = String(doorNo || '').trim();
@@ -83,7 +85,7 @@ export default function ProfileModal() {
   // Kişisel Bilgiler & Adres Düzenleme Durumları
   const [profName, setProfName] = useState('');
   const [profPhone, setProfPhone] = useState('');
-  const [profNeighborhood, setProfNeighborhood] = useState(TORBALI_NEIGHBORHOODS[0].name);
+  const [profNeighborhood, setProfNeighborhood] = useState(DEFAULT_NEIGHBORHOOD_NAME);
   const [profOpenAddress, setProfOpenAddress] = useState('');
   const [profFloor, setProfFloor] = useState('');
   const [profDoorNo, setProfDoorNo] = useState('');
@@ -261,9 +263,7 @@ export default function ProfileModal() {
           if (res.ok && json?.success && json?.data) {
             const { formattedAddress, matchedNeighborhood } = json.data;
             if (matchedNeighborhood) {
-              const matchedNh = TORBALI_NEIGHBORHOODS.find(
-                (nh) => nh.name === matchedNeighborhood
-              );
+              const matchedNh = findNeighborhoodByName(matchedNeighborhood);
               if (matchedNh) {
                 setProfNeighborhood(matchedNh.name);
               }

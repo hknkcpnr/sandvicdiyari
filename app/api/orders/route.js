@@ -223,7 +223,10 @@ export async function POST(request) {
     }
     body.deliveryFee = deliveryQuote ? deliveryQuote.fee : 0;
     body.distanceMinOrderAmount = deliveryQuote ? Number(deliveryQuote.minOrderAmount) || 0 : 0;
-    body.regionMinOrderAmount = deliveryQuote ? Number(deliveryQuote.regionMinOrder) || 0 : 0;
+    body.regionMinOrderAmount =
+      deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
+        ? deliveryQuote.regionMinOrder
+        : undefined;
     body.effectiveRegionName = deliveryQuote?.regionCheck?.effectiveNeighborhood || '';
     body.distanceKmForValidation = deliveryQuote?.distanceKm ?? null;
 

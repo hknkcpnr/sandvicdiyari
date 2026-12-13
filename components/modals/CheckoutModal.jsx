@@ -5,7 +5,13 @@ import { useSelector, useDispatch } from 'react-redux';
 import { closeCheckoutModal, openAuthModal, showMessageModal } from '@/store/slices/uiSlice';
 import { clearCart } from '@/store/slices/cartSlice';
 import { addOrderToUser, login } from '@/store/slices/authSlice';
-import { getRestaurantStatus, TORBALI_NEIGHBORHOODS, MIN_ORDER_AMOUNT } from '@/lib/openingHours';
+import {
+  DEFAULT_NEIGHBORHOOD_NAME,
+  getRestaurantStatus,
+  TORBALI_NEIGHBORHOODS,
+  MIN_ORDER_AMOUNT,
+  findNeighborhoodByName
+} from '@/lib/openingHours';
 import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
 import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
 import useDeliveryQuote from '@/lib/useDeliveryQuote';
@@ -19,7 +25,7 @@ export default function CheckoutModal() {
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [neighborhood, setNeighborhood] = useState(TORBALI_NEIGHBORHOODS[0].name);
+  const [neighborhood, setNeighborhood] = useState(DEFAULT_NEIGHBORHOOD_NAME);
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Kapıda Nakit');
@@ -60,9 +66,7 @@ export default function CheckoutModal() {
       const rawAddr = String(currentUser.address || '');
       const bracketMatch = rawAddr.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
       if (bracketMatch) {
-        const matchedNh = TORBALI_NEIGHBORHOODS.find(
-          (n) => n.name.toLocaleLowerCase('tr-TR') === bracketMatch[1].trim().toLocaleLowerCase('tr-TR')
-        );
+        const matchedNh = findNeighborhoodByName(bracketMatch[1].trim());
         if (matchedNh) {
           setNeighborhood(matchedNh.name);
           setAddress(bracketMatch[2].trim());
@@ -115,9 +119,7 @@ export default function CheckoutModal() {
           if (res.ok && json?.success && json?.data) {
             const { formattedAddress, matchedNeighborhood } = json.data;
             if (matchedNeighborhood) {
-              const matchedNh = TORBALI_NEIGHBORHOODS.find(
-                (nh) => nh.name === matchedNeighborhood
-              );
+              const matchedNh = findNeighborhoodByName(matchedNeighborhood);
               if (matchedNh) {
                 setNeighborhood(matchedNh.name);
               }
@@ -159,10 +161,16 @@ export default function CheckoutModal() {
   const isOutOfRange = Boolean(deliveryQuote?.outOfRange);
   const deliveryFee = deliveryQuote && !isOutOfRange ? Number(deliveryQuote.fee) || 0 : 0;
   const selectedNh =
-    TORBALI_NEIGHBORHOODS.find((n) => n.name === neighborhood) || TORBALI_NEIGHBORHOODS[0];
+    findNeighborhoodByName(neighborhood) ||
+    findNeighborhoodByName(DEFAULT_NEIGHBORHOOD_NAME) ||
+    TORBALI_NEIGHBORHOODS[0];
+  const staticRegionMin = typeof selectedNh?.minAmount === 'number' ? selectedNh.minAmount : MIN_ORDER_AMOUNT;
   const distanceMinOrder = deliveryQuote && !isOutOfRange ? Math.max(0, Number(deliveryQuote.minOrderAmount) || 0) : 0;
-  const regionMinOrder = deliveryQuote ? Math.max(0, Number(deliveryQuote.regionMinOrder) || 0) : 0;
-  const effectiveMinOrder = Math.max(selectedNh.minAmount || MIN_ORDER_AMOUNT, regionMinOrder, distanceMinOrder);
+  const regionMinOrder =
+    deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
+      ? Math.max(0, deliveryQuote.regionMinOrder)
+      : staticRegionMin;
+  const effectiveMinOrder = Math.max(regionMinOrder, distanceMinOrder);
   const isBelowMinOrder = grandTotal < effectiveMinOrder;
   const missingForMinOrder = Math.max(0, Number((effectiveMinOrder - grandTotal).toFixed(2)));
   const totalWithDelivery = Number((grandTotal + deliveryFee).toFixed(2));
@@ -397,8 +405,14 @@ export default function CheckoutModal() {
     }
 
     const selectedNhObj =
-      TORBALI_NEIGHBORHOODS.find((n) => n.name === neighborhood) || TORBALI_NEIGHBORHOODS[0];
-    const neighborhoodMin = Math.max(selectedNhObj.minAmount || MIN_ORDER_AMOUNT, regionMinOrder);
+      findNeighborhoodByName(neighborhood) ||
+      findNeighborhoodByName(DEFAULT_NEIGHBORHOOD_NAME) ||
+      TORBALI_NEIGHBORHOODS[0];
+    const fallbackNhMin = typeof selectedNhObj?.minAmount === 'number' ? selectedNhObj.minAmount : MIN_ORDER_AMOUNT;
+    const neighborhoodMin =
+      deliveryQuote && typeof deliveryQuote.regionMinOrder === 'number'
+        ? Math.max(0, deliveryQuote.regionMinOrder)
+        : fallbackNhMin;
     const requiredMin = Math.max(neighborhoodMin, distanceMinOrder);
 
     if (grandTotal < requiredMin) {
@@ -749,9 +763,9 @@ export default function CheckoutModal() {
                 <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
                   Teslimat Bölgesi / Mahalle <span className="text-rose-500">*</span>
                 </label>
-                <span className={`text-[11px] font-bold ${isBelowMinOrder ? 'text-rose-600' : 'text-brand-600'}`}>
-                  Min: ₺{effectiveMinOrder}
-                  {distanceMinOrder > (selectedNh.minAmount || MIN_ORDER_AMOUNT) ? ' (Mesafe Şartı)' : ''}
+                <span className={`text-[11px] font-bold ${isBelowMinOrder ? 'text-rose-600' : effectiveMinOrder === 0 ? 'text-emerald-600' : 'text-brand-600'}`}>
+                  {effectiveMinOrder === 0 ? 'Alt Limit: Ücretsiz' : `Min: ₺${effectiveMinOrder}`}
+                  {distanceMinOrder > regionMinOrder ? ' (Mesafe Şartı)' : ''}
                 </span>
               </div>
               <select
@@ -761,7 +775,7 @@ export default function CheckoutModal() {
               >
                 {TORBALI_NEIGHBORHOODS.map((nh) => (
                   <option key={nh.name} value={nh.name}>
-                    {nh.name} &bull; Min: ₺{nh.minAmount} ({nh.estimate})
+                    {nh.name} &bull; {nh.minAmount === 0 ? 'Ücretsiz (Alt Limit Yok)' : `Min: ₺${nh.minAmount}`} ({nh.estimate})
                   </option>
                 ))}
               </select>
@@ -905,7 +919,7 @@ export default function CheckoutModal() {
             <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
               <i className="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
               <span>
-                {distanceMinOrder > (selectedNh.minAmount || MIN_ORDER_AMOUNT) && deliveryQuote?.distanceKm
+                {distanceMinOrder > regionMinOrder && deliveryQuote?.distanceKm
                   ? `Adresiniz ${deliveryQuote.distanceKm} km uzaklıkta olduğu için minimum sipariş tutarı ₺${effectiveMinOrder.toFixed(0)}'dir. Devam etmek için sepetinize ₺${missingForMinOrder.toFixed(2)} daha ekleyin.`
                   : `${selectedNh.name} için minimum sipariş tutarı ₺${effectiveMinOrder.toFixed(0)}'dir. Devam etmek için sepetinize ₺${missingForMinOrder.toFixed(2)} daha ekleyin.`}
               </span>
