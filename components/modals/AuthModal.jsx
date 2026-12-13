@@ -54,7 +54,6 @@ export default function AuthModal() {
     suggestion: ''
   });
   const [guestPhone, setGuestPhone] = useState('');
-  const [guestAddress, setGuestAddress] = useState('');
   const [guestStep, setGuestStep] = useState(1); // 1: bilgi formu, 2: tek kullanımlık 6 haneli kod
   const [guestOtpCode, setGuestOtpCode] = useState('');
   const [guestOtpLoading, setGuestOtpLoading] = useState(false);
@@ -95,8 +94,6 @@ export default function AuthModal() {
   const [regGpsNeighborhood, setRegGpsNeighborhood] = useState('');
   const [regGpsLoading, setRegGpsLoading] = useState(false);
   const [regGpsError, setRegGpsError] = useState('');
-  const [guestGpsLoading, setGuestGpsLoading] = useState(false);
-  const [guestGpsError, setGuestGpsError] = useState('');
   const [regPass, setRegPass] = useState('');
   const [regPassConfirm, setRegPassConfirm] = useState('');
   const [showRegPass, setShowRegPass] = useState(false);
@@ -151,13 +148,10 @@ export default function AuthModal() {
       setRegCoords(null);
       setRegGpsLoading(false);
       setRegGpsError('');
-      setGuestGpsLoading(false);
-      setGuestGpsError('');
       setGuestName('');
       setGuestEmail('');
       setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
       setGuestPhone('');
-      setGuestAddress('');
       setGuestStep(1);
       setGuestOtpCode('');
       setGuestOtpLoading(false);
@@ -639,11 +633,6 @@ export default function AuthModal() {
       return;
     }
 
-    if (!guestAddress.trim() || guestAddress.trim().length < 5) {
-      setFormError('Lütfen teslimat adresinizi eksiksiz giriniz.');
-      return;
-    }
-
     if (isResend && guestResendCooldown > 0) return;
 
     const formattedPhone = formatTurkishPhoneInput(guestPhone);
@@ -655,8 +644,7 @@ export default function AuthModal() {
         body: JSON.stringify({
           name: guestName.trim(),
           email: guestEmail.trim().toLowerCase(),
-          phone: formattedPhone,
-          address: guestAddress.trim()
+          phone: formattedPhone
         })
       });
       const json = await res.json();
@@ -701,7 +689,6 @@ export default function AuthModal() {
           name: guestName.trim(),
           email: guestEmail.trim().toLowerCase(),
           phone: formattedPhone,
-          address: guestAddress.trim(),
           code: cleanCode
         })
       });
@@ -722,20 +709,19 @@ export default function AuthModal() {
       setGuestEmail('');
       setGuestEmailStatus({ state: 'idle', message: '', suggestion: '' });
       setGuestPhone('');
-      setGuestAddress('');
       setGuestStep(1);
       setGuestOtpCode('');
       setGuestOtpInfo('');
       setGuestResendCooldown(0);
       dispatch(closeAuthModal());
 
-      if (cartItems.length > 0 && grandTotal >= MIN_ORDER_AMOUNT) {
+      if (cartItems.length > 0) {
         dispatch(openCheckoutModal());
       } else {
         dispatch(
           showMessageModal({
             title: 'Misafir Girişi Doğrulandı! 🥪',
-            text: `Hoş geldiniz Sayın ${verifiedGuest.name}! E-posta adresiniz tek kullanımlık kod ile doğrulandı. Güvenle sipariş verebilirsiniz. Not: Siparişiniz teslim edildikten sonra misafir oturumunuz otomatik olarak silinecektir.`,
+            text: `Hoş geldiniz Sayın ${verifiedGuest.name}! E-posta adresiniz tek kullanımlık kod ile doğrulandı. Ürünlerinizi seçip sipariş tamamlama ekranından teslimat bilgilerinizi belirleyebilirsiniz.`,
             type: 'success'
           })
         );
@@ -929,10 +915,9 @@ export default function AuthModal() {
   // --------------------------------------------------------------------------
   // TELEFON / TARAYICI KONUM İZNİ İLE OTOMATİK ADRES DOLDURMA (GPS -> ADRES)
   // --------------------------------------------------------------------------
-  const handleUsePhoneLocation = (target = 'register') => {
-    const isGuestTarget = target === 'guest';
-    const setLoading = isGuestTarget ? setGuestGpsLoading : setRegGpsLoading;
-    const setError = isGuestTarget ? setGuestGpsError : setRegGpsError;
+  const handleUsePhoneLocation = () => {
+    const setLoading = setRegGpsLoading;
+    const setError = setRegGpsError;
 
     setError('');
 
@@ -951,10 +936,7 @@ export default function AuthModal() {
       async (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(6));
         const lng = Number(pos.coords.longitude.toFixed(6));
-
-        if (!isGuestTarget) {
-          setRegCoords({ lat, lng });
-        }
+        setRegCoords({ lat, lng });
 
         try {
           const res = await fetch('/api/delivery/quote', {
@@ -970,24 +952,17 @@ export default function AuthModal() {
 
           if (res.ok && json?.success && json?.data) {
             const { formattedAddress, matchedNeighborhood } = json.data;
-
-            if (isGuestTarget) {
-              if (formattedAddress) {
-                setGuestAddress(formattedAddress);
+            if (matchedNeighborhood) {
+              setRegGpsNeighborhood(matchedNeighborhood);
+              const matchedNh = findNeighborhoodByName(matchedNeighborhood);
+              if (matchedNh) {
+                setRegNeighborhood(matchedNh.name);
               }
             } else {
-              if (matchedNeighborhood) {
-                setRegGpsNeighborhood(matchedNeighborhood);
-                const matchedNh = findNeighborhoodByName(matchedNeighborhood);
-                if (matchedNh) {
-                  setRegNeighborhood(matchedNh.name);
-                }
-              } else {
-                setRegGpsNeighborhood('');
-              }
-              if (formattedAddress) {
-                setRegAddress(formattedAddress);
-              }
+              setRegGpsNeighborhood('');
+            }
+            if (formattedAddress) {
+              setRegAddress(formattedAddress);
             }
           } else {
             setError(
@@ -1707,36 +1682,12 @@ export default function AuthModal() {
                         />
                       </div>
 
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <label className="block text-xs font-semibold text-stone-700">
-                            Teslimat Adresi *
-                          </label>
-                          <button
-                            type="button"
-                            disabled={guestGpsLoading}
-                            onClick={() => handleUsePhoneLocation('guest')}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-                            title="Telefon konum izni ile adresinizi otomatik doldurun"
-                          >
-                            <i className={`fa-solid ${guestGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
-                            <span>{guestGpsLoading ? 'Konum Alınıyor...' : 'Konumumu Al'}</span>
-                          </button>
-                        </div>
-                        <textarea
-                          required
-                          rows={2}
-                          value={guestAddress}
-                          onChange={(e) => setGuestAddress(e.target.value)}
-                          className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-stone-800 focus:bg-white resize-none"
-                          placeholder="Torbalı içi açık teslimat adresiniz (Mahalle, Sokak, No, Daire)..."
-                        />
-                        {guestGpsError && (
-                          <p className="text-[10px] text-rose-600 font-semibold mt-1 leading-snug">
-                            <i className="fa-solid fa-circle-exclamation mr-1"></i>
-                            {guestGpsError}
-                          </p>
-                        )}
+                      <div className="bg-emerald-50/75 border border-emerald-200/80 rounded-xl px-3 py-2 text-[11px] text-emerald-900 flex items-start gap-2">
+                        <i className="fa-solid fa-route text-emerald-600 mt-0.5 shrink-0"></i>
+                        <span>
+                          Teslimat bölgesi, açık adres, kat/daire ve ödeme tercihlerinizi bir sonraki{' '}
+                          <strong>Sipariş Tamamlama</strong> ekranında belirleyeceksiniz.
+                        </span>
                       </div>
 
                       {formError && (

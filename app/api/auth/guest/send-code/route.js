@@ -36,13 +36,12 @@ export async function POST(request) {
     const name = sanitizeText(body.name, 120, 'Ad Soyad', '/api/auth/guest/send-code');
     const email = sanitizeEmailOrUsername(body.email, false, '/api/auth/guest/send-code');
     const phone = sanitizePhone(body.phone || '', true);
-    const address = sanitizeText(body.address || '', 400, 'Teslimat Adresi', '/api/auth/guest/send-code');
+    const address = body.address
+      ? sanitizeText(body.address, 400, 'Teslimat Adresi', '/api/auth/guest/send-code')
+      : '';
 
     if (!name || name.length < 2) {
       throw new ValidationError('Lütfen adınızı ve soyadınızı eksiksiz giriniz.');
-    }
-    if (!address || address.length < 5) {
-      throw new ValidationError('Lütfen açık teslimat adresinizi eksiksiz giriniz.');
     }
 
     const emailValidation = await validateEmailAddressServer(email);

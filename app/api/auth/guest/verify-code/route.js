@@ -33,14 +33,13 @@ export async function POST(request) {
     const name = sanitizeText(body.name, 120, 'Ad Soyad', '/api/auth/guest/verify-code');
     const email = sanitizeEmailOrUsername(body.email, false, '/api/auth/guest/verify-code');
     const phone = sanitizePhone(body.phone || '', true);
-    const address = sanitizeText(body.address || '', 400, 'Teslimat Adresi', '/api/auth/guest/verify-code');
+    const address = body.address
+      ? sanitizeText(body.address, 400, 'Teslimat Adresi', '/api/auth/guest/verify-code')
+      : '';
     const cleanCode = String(body.code || '').replace(/\D/g, '').trim();
 
     if (!name || name.length < 2) {
       throw new ValidationError('Lütfen adınızı ve soyadınızı eksiksiz giriniz.');
-    }
-    if (!address || address.length < 5) {
-      throw new ValidationError('Lütfen açık teslimat adresinizi eksiksiz giriniz.');
     }
     if (!cleanCode || cleanCode.length !== 6) {
       throw new ValidationError('Lütfen e-posta adresinize gönderilen 6 haneli tek kullanımlık kodu eksiksiz giriniz.');
