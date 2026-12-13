@@ -97,6 +97,24 @@ const nextConfig = {
           },
         ],
       },
+      // HTML sayfa belgeleri her yeni deploy (guncelle) sonrası tarayıcı tarafından tazelensin
+      // (eski CSS/JS chunk hash'lerinin 404 vermesini önler)
+      {
+        source: '/',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
+      },
+      {
+        source: '/panel',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
+      },
+      {
+        source: '/yonetici',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
+      },
+      {
+        source: '/kurye',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
+      },
     ];
   },
 };
