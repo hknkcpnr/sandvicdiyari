@@ -13,7 +13,7 @@ const ADMIN_SESSION_KEY = 'sandwich_admin_session';
 const ADMIN_SETTINGS_KEY = 'sandwich_admin_settings';
 const YONETICI_NAV_STORAGE_KEY = 'sd_yonetici_nav_state';
 const VALID_YONETICI_TABS = ['overview', 'finance', 'users', 'logs', 'site_content', 'settings'];
-const VALID_SETTINGS_SUBTABS = ['appearance', 'delivery', 'sound', 'receipt', 'qr', 'system'];
+const VALID_SETTINGS_SUBTABS = ['appearance', 'delivery', 'sound', 'receipt', 'qr', 'seo', 'system'];
 const VALID_SITE_CONTENT_SUBTABS = ['hero', 'campaigns', 'newMenus', 'features', 'reviews', 'story', 'contact'];
 
 const EXPENSE_CATEGORIES = [

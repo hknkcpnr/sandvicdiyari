@@ -1,37 +1,22 @@
-export default function sitemap() {
-  const baseUrl = 'https://sandwichdiyari.com';
-  const now = new Date();
+import { getServerSiteSettings } from '@/lib/seoServer';
+import { toSafeMetadataBaseUrl } from '@/lib/seoSettings';
+
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap() {
+  const settings = await getServerSiteSettings();
+  const origin = toSafeMetadataBaseUrl(settings.seoSiteUrl).origin;
+
+  if (settings.seoAllowIndexing === false) {
+    return [];
+  }
 
   return [
     {
-      url: baseUrl,
-      lastModified: now,
+      url: `${origin}/`,
+      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
-    },
-    {
-      url: `${baseUrl}#menu`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}#kampanyalar`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}#hikaye`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}#iletisim`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.8,
     },
   ];
 }

@@ -5,6 +5,7 @@ import { handleApiError, ValidationError } from '@/lib/security/errors';
 import { sanitizeText } from '@/lib/security/validation';
 import { getOrderPauseState } from '@/lib/orderPause';
 import { DEFAULT_DELIVERY_SETTINGS, normalizeDeliverySettings } from '@/lib/deliveryPricing';
+import { DEFAULT_SEO_SETTINGS, SEO_SETTING_KEYS, normalizeSeoSettings } from '@/lib/seoSettings';
 import { clearDeliveryCaches } from '@/lib/deliveryDistance';
 import {
   getCachedAdminSettings,
@@ -33,7 +34,8 @@ const DEFAULT_SETTINGS = {
   ordersPaused: false,
   ordersPausedUntil: null,
   ordersPausedReason: '',
-  ...DEFAULT_DELIVERY_SETTINGS
+  ...DEFAULT_DELIVERY_SETTINGS,
+  ...DEFAULT_SEO_SETTINGS
 };
 
 let memorySettings = null;
@@ -126,7 +128,8 @@ const ALLOWED_SETTING_KEYS = new Set([
   'ordersPausedReason',
   'themeColor',
   'customThemeHex',
-  ...Object.keys(DEFAULT_DELIVERY_SETTINGS)
+  ...Object.keys(DEFAULT_DELIVERY_SETTINGS),
+  ...SEO_SETTING_KEYS
 ]);
 
 const ORDER_PAUSE_ONLY_KEYS = new Set([
@@ -196,8 +199,9 @@ export async function POST(request) {
         : '';
     }
 
-    // Teslimat ayarlarını doğrula / sınırla
+    // Teslimat ve SEO ayarlarını doğrula / sınırla
     Object.assign(updated, normalizeDeliverySettings(updated));
+    Object.assign(updated, normalizeSeoSettings(updated));
     if (
       updated.storeLat !== current.storeLat ||
       updated.storeLng !== current.storeLng ||
@@ -226,7 +230,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       message: 'Sistem ayarları kaydedildi.',
-      data: withComputedState(updated)
+      data: withComputedState(updated, true)
     });
   } catch (error) {
     return handleApiError(error, '/api/admin/settings', request);

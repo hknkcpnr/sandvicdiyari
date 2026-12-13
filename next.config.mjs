@@ -105,15 +105,24 @@ const nextConfig = {
       },
       {
         source: '/panel',
-        headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
       },
       {
         source: '/yonetici',
-        headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
       },
       {
         source: '/kurye',
-        headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
       },
     ];
   },
