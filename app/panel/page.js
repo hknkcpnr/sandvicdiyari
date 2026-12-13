@@ -3598,13 +3598,14 @@ export default function AdminDashboardPage() {
                           </div>
 
                           {/* Sağ İşlem Butonları */}
-                          <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-stone-100">
+                          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-stone-100">
                             <button
+                              type="button"
                               onClick={() => handleOpenDetail(order)}
-                              className="bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer flex items-center gap-1 transition-colors"
+                              className="h-[38px] px-3.5 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 hover:border-sky-600 text-[12.5px] font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95"
                               title="Detay & Fiş"
                             >
-                              <i className="fa-solid fa-circle-info"></i>
+                              <i className="fa-solid fa-circle-info text-[15px]"></i>
                               <span>Detay</span>
                             </button>
 
@@ -3614,10 +3615,10 @@ export default function AdminDashboardPage() {
                                 printThermalReceipt(order, adminSettings);
                                 showToast(`Sipariş #${order.orderNumber || order.id} fişi Xprinter'a gönderildi 🧾`, 'info');
                               }}
-                              className="text-stone-600 hover:text-brand-700 text-xs p-1.5 rounded-lg hover:bg-brand-50 border border-stone-200/80 transition-colors cursor-pointer"
+                              className="w-[38px] h-[38px] rounded-xl bg-violet-50 hover:bg-violet-600 text-violet-700 hover:text-white border border-violet-200 hover:border-violet-600 inline-flex items-center justify-center shadow-sm transition-all cursor-pointer active:scale-95"
                               title="Xprinter 80mm Fiş Yazdır"
                             >
-                              <i className="fa-solid fa-print"></i>
+                              <i className="fa-solid fa-print text-[15px]"></i>
                             </button>
 
                             {!isTerminal && (
@@ -3627,10 +3628,10 @@ export default function AdminDashboardPage() {
                                   setCancelModalOrder(order);
                                   setCancelReason('Müşteri talebi');
                                 }}
-                                className="text-stone-400 hover:text-amber-600 text-xs p-1.5 rounded-lg hover:bg-amber-50 border border-stone-200/80 transition-colors cursor-pointer"
+                                className="w-[38px] h-[38px] rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 hover:border-amber-500 inline-flex items-center justify-center shadow-sm transition-all cursor-pointer active:scale-95"
                                 title="Siparişi İptal Et"
                               >
-                                <i className="fa-solid fa-ban"></i>
+                                <i className="fa-solid fa-ban text-[15px]"></i>
                               </button>
                             )}
 
@@ -3643,18 +3644,19 @@ export default function AdminDashboardPage() {
                                 setDeleteRestoreStock(order.status !== 'İptal Edildi');
                                 setDeleteModalOrder(order);
                               }}
-                              className="text-stone-400 hover:text-rose-600 text-xs p-1.5 rounded-lg hover:bg-rose-50 border border-stone-200/80 transition-colors cursor-pointer"
+                              className="w-[38px] h-[38px] rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 inline-flex items-center justify-center shadow-sm transition-all cursor-pointer active:scale-95"
                               title="Siparişi Kalıcı Olarak Sil (Yönetici Onaylı)"
                             >
-                              <i className="fa-solid fa-trash-can"></i>
+                              <i className="fa-solid fa-trash-can text-[15px]"></i>
                             </button>
 
                             {nextAction && (
                               <button
+                                type="button"
                                 onClick={() => handleProgressStatus(order.id, nextAction.nextStatus)}
-                                className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95 ${nextAction.color}`}
+                                className={`h-[38px] px-4 rounded-xl text-[12.5px] font-bold transition-all shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${nextAction.color}`}
                               >
-                                <i className={nextAction.icon}></i>
+                                <i className={`${nextAction.icon} text-[15px]`}></i>
                                 <span>{nextAction.label}</span>
                               </button>
                             )}
