@@ -528,11 +528,19 @@ export function validateAndPriceOrderPayload(
       ? `[KUPON: ${appliedCoupon.code} (-₺${discountAmount.toFixed(2)})]${orderNote ? ` ${orderNote}` : ''}`.slice(0, 350)
       : orderNote;
 
-  const requiredMin =
+  const regionMin =
     getMinOrderAmountForAddress(String(body.neighborhood || ''), customerAddress) || MIN_ORDER_AMOUNT;
+  const distanceMin = Math.max(0, Math.min(100000, Number(body.distanceMinOrderAmount) || 0));
+  const requiredMin = Math.max(regionMin, distanceMin);
   // Minimum sepet tutarı kontrolü teslimat ücreti hariç ürün tutarı üzerinden yapılır
   const productTotal = Number(Math.max(0, subtotal - discountAmount).toFixed(2));
   if (productTotal < requiredMin) {
+    const kmVal = Number(body.distanceKmForValidation);
+    if (distanceMin > regionMin && Number.isFinite(kmVal) && kmVal > 0) {
+      throw new ValidationError(
+        `Adresiniz dükkanımıza ${kmVal} km uzaklıkta olduğu için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
+      );
+    }
     throw new ValidationError(
       `Seçilen bölge için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
     );

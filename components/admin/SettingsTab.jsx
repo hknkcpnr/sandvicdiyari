@@ -2212,13 +2212,14 @@ export default function SettingsTab({
         };
 
         const handleAddTier = () => {
-          const last = currentTiers[currentTiers.length - 1] || { maxKm: 0, fee: 0 };
+          const last = currentTiers[currentTiers.length - 1] || { maxKm: 0, fee: 0, minOrderAmount: 0 };
           const nextMin = Number(last.maxKm) || 0;
           const nextMax = nextMin + 5;
           const nextFee = (Number(last.fee) || 0) + 20;
+          const nextMinOrder = nextMin >= 10 ? 500 : 0;
           const next = [
             ...currentTiers,
-            { id: `tier_${Date.now()}`, minKm: nextMin, maxKm: nextMax, fee: nextFee }
+            { id: `tier_${Date.now()}`, minKm: nextMin, maxKm: nextMax, fee: nextFee, minOrderAmount: nextMinOrder }
           ];
           setSettings((prev) => ({
             ...prev,
@@ -2374,10 +2375,10 @@ export default function SettingsTab({
                 <div>
                   <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
                     <i className="fa-solid fa-layer-group text-brand-600"></i>
-                    <span>Dinamik Mesafe Fiyat Artış Kuralları</span>
+                    <span>Dinamik Mesafe Ücret &amp; Minimum Sipariş Kuralları</span>
                   </h3>
                   <p className="text-[11px] text-stone-500">
-                    Örn: 1–5 km arası +₺20, 5–10 km arası +₺40 gibi aralıkları özgürce düzenleyin
+                    Her km aralığı için hem fiyat artışını hem minimum sipariş şartını (örn. 10–15 km: Min ₺500) dinamik belirleyin
                   </p>
                 </div>
 
@@ -2411,10 +2412,11 @@ export default function SettingsTab({
               {normalized.deliveryPricingMode === 'tiers' ? (
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-12 gap-2 text-[10px] font-extrabold text-stone-500 uppercase px-1">
-                    <span className="col-span-3">Başlangıç (km)</span>
-                    <span className="col-span-3">Bitiş (km)</span>
-                    <span className="col-span-4">Fiyat Artışı (₺)</span>
-                    <span className="col-span-2 text-right">İşlem</span>
+                    <span className="col-span-2">Başlangıç</span>
+                    <span className="col-span-2">Bitiş (km)</span>
+                    <span className="col-span-3">Ek Ücret (₺)</span>
+                    <span className="col-span-4">Min. Sipariş Şartı (₺)</span>
+                    <span className="col-span-1 text-right">Sil</span>
                   </div>
 
                   <div className="space-y-2">
@@ -2423,7 +2425,7 @@ export default function SettingsTab({
                         key={tier.id || idx}
                         className="grid grid-cols-12 gap-2 items-center bg-stone-50/90 border border-stone-200 rounded-xl p-2"
                       >
-                        <div className="col-span-3 relative">
+                        <div className="col-span-2 relative">
                           <input
                             type="number"
                             min="0"
@@ -2434,7 +2436,7 @@ export default function SettingsTab({
                             className="w-full text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
                           />
                         </div>
-                        <div className="col-span-3 relative">
+                        <div className="col-span-2 relative">
                           <input
                             type="number"
                             min="0.1"
@@ -2445,7 +2447,7 @@ export default function SettingsTab({
                             className="w-full text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
                           />
                         </div>
-                        <div className="col-span-4 flex items-center gap-1.5">
+                        <div className="col-span-3 flex items-center gap-1">
                           <input
                             type="number"
                             min="0"
@@ -2456,16 +2458,37 @@ export default function SettingsTab({
                             className="w-full text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-black text-brand-700 focus:outline-none focus:border-brand-500"
                           />
                           <span
-                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`hidden xl:inline-block text-[10px] font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
                               Number(tier.fee) === 0
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
-                            {Number(tier.fee) === 0 ? 'Ücretsiz' : `+₺${Number(tier.fee) || 0}`}
+                            {Number(tier.fee) === 0 ? '₺0' : `+₺${Number(tier.fee) || 0}`}
                           </span>
                         </div>
-                        <div className="col-span-2 flex justify-end">
+                        <div className="col-span-4 flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100000"
+                            step="50"
+                            placeholder="0 = şart yok"
+                            value={tier.minOrderAmount ?? 0}
+                            onChange={(e) => handleTierChange(idx, 'minOrderAmount', e.target.value)}
+                            className="w-full text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-black text-indigo-700 focus:outline-none focus:border-indigo-500"
+                          />
+                          <span
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap ${
+                              Number(tier.minOrderAmount) > 0
+                                ? 'bg-indigo-100 text-indigo-800'
+                                : 'bg-stone-200/80 text-stone-500'
+                            }`}
+                          >
+                            {Number(tier.minOrderAmount) > 0 ? `Min ₺${Number(tier.minOrderAmount)}` : 'Şart Yok'}
+                          </span>
+                        </div>
+                        <div className="col-span-1 flex justify-end">
                           <button
                             type="button"
                             disabled={currentTiers.length <= 1}
@@ -2572,6 +2595,31 @@ export default function SettingsTab({
                       className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-2 font-bold text-stone-900 focus:outline-none focus:border-brand-500"
                     />
                   </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-indigo-800 block">Min. Tutar Başlangıç (km)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="200"
+                      step="0.5"
+                      value={settings.deliveryMinOrderKm ?? DEFAULT_DELIVERY_SETTINGS.deliveryMinOrderKm}
+                      onChange={(e) => handleChange('deliveryMinOrderKm', e.target.value)}
+                      className="w-full text-xs bg-indigo-50/50 border border-indigo-200 rounded-lg px-2.5 py-2 font-bold text-indigo-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-indigo-800 block">Uzak Mesafe Min. Sipariş (₺)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100000"
+                      step="50"
+                      value={settings.deliveryMinOrderAmount ?? DEFAULT_DELIVERY_SETTINGS.deliveryMinOrderAmount}
+                      onChange={(e) => handleChange('deliveryMinOrderAmount', e.target.value)}
+                      placeholder="0 = kapalı"
+                      className="w-full text-xs bg-indigo-50/50 border border-indigo-200 rounded-lg px-2.5 py-2 font-bold text-indigo-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -2615,6 +2663,11 @@ export default function SettingsTab({
                       <span className="block text-xs font-black mt-0.5">
                         {res.outOfRange ? 'Menzil Dışı' : res.fee === 0 ? 'Ücretsiz' : `+₺${res.fee.toFixed(0)}`}
                       </span>
+                      {!res.outOfRange && res.minOrderAmount > 0 && (
+                        <span className="block text-[9.5px] font-extrabold text-indigo-700 mt-0.5">
+                          Min ₺{res.minOrderAmount}
+                        </span>
+                      )}
                     </div>
                   );
                 })}
@@ -2636,6 +2689,7 @@ export default function SettingsTab({
                       }`}
                     >
                       {km} km → {res.outOfRange ? 'Menzil Dışı' : res.fee === 0 ? 'Ücretsiz' : `+₺${res.fee.toFixed(0)}`}
+                      {!res.outOfRange && res.minOrderAmount > 0 ? ` • Min ₺${res.minOrderAmount}` : ''}
                     </span>
                   );
                 })}

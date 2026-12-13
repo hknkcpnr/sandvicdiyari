@@ -84,6 +84,8 @@ export default function AuthModal() {
   const [regPhone, setRegPhone] = useState('');
   const [regNeighborhood, setRegNeighborhood] = useState(TORBALI_NEIGHBORHOODS[0].name);
   const [regAddress, setRegAddress] = useState('');
+  const [regFloor, setRegFloor] = useState('');
+  const [regDoorNo, setRegDoorNo] = useState('');
   const [regCoords, setRegCoords] = useState(null);
   const [regGpsLoading, setRegGpsLoading] = useState(false);
   const [regGpsError, setRegGpsError] = useState('');
@@ -138,6 +140,8 @@ export default function AuthModal() {
       setRegPassConfirm('');
       setShowRegPass(false);
       setRegMobileStep(1);
+      setRegFloor('');
+      setRegDoorNo('');
       setRegCoords(null);
       setRegGpsLoading(false);
       setRegGpsError('');
@@ -820,16 +824,23 @@ export default function AuthModal() {
       return;
     }
 
+    if (!regFloor.trim() || !regDoorNo.trim()) {
+      setFormError('Lütfen kat ve kapı / daire numaranızı manuel olarak giriniz.');
+      return;
+    }
+
     if (!kvkkConsent) {
       setFormError('Lütfen KVKK Aydınlatma Metni ve Kullanıcı Sözleşmesini onaylayınız.');
       return;
     }
 
     const formattedPhone = formatTurkishPhoneInput(regPhone);
+    const floorDoorLabel = `Kat: ${regFloor.trim()}, Kapı/Daire: ${regDoorNo.trim()}`;
+    const addressWithFloorDoor = `${regAddress.trim()} (${floorDoorLabel})`;
     const fullRegAddress =
       regNeighborhood && regNeighborhood !== 'Diğer / Açık Adres'
-        ? `[${regNeighborhood}] ${regAddress.trim()}`
-        : regAddress.trim();
+        ? `[${regNeighborhood}] ${addressWithFloorDoor}`
+        : addressWithFloorDoor;
     const newUserData = {
       name: regName,
       email: regEmail,
@@ -889,6 +900,8 @@ export default function AuthModal() {
       setRegEmailStatus({ state: 'idle', message: '', suggestion: '' });
       setRegPhone('');
       setRegAddress('');
+      setRegFloor('');
+      setRegDoorNo('');
       setRegCoords(null);
       setRegGpsError('');
       setRegPass('');
@@ -2335,60 +2348,94 @@ export default function AuthModal() {
 
                     {/* Satır 4, 5, 6, 7: Adres, Mesafe, Doğrulama & KVKK (Mobil: Adım 2 | Masaüstü: Her Zaman Görünür) */}
                     <div className={`${regMobileStep === 2 ? 'space-y-2.5' : 'hidden sm:block sm:space-y-2.5'}`}>
-                    {/* Satır 4: Tam Genişlik Açık Adres Kutusu + Telefon GPS Konumu */}
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <label className="block text-[11px] font-bold text-stone-700">
-                          Açık Adres (Sokak, Bina, Daire) *
-                        </label>
-                        {regCoords ? (
-                          <div className="inline-flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              disabled={regGpsLoading}
-                              onClick={() => handleUsePhoneLocation('register')}
-                              className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
-                              title="Telefon GPS konumunu yeniden al ve adresi güncelle"
-                            >
-                              <i className={`fa-solid ${regGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
-                              <span>{regGpsLoading ? 'Konum Alınıyor...' : 'Konum Alındı'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRegCoords(null);
-                                setRegGpsError('');
-                              }}
-                              aria-label="GPS konumunu temizle"
-                              title="GPS konumunu kaldır"
-                              className="w-5 h-5 rounded-full bg-stone-100 hover:bg-rose-100 text-stone-500 hover:text-rose-600 flex items-center justify-center text-[10px] cursor-pointer transition-colors"
-                            >
-                              <i className="fa-solid fa-xmark"></i>
-                            </button>
+                    {/* Satır 4: Açık Adres (GPS Destekli) + Manuel Kat & Kapı/Daire No */}
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-12 gap-2 items-end">
+                        <div className="col-span-12 sm:col-span-6">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <label className="block text-[11px] font-bold text-stone-700">
+                              Açık Adres (Sokak, Bina) *
+                            </label>
+                            {regCoords ? (
+                              <div className="inline-flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={regGpsLoading}
+                                  onClick={() => handleUsePhoneLocation('register')}
+                                  className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
+                                  title="Telefon GPS konumunu yeniden al ve adresi güncelle"
+                                >
+                                  <i className={`fa-solid ${regGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
+                                  <span>{regGpsLoading ? 'Alınıyor...' : 'Konum Alındı'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRegCoords(null);
+                                    setRegGpsError('');
+                                  }}
+                                  aria-label="GPS konumunu temizle"
+                                  title="GPS konumunu kaldır"
+                                  className="w-5 h-5 rounded-full bg-stone-100 hover:bg-rose-100 text-stone-500 hover:text-rose-600 flex items-center justify-center text-[10px] cursor-pointer transition-colors"
+                                >
+                                  <i className="fa-solid fa-xmark"></i>
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={regGpsLoading}
+                                onClick={() => handleUsePhoneLocation('register')}
+                                className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 px-2.5 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-2xs"
+                                title="Telefon konum izni ile bölgenizi ve açık adresinizi otomatik doldurun"
+                              >
+                                <i className={`fa-solid ${regGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
+                                <span>{regGpsLoading ? 'Konum Alınıyor...' : 'Konumumu Al'}</span>
+                              </button>
+                            )}
                           </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={regGpsLoading}
-                            onClick={() => handleUsePhoneLocation('register')}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 px-2.5 py-0.5 rounded-full transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-2xs"
-                            title="Telefon konum izni ile adresinizi otomatik doldurun"
-                          >
-                            <i className={`fa-solid ${regGpsLoading ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
-                            <span>{regGpsLoading ? 'Konum Alınıyor...' : 'Konumumu Al'}</span>
-                          </button>
-                        )}
+                          <input
+                            type="text"
+                            required
+                            value={regAddress}
+                            onChange={(e) => setRegAddress(e.target.value)}
+                            className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-amber-500 text-stone-800 shadow-2xs"
+                            placeholder="Sokak, Cadde, Bina No..."
+                          />
+                        </div>
+
+                        <div className="col-span-6 sm:col-span-3">
+                          <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                            Kat *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            maxLength={20}
+                            value={regFloor}
+                            onChange={(e) => setRegFloor(e.target.value)}
+                            className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-amber-500 text-stone-800 shadow-2xs"
+                            placeholder="Örn: 3 / Zemin"
+                          />
+                        </div>
+
+                        <div className="col-span-6 sm:col-span-3">
+                          <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                            Kapı / Daire No *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            maxLength={20}
+                            value={regDoorNo}
+                            onChange={(e) => setRegDoorNo(e.target.value)}
+                            className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-amber-500 text-stone-800 shadow-2xs"
+                            placeholder="Örn: Daire 7"
+                          />
+                        </div>
                       </div>
-                      <textarea
-                        rows={2}
-                        required
-                        value={regAddress}
-                        onChange={(e) => setRegAddress(e.target.value)}
-                        className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-amber-500 text-stone-800 resize-none leading-snug shadow-2xs"
-                        placeholder="Sokak, Bina No, Kat, Daire (veya sağ üstten Konumumu Al'a dokunun)..."
-                      />
                       {regGpsError && (
-                        <p className="text-[10px] text-rose-600 font-semibold mt-1 leading-snug">
+                        <p className="text-[10px] text-rose-600 font-semibold leading-snug">
                           <i className="fa-solid fa-circle-exclamation mr-1"></i>
                           {regGpsError}
                         </p>

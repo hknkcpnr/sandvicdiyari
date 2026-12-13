@@ -222,6 +222,8 @@ export async function POST(request) {
       );
     }
     body.deliveryFee = deliveryQuote ? deliveryQuote.fee : 0;
+    body.distanceMinOrderAmount = deliveryQuote ? Number(deliveryQuote.minOrderAmount) || 0 : 0;
+    body.distanceKmForValidation = deliveryQuote?.distanceKm ?? null;
 
     // Ekstra lezzet, sos ve menü içeceği yetkili fiyatlarını sunucudan oku (fiyat manipülasyonu koruması)
     let authoritativeOptions = getCachedOptions();

@@ -158,6 +158,10 @@ export default function CheckoutModal() {
   const deliveryQuote = deliveryState.quote;
   const isOutOfRange = Boolean(deliveryQuote?.outOfRange);
   const deliveryFee = deliveryQuote && !isOutOfRange ? Number(deliveryQuote.fee) || 0 : 0;
+  const distanceMinOrder = deliveryQuote && !isOutOfRange ? Math.max(0, Number(deliveryQuote.minOrderAmount) || 0) : 0;
+  const effectiveMinOrder = Math.max(selectedNh.minAmount || MIN_ORDER_AMOUNT, distanceMinOrder);
+  const isBelowMinOrder = grandTotal < effectiveMinOrder;
+  const missingForMinOrder = Math.max(0, Number((effectiveMinOrder - grandTotal).toFixed(2)));
   const totalWithDelivery = Number((grandTotal + deliveryFee).toFixed(2));
 
   if (!isCheckoutModalOpen) return null;
@@ -392,11 +396,18 @@ export default function CheckoutModal() {
     const selectedNhObj =
       TORBALI_NEIGHBORHOODS.find((n) => n.name === neighborhood) || TORBALI_NEIGHBORHOODS[0];
     const neighborhoodMin = selectedNhObj.minAmount || MIN_ORDER_AMOUNT;
+    const requiredMin = Math.max(neighborhoodMin, distanceMinOrder);
 
-    if (grandTotal < neighborhoodMin) {
-      setErrorMsg(
-        `${selectedNhObj.name} için minimum paket servis tutarı ₺${neighborhoodMin}.00'dir (Sepetiniz: ₺${grandTotal.toFixed(2)}).`
-      );
+    if (grandTotal < requiredMin) {
+      if (distanceMinOrder > neighborhoodMin && deliveryQuote?.distanceKm) {
+        setErrorMsg(
+          `Adresiniz dükkanımıza ${deliveryQuote.distanceKm} km uzaklıkta olduğu için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${grandTotal.toFixed(2)}). Devam etmek için sepetinize en az ₺${(requiredMin - grandTotal).toFixed(2)} daha ekleyin.`
+        );
+      } else {
+        setErrorMsg(
+          `${selectedNhObj.name} için minimum paket servis tutarı ₺${requiredMin}.00'dir (Sepetiniz: ₺${grandTotal.toFixed(2)}).`
+        );
+      }
       return;
     }
 
@@ -738,8 +749,9 @@ export default function CheckoutModal() {
                 <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
                   Teslimat Bölgesi / Mahalle <span className="text-rose-500">*</span>
                 </label>
-                <span className="text-[11px] text-brand-600 font-bold">
-                  Min: ₺{selectedNh.minAmount}
+                <span className={`text-[11px] font-bold ${isBelowMinOrder ? 'text-rose-600' : 'text-brand-600'}`}>
+                  Min: ₺{effectiveMinOrder}
+                  {distanceMinOrder > (selectedNh.minAmount || MIN_ORDER_AMOUNT) ? ' (Mesafe Şartı)' : ''}
                 </span>
               </div>
               <select
@@ -813,7 +825,7 @@ export default function CheckoutModal() {
               {gpsError && (
                 <p className="text-[10px] text-rose-600 font-semibold mt-1">{gpsError}</p>
               )}
-              <DeliveryQuoteBadge state={deliveryState} className="mt-1.5" />
+              <DeliveryQuoteBadge state={deliveryState} orderAmount={grandTotal} className="mt-1.5" />
             </div>
 
             <div className="md:col-span-5">
@@ -884,6 +896,17 @@ export default function CheckoutModal() {
             </span>
           </p>
 
+          {isBelowMinOrder && !isOutOfRange && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
+              <i className="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
+              <span>
+                {distanceMinOrder > (selectedNh.minAmount || MIN_ORDER_AMOUNT) && deliveryQuote?.distanceKm
+                  ? `Adresiniz ${deliveryQuote.distanceKm} km uzaklıkta olduğu için minimum sipariş tutarı ₺${effectiveMinOrder.toFixed(0)}'dir. Devam etmek için sepetinize ₺${missingForMinOrder.toFixed(2)} daha ekleyin.`
+                  : `${selectedNh.name} için minimum sipariş tutarı ₺${effectiveMinOrder.toFixed(0)}'dir. Devam etmek için sepetinize ₺${missingForMinOrder.toFixed(2)} daha ekleyin.`}
+              </span>
+            </div>
+          )}
+
           <div className={`grid grid-cols-1 ${restaurantStatus.isOpen ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 pt-2 border-t border-stone-100`}>
             <button
               type="button"
@@ -894,7 +917,7 @@ export default function CheckoutModal() {
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || orderPause.paused || isOutOfRange}
+              disabled={isSubmitting || orderPause.paused || isOutOfRange || isBelowMinOrder}
               className="bg-brand-500 hover:bg-brand-600 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-brand-500/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
@@ -905,14 +928,20 @@ export default function CheckoutModal() {
               ) : (
                 <>
                   <i className="fa-solid fa-check"></i>
-                  <span>{restaurantStatus.isOpen ? 'Siparişi Onayla' : 'Sabah 10:00 İçin Siparişi Onayla'}</span>
+                  <span>
+                    {isBelowMinOrder
+                      ? `Min. ₺${effectiveMinOrder.toFixed(0)} Şartı Gerekli`
+                      : restaurantStatus.isOpen
+                        ? 'Siparişi Onayla'
+                        : 'Sabah 10:00 İçin Siparişi Onayla'}
+                  </span>
                 </>
               )}
             </button>
             {restaurantStatus.isOpen && (
               <button
                 type="button"
-                disabled={isSubmitting || orderPause.paused || isOutOfRange}
+                disabled={isSubmitting || orderPause.paused || isOutOfRange || isBelowMinOrder}
                 onClick={(e) => handleSubmitOrder(e, true)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 active:scale-98"
               >
