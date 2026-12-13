@@ -14,6 +14,8 @@ import { hashOtp } from '@/lib/security/whatsapp';
 import { sendEmailVerificationCode } from '@/lib/email';
 import { validateEmailAddressServer } from '@/lib/serverEmailVerify';
 import { getMailFailureMessage, signPendingRegistration } from '@/lib/pendingRegistration';
+import { getDeliveryQuote } from '@/lib/deliveryDistance';
+import { logUserActivity } from '@/lib/activityLogger';
 import {
   sanitizeEmailOrUsername,
   sanitizePhone,
@@ -33,6 +35,9 @@ export async function POST(request) {
     const email = sanitizeEmailOrUsername(body.email, false, '/api/auth/register');
     const phone = sanitizePhone(body.phone || '', true);
     const address = sanitizeText(body.address || '', 400, 'Adres', '/api/auth/register');
+    const neighborhood = sanitizeText(body.neighborhood || '', 120, 'Mahalle', '/api/auth/register');
+    const rawLat = body.customerLat !== undefined && body.customerLat !== null && body.customerLat !== '' ? Number(body.customerLat) : null;
+    const rawLng = body.customerLng !== undefined && body.customerLng !== null && body.customerLng !== '' ? Number(body.customerLng) : null;
     const pass = String(body.pass || '');
     const confirmPass = String(body.confirmPass ?? body.passConfirm ?? body.confirmPassword ?? '');
 
@@ -86,6 +91,39 @@ export async function POST(request) {
     }
 
     // GÜVENLİK: Doğrulama tamamlanmadan veritabanına kesinlikle kayıt yazılmaz.
+    // Arka plan konum/bölge uyum kontrolü (kaydı bloklamaz, yalnızca arka planda doğrular ve loglar)
+    try {
+      const regQuote = await getDeliveryQuote({
+        address,
+        neighborhood,
+        orderAmount: 0,
+        lat: Number.isFinite(rawLat) ? rawLat : null,
+        lng: Number.isFinite(rawLng) ? rawLng : null
+      });
+      const rc = regQuote?.regionCheck;
+      const hasMismatch = rc?.status === 'mismatch_gps' || rc?.status === 'mismatch_address';
+      if (rc) {
+        logUserActivity({
+          user: { name, email: cleanEmail, roleName: 'Yeni Üye' },
+          action: hasMismatch ? 'REGISTER_LOCATION_MISMATCH' : 'REGISTER_LOCATION_CHECK',
+          category: 'USER',
+          level: hasMismatch ? 'WARN' : 'INFO',
+          message: hasMismatch
+            ? `Kayıt konum/bölge uyuşmazlığı: Seçilen "${rc.selectedNeighborhood}", Tespit edilen "${rc.detectedNeighborhood}"${regQuote?.distanceKm ? ` (~${regQuote.distanceKm} km)` : ''}`
+            : `Kayıt bölge doğrulaması tamamlandı: "${rc.selectedNeighborhood || neighborhood || 'Belirtilmedi'}"${regQuote?.distanceKm ? ` (~${regQuote.distanceKm} km)` : ''}`,
+          details: {
+            selectedNeighborhood: rc.selectedNeighborhood,
+            detectedNeighborhood: rc.detectedNeighborhood,
+            gpsNeighborhood: rc.gpsNeighborhood,
+            addressNeighborhood: rc.addressNeighborhood,
+            distanceKm: regQuote?.distanceKm ?? null,
+            effectiveMinOrder: regQuote?.effectiveMinOrder ?? null
+          },
+          req: request
+        }).catch(() => {});
+      }
+    } catch {}
+
     const passHash = hashPassword(pass);
     const verificationMethod = body.verificationMethod === 'whatsapp' ? 'whatsapp' : 'email';
 

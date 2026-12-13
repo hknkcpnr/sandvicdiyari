@@ -528,8 +528,11 @@ export function validateAndPriceOrderPayload(
       ? `[KUPON: ${appliedCoupon.code} (-₺${discountAmount.toFixed(2)})]${orderNote ? ` ${orderNote}` : ''}`.slice(0, 350)
       : orderNote;
 
-  const regionMin =
-    getMinOrderAmountForAddress(String(body.neighborhood || ''), customerAddress) || MIN_ORDER_AMOUNT;
+  const dynamicRegionMin = Math.max(0, Math.min(100000, Number(body.regionMinOrderAmount) || 0));
+  const regionMin = Math.max(
+    getMinOrderAmountForAddress(String(body.neighborhood || ''), customerAddress) || MIN_ORDER_AMOUNT,
+    dynamicRegionMin
+  );
   const distanceMin = Math.max(0, Math.min(100000, Number(body.distanceMinOrderAmount) || 0));
   const requiredMin = Math.max(regionMin, distanceMin);
   // Minimum sepet tutarı kontrolü teslimat ücreti hariç ürün tutarı üzerinden yapılır
@@ -541,8 +544,12 @@ export function validateAndPriceOrderPayload(
         `Adresiniz dükkanımıza ${kmVal} km uzaklıkta olduğu için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
       );
     }
+    const effectiveRegionName =
+      typeof body.effectiveRegionName === 'string' && body.effectiveRegionName.trim()
+        ? body.effectiveRegionName.trim()
+        : 'Seçilen bölge';
     throw new ValidationError(
-      `Seçilen bölge için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
+      `${effectiveRegionName} için minimum sipariş tutarı ₺${requiredMin.toFixed(2)}'dir (Sepetiniz: ₺${productTotal.toFixed(2)}).`
     );
   }
 

@@ -2647,10 +2647,16 @@ export default function SettingsTab({
                 {TORBALI_NEIGHBORHOODS.filter((nh) => Number.isFinite(nh.lat) && Number.isFinite(nh.lng)).map((nh) => {
                   const estRoadKm = Math.round(haversineKm(normalized.storeLat, normalized.storeLng, nh.lat, nh.lng) * 1.35 * 10) / 10;
                   const res = calculateDeliveryFee(estRoadKm, normalized, 0);
+                  const customRegionMin = settings.regionMinAmounts?.[nh.name];
+                  const displayRegionMin =
+                    customRegionMin !== undefined && customRegionMin !== null && customRegionMin !== ''
+                      ? customRegionMin
+                      : nh.minAmount;
+                  const effectiveMin = Math.max(Number(displayRegionMin) || 0, Number(res.minOrderAmount) || 0);
                   return (
                     <div
                       key={nh.name}
-                      className={`rounded-xl border px-2.5 py-2 text-center ${
+                      className={`rounded-xl border px-2.5 py-2 text-center space-y-1 ${
                         res.outOfRange
                           ? 'bg-rose-50 border-rose-200 text-rose-700'
                           : res.fee === 0
@@ -2661,13 +2667,35 @@ export default function SettingsTab({
                       <span className="block text-[10px] font-bold truncate" title={nh.name}>
                         {nh.name.replace(/\(.*?\)/g, '').replace(/\s*Mahallesi/i, '').trim()}
                       </span>
-                      <span className="block text-[10px] opacity-70 mt-0.5">~{estRoadKm} km</span>
-                      <span className="block text-xs font-black mt-0.5">
+                      <span className="block text-[10px] opacity-70">~{estRoadKm} km</span>
+                      <span className="block text-xs font-black">
                         {res.outOfRange ? 'Menzil Dışı' : res.fee === 0 ? 'Ücretsiz' : `+₺${res.fee.toFixed(0)}`}
                       </span>
-                      {!res.outOfRange && res.minOrderAmount > 0 && (
-                        <span className="block text-[9.5px] font-extrabold text-indigo-700 mt-0.5">
-                          Min ₺{res.minOrderAmount}
+                      <label className="flex items-center justify-center gap-1 pt-0.5 text-[9.5px] font-bold text-indigo-800">
+                        <span>Min ₺</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100000"
+                          step="10"
+                          value={displayRegionMin}
+                          onChange={(e) => {
+                            const rawVal = e.target.value;
+                            setSettings((prev) => ({
+                              ...prev,
+                              regionMinAmounts: {
+                                ...(prev.regionMinAmounts || {}),
+                                [nh.name]: rawVal === '' ? '' : Number(rawVal)
+                              }
+                            }));
+                          }}
+                          title={`${nh.name} minimum sipariş tutarı (₺)`}
+                          className="w-12 text-center bg-white border border-indigo-200 rounded px-1 py-0.5 text-[10px] font-extrabold text-indigo-900 focus:outline-none focus:border-indigo-500"
+                        />
+                      </label>
+                      {!res.outOfRange && effectiveMin > Number(displayRegionMin || 0) && (
+                        <span className="block text-[9px] font-extrabold text-amber-700">
+                          Mesafe Min: ₺{effectiveMin}
                         </span>
                       )}
                     </div>

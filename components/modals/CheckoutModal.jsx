@@ -161,7 +161,8 @@ export default function CheckoutModal() {
   const selectedNh =
     TORBALI_NEIGHBORHOODS.find((n) => n.name === neighborhood) || TORBALI_NEIGHBORHOODS[0];
   const distanceMinOrder = deliveryQuote && !isOutOfRange ? Math.max(0, Number(deliveryQuote.minOrderAmount) || 0) : 0;
-  const effectiveMinOrder = Math.max(selectedNh.minAmount || MIN_ORDER_AMOUNT, distanceMinOrder);
+  const regionMinOrder = deliveryQuote ? Math.max(0, Number(deliveryQuote.regionMinOrder) || 0) : 0;
+  const effectiveMinOrder = Math.max(selectedNh.minAmount || MIN_ORDER_AMOUNT, regionMinOrder, distanceMinOrder);
   const isBelowMinOrder = grandTotal < effectiveMinOrder;
   const missingForMinOrder = Math.max(0, Number((effectiveMinOrder - grandTotal).toFixed(2)));
   const totalWithDelivery = Number((grandTotal + deliveryFee).toFixed(2));
@@ -397,7 +398,7 @@ export default function CheckoutModal() {
 
     const selectedNhObj =
       TORBALI_NEIGHBORHOODS.find((n) => n.name === neighborhood) || TORBALI_NEIGHBORHOODS[0];
-    const neighborhoodMin = selectedNhObj.minAmount || MIN_ORDER_AMOUNT;
+    const neighborhoodMin = Math.max(selectedNhObj.minAmount || MIN_ORDER_AMOUNT, regionMinOrder);
     const requiredMin = Math.max(neighborhoodMin, distanceMinOrder);
 
     if (grandTotal < requiredMin) {
@@ -824,7 +825,12 @@ export default function CheckoutModal() {
               {gpsError && (
                 <p className="text-[10px] text-rose-600 font-semibold mt-1">{gpsError}</p>
               )}
-              <DeliveryQuoteBadge state={deliveryState} orderAmount={grandTotal} className="mt-1.5" />
+              <DeliveryQuoteBadge
+                state={deliveryState}
+                orderAmount={grandTotal}
+                className="mt-1.5"
+                onSelectDetectedRegion={(nh) => setNeighborhood(nh)}
+              />
             </div>
 
             <div className="md:col-span-5">

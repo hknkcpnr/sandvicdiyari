@@ -4,6 +4,12 @@ import { useState, useEffect, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { showMessageModal } from '@/store/slices/uiSlice';
 import { formatTurkishPhoneInput, toWhatsAppPhone } from '@/lib/phoneUtils';
+import {
+  extractBracketNeighborhood,
+  findNeighborhoodByName,
+  detectNeighborhoodFromAddressText
+} from '@/lib/openingHours';
+import { DEFAULT_DELIVERY_SETTINGS, haversineKm } from '@/lib/deliveryPricing';
 import AdminPagination from './AdminPagination';
 import {
   fetchAdminUsersCached,
@@ -848,12 +854,55 @@ export default function MembersTab({ onCustomerUpdated }) {
                           </span>
                         )}
 
-                        {member.address && (
-                          <span className="hidden sm:inline-flex items-center gap-1 text-stone-500 truncate max-w-xs">
-                            <i className="fa-solid fa-location-dot text-[10px] text-stone-400"></i>
-                            <span className="truncate">{member.address}</span>
-                          </span>
-                        )}
+                        {member.address && (() => {
+                          const bracketNh = extractBracketNeighborhood(member.address);
+                          const selectedNh = findNeighborhoodByName(bracketNh);
+                          const detectedNh = detectNeighborhoodFromAddressText(member.address);
+                          const effectiveNh = detectedNh || selectedNh;
+                          const estKm =
+                            effectiveNh && Number.isFinite(effectiveNh.lat) && Number.isFinite(effectiveNh.lng)
+                              ? Math.round(
+                                  haversineKm(
+                                    DEFAULT_DELIVERY_SETTINGS.storeLat,
+                                    DEFAULT_DELIVERY_SETTINGS.storeLng,
+                                    effectiveNh.lat,
+                                    effectiveNh.lng
+                                  ) *
+                                    1.35 *
+                                    10
+                                ) / 10
+                              : effectiveNh?.approxKm ?? null;
+                          const hasRegionMismatch = Boolean(
+                            selectedNh && detectedNh && selectedNh.name !== detectedNh.name
+                          );
+
+                          return (
+                            <>
+                              <span className="hidden sm:inline-flex items-center gap-1 text-stone-500 truncate max-w-xs">
+                                <i className="fa-solid fa-location-dot text-[10px] text-stone-400"></i>
+                                <span className="truncate">{member.address}</span>
+                              </span>
+                              {estKm !== null && (
+                                <span
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px] shrink-0"
+                                  title={`${effectiveNh.name} bölgesi için dükkana tahmini araç yolu mesafesi`}
+                                >
+                                  <i className="fa-solid fa-route text-[9px] text-amber-600"></i>
+                                  <span>~{estKm} km</span>
+                                </span>
+                              )}
+                              {hasRegionMismatch && (
+                                <span
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[10px] shrink-0"
+                                  title={`Kayıtlı bölge: ${selectedNh.name} • Açık adreste geçen: ${detectedNh.name}`}
+                                >
+                                  <i className="fa-solid fa-triangle-exclamation text-[9px] text-rose-600"></i>
+                                  <span>Bölge Farklı ({detectedNh.name.replace(/\(.*?\)/g, '').trim()})</span>
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
 
                       {/* Engelleme Sebebi Varsa Göster */}

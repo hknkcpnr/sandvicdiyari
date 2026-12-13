@@ -901,6 +901,8 @@ export default function ProfileModal() {
                       lat={profileCoords?.lat ?? null}
                       lng={profileCoords?.lng ?? null}
                       compact
+                      hideDistance
+                      onSelectDetectedRegion={(nh) => setProfNeighborhood(nh)}
                     />
                   </div>
                 </div>

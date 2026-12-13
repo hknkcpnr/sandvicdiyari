@@ -223,6 +223,8 @@ export async function POST(request) {
     }
     body.deliveryFee = deliveryQuote ? deliveryQuote.fee : 0;
     body.distanceMinOrderAmount = deliveryQuote ? Number(deliveryQuote.minOrderAmount) || 0 : 0;
+    body.regionMinOrderAmount = deliveryQuote ? Number(deliveryQuote.regionMinOrder) || 0 : 0;
+    body.effectiveRegionName = deliveryQuote?.regionCheck?.effectiveNeighborhood || '';
     body.distanceKmForValidation = deliveryQuote?.distanceKm ?? null;
 
     // Ekstra lezzet, sos ve menü içeceği yetkili fiyatlarını sunucudan oku (fiyat manipülasyonu koruması)
@@ -261,7 +263,12 @@ export async function POST(request) {
     }
     if (deliveryQuote?.enabled && deliveryQuote.distanceKm !== null) {
       const distanceTag = `[TESLİMAT: ${deliveryQuote.distanceKm} km • ₺${Number(validatedOrder.deliveryFee).toFixed(2)}]`;
-      validatedOrder.orderNote = `${distanceTag}${validatedOrder.orderNote ? ` ${validatedOrder.orderNote}` : ''}`.slice(0, 350);
+      validatedOrder.orderNote = `${distanceTag}${validatedOrder.orderNote ? ` ${validatedOrder.orderNote}` : ''}`.slice(0, 500);
+    }
+    const rc = deliveryQuote?.regionCheck;
+    if (rc && (rc.status === 'mismatch_gps' || rc.status === 'mismatch_address') && rc.detectedNeighborhood) {
+      const regionTag = `[BÖLGE KONTROL: Seçilen ${rc.selectedNeighborhood || '-'} • Tespit ${rc.detectedNeighborhood}]`;
+      validatedOrder.orderNote = `${regionTag}${validatedOrder.orderNote ? ` ${validatedOrder.orderNote}` : ''}`.slice(0, 500);
     }
 
     // ÜYE VEYA E-POSTA ONAYLI MİSAFİR KONTROLÜ

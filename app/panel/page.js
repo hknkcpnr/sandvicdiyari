@@ -28,7 +28,7 @@ const MembersTab = dynamic(() => import('@/components/admin/MembersTab'), { ssr:
 const OptionsManagementTab = dynamic(() => import('@/components/admin/OptionsManagementTab'), { ssr: false, loading: TabLoadingFallback });
 import { buildWhatsAppOrderConfirmUrl } from '@/lib/phoneUtils';
 import { getOrderPauseState } from '@/lib/orderPause';
-import { parseDeliveryDistanceTag } from '@/lib/deliveryPricing';
+import { parseDeliveryDistanceTag, parseRegionCheckTag } from '@/lib/deliveryPricing';
 import { printThermalReceipt, generateReceiptHtml } from '@/lib/thermalReceipt';
 import { fetchAdminUsersCached, invalidateAdminUsersCache } from '@/lib/adminUsersCache';
 import {
@@ -3327,7 +3327,8 @@ export default function AdminDashboardPage() {
                   const prefersPhoneConfirm = rawNotesStr.includes('TELEFON İLE ARANMAK İSTİYOR');
                   const prefersWhatsappConfirm = rawNotesStr.includes('WHATSAPP İLE ONAY');
                   const parsedDelivery = parseDeliveryDistanceTag(rawNotesStr);
-                  const cleanCustomerNote = parsedDelivery.cleanNote
+                  const parsedRegionCheck = parseRegionCheckTag(parsedDelivery.cleanNote);
+                  const cleanCustomerNote = parsedRegionCheck.cleanNote
                     .replace(/\[ONAY TERCİHİ:[^\]]*\]/gi, '')
                     .trim();
 
@@ -3491,6 +3492,16 @@ export default function AdminDashboardPage() {
                                       • ₺{Number(order.deliveryFee ?? parsedDelivery.fee).toFixed(0)}
                                     </span>
                                   )}
+                                </span>
+                              )}
+
+                              {parsedRegionCheck.mismatchText && (
+                                <span
+                                  className="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md font-extrabold text-[10px] shrink-0"
+                                  title={parsedRegionCheck.mismatchText}
+                                >
+                                  <i className="fa-solid fa-triangle-exclamation text-rose-600 text-[9px]"></i>
+                                  <span>Konum/Bölge Farklı ({parsedRegionCheck.mismatchText})</span>
                                 </span>
                               )}
 

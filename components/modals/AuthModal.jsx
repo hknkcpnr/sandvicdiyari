@@ -87,6 +87,7 @@ export default function AuthModal() {
   const [regFloor, setRegFloor] = useState('');
   const [regDoorNo, setRegDoorNo] = useState('');
   const [regCoords, setRegCoords] = useState(null);
+  const [regGpsNeighborhood, setRegGpsNeighborhood] = useState('');
   const [regGpsLoading, setRegGpsLoading] = useState(false);
   const [regGpsError, setRegGpsError] = useState('');
   const [guestGpsLoading, setGuestGpsLoading] = useState(false);
@@ -858,6 +859,9 @@ export default function AuthModal() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...newUserData,
+          neighborhood: regNeighborhood,
+          customerLat: regCoords?.lat ?? null,
+          customerLng: regCoords?.lng ?? null,
           verificationMethod: regVerifyMethod
         })
       });
@@ -903,6 +907,7 @@ export default function AuthModal() {
       setRegFloor('');
       setRegDoorNo('');
       setRegCoords(null);
+      setRegGpsNeighborhood('');
       setRegGpsError('');
       setRegPass('');
       setRegPassConfirm('');
@@ -967,12 +972,15 @@ export default function AuthModal() {
               }
             } else {
               if (matchedNeighborhood) {
+                setRegGpsNeighborhood(matchedNeighborhood);
                 const matchedNh = TORBALI_NEIGHBORHOODS.find(
                   (nh) => nh.name === matchedNeighborhood
                 );
                 if (matchedNh) {
                   setRegNeighborhood(matchedNh.name);
                 }
+              } else {
+                setRegGpsNeighborhood('');
               }
               if (formattedAddress) {
                 setRegAddress(formattedAddress);
@@ -2390,6 +2398,7 @@ export default function AuthModal() {
                                   type="button"
                                   onClick={() => {
                                     setRegCoords(null);
+                                    setRegGpsNeighborhood('');
                                     setRegGpsError('');
                                   }}
                                   aria-label="GPS konumunu temizle"
@@ -2458,9 +2467,28 @@ export default function AuthModal() {
                           {regGpsError}
                         </p>
                       )}
+                      {regGpsNeighborhood &&
+                        regGpsNeighborhood !== 'Diğer / Açık Adres' &&
+                        regNeighborhood !== regGpsNeighborhood && (
+                          <div className="bg-amber-50 border border-amber-300/90 rounded-lg px-2.5 py-1.5 text-[10.5px] text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold flex items-center gap-1.5">
+                              <i className="fa-solid fa-location-dot text-amber-600 shrink-0"></i>
+                              <span>
+                                Konumunuz <strong>{regGpsNeighborhood}</strong> bölgesinde görünüyor.
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setRegNeighborhood(regGpsNeighborhood)}
+                              className="shrink-0 px-2 py-0.5 rounded-md bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-[10px] cursor-pointer"
+                            >
+                              Konum Bölgesine Dön
+                            </button>
+                          </div>
+                        )}
                     </div>
 
-                    {/* Satır 5: Tek Satır Mesafe & Teslimat Ücreti Şeridi */}
+                    {/* Satır 5: Bölge Minimum Tutar & Teslimat Şeridi (Kayıtta km gizli, arka planda kontrol edilir) */}
                     <DeliveryQuotePreview
                       address={regAddress ? `[${regNeighborhood}] ${regAddress}` : `[${regNeighborhood}]`}
                       neighborhood={regNeighborhood}
@@ -2468,6 +2496,8 @@ export default function AuthModal() {
                       lng={regCoords?.lng ?? null}
                       className="mt-0"
                       compact
+                      hideDistance
+                      onSelectDetectedRegion={(nh) => setRegNeighborhood(nh)}
                     />
 
                     {/* Satır 6: Hesap Doğrulama Yöntemi Kartları */}
