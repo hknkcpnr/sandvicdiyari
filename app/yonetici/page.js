@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import UsersRolesTab from '@/components/admin/UsersRolesTab';
 import ActivityLogsTab from '@/components/admin/ActivityLogsTab';
 import SiteContentEditorTab from '@/components/admin/SiteContentEditorTab';
@@ -13,7 +13,7 @@ const ADMIN_SESSION_KEY = 'sandwich_admin_session';
 const ADMIN_SETTINGS_KEY = 'sandwich_admin_settings';
 const YONETICI_NAV_STORAGE_KEY = 'sd_yonetici_nav_state';
 const VALID_YONETICI_TABS = ['overview', 'finance', 'users', 'logs', 'site_content', 'settings'];
-const VALID_SETTINGS_SUBTABS = ['appearance', 'delivery', 'site_content', 'sound', 'receipt', 'qr', 'system'];
+const VALID_SETTINGS_SUBTABS = ['appearance', 'delivery', 'sound', 'receipt', 'qr', 'system'];
 const VALID_SITE_CONTENT_SUBTABS = ['hero', 'campaigns', 'newMenus', 'features', 'reviews', 'story', 'contact'];
 
 const EXPENSE_CATEGORIES = [
@@ -43,8 +43,31 @@ export default function YoneticiPage() {
   const [navHydrated, setNavHydrated] = useState(false);
   const [selectedSettingsSubTab, setSelectedSettingsSubTab] = useState('appearance');
   const [selectedSiteContentSubTab, setSelectedSiteContentSubTab] = useState('hero');
-  const [settingsExpanded, setSettingsExpanded] = useState(false);
+  const [openMenuSections, setOpenMenuSections] = useState({
+    'Yönetim & Sistem': true,
+  });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const toggleMenuSection = useCallback((sectionKey) => {
+    setOpenMenuSections((prev) => ({
+      ...prev,
+      [sectionKey]: !prev[sectionKey],
+    }));
+  }, []);
+
+  // Aktif sekme açılır-kapanır bir grubun içindeyse o grubu otomatik aç
+  useEffect(() => {
+    const tabToSection = {
+      users: 'Yönetim & Sistem',
+      logs: 'Yönetim & Sistem',
+      site_content: 'Yönetim & Sistem',
+      settings: 'Yönetim & Sistem',
+    };
+    const targetSection = tabToSection[activeTab];
+    if (targetSection) {
+      setOpenMenuSections((prev) => (prev[targetSection] ? prev : { ...prev, [targetSection]: true }));
+    }
+  }, [activeTab]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -192,9 +215,6 @@ export default function YoneticiPage() {
 
       if (resolvedTab) {
         setActiveTab(resolvedTab);
-        if (resolvedTab === 'settings') {
-          setSettingsExpanded(true);
-        }
       }
 
       const resolvedSettingsSub =
@@ -1129,15 +1149,6 @@ export default function YoneticiPage() {
       ? 'text-sm [&_.text-xs]:text-[13px] [&_.text-\\[10px\\]]:text-xs [&_.text-\\[11px\\]]:text-xs'
       : '';
 
-  const settingsSubItems = [
-    { id: 'appearance', label: 'Arayüz & Renk', icon: 'fa-solid fa-palette' },
-    { id: 'delivery', label: 'Teslimat & Mesafe', icon: 'fa-solid fa-route' },
-    { id: 'sound', label: 'Ses & Bildirim', icon: 'fa-solid fa-volume-high' },
-    { id: 'receipt', label: 'Fiş Baskı', icon: 'fa-solid fa-receipt' },
-    { id: 'qr', label: 'QR Kodlar', icon: 'fa-solid fa-qrcode' },
-    { id: 'system', label: 'Depolama & Yedek', icon: 'fa-solid fa-hard-drive' }
-  ];
-
   return (
     <div className={`panel-themed-root min-h-screen bg-brand-50/40 text-stone-800 font-poppins flex flex-col md:flex-row transition-colors duration-200 ${fontSizeClass}`}>
       {/* Mobile Sidebar Backdrop */}
@@ -1157,7 +1168,7 @@ export default function YoneticiPage() {
         <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Brand Header */}
           <div
-            className={`h-16 px-4 border-b border-brand-100 bg-brand-50/60 flex items-center ${
+            className={`h-14 sm:h-16 px-3.5 border-b border-brand-100 bg-brand-50/60 flex items-center ${
               sidebarCollapsed ? 'md:justify-center md:px-2 justify-between' : 'justify-between gap-2'
             }`}
           >
@@ -1172,11 +1183,11 @@ export default function YoneticiPage() {
               <img
                 src="/logo.png?v=2"
                 alt="Sandviç Diyarı Logo"
-                className="h-8 w-auto object-contain drop-shadow-sm shrink-0"
+                className="h-7 w-auto object-contain drop-shadow-xs shrink-0"
               />
               <div className={`min-w-0 ${sidebarCollapsed ? 'md:hidden block' : 'block'}`}>
                 <h1 className="font-extrabold text-stone-900 text-sm leading-tight truncate">Sandviç Diyarı</h1>
-                <span className="text-[10px] text-indigo-600 font-bold block truncate">Yönetici Merkezi</span>
+                <span className="text-[10px] text-brand-600 font-bold block truncate">Yönetici Merkezi</span>
               </div>
             </button>
 
@@ -1190,109 +1201,150 @@ export default function YoneticiPage() {
             </button>
           </div>
 
-          {/* Navigation Items (Mantıksal İlişkili Gruplar Altında) */}
+          {/* Navigation Items (/panel ile uyumlu kompakt ve açılır-kapanır gruplar) */}
           <nav className={`p-2 space-y-1.5 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
             {[
               {
                 category: 'İşletme & Finans',
+                collapsible: false,
                 items: [
                   {
                     id: 'overview',
                     label: 'Genel Bakış & Ciro',
                     icon: 'fa-solid fa-chart-pie',
-                    iconColor: 'text-emerald-600 bg-emerald-50',
-                    activeIconColor: 'text-emerald-300 bg-white/15',
+                    iconColor: 'text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100/80',
                     badge: overviewData.onRoadOrdersCount > 0 ? `${overviewData.onRoadOrdersCount} Yolda` : null,
-                    badgeColor: 'bg-amber-100 text-amber-800',
+                    badgeColor: 'bg-amber-500 text-white animate-pulse',
                   },
                   {
                     id: 'finance',
                     label: 'Kasa & Giren-Çıkan',
                     icon: 'fa-solid fa-wallet',
-                    iconColor: 'text-amber-600 bg-amber-50',
-                    activeIconColor: 'text-amber-300 bg-white/15',
-                    badge: 'Nakit Akışı',
-                    badgeColor: 'bg-emerald-50 text-emerald-700',
-                  },
-                ],
-              },
-              {
-                category: 'Pazarlama & Vitrin',
-                items: [
-                  {
-                    id: 'site_content',
-                    label: 'Vitrin & Sayfa Düzeni',
-                    icon: 'fa-solid fa-paintbrush',
-                    iconColor: 'text-pink-600 bg-pink-50',
-                    activeIconColor: 'text-pink-300 bg-white/15',
-                    badge: 'Stüdyo',
-                    badgeColor: 'bg-brand-50 text-brand-700',
+                    iconColor: 'text-amber-600 bg-amber-50 group-hover:bg-amber-100/80',
                   },
                 ],
               },
               {
                 category: 'Yönetim & Sistem',
+                collapsible: true,
+                icon: 'fa-solid fa-gear',
+                sectionIconColor: 'text-violet-600 bg-violet-50',
                 items: [
                   {
                     id: 'users',
                     label: 'Kullanıcılar & Roller',
                     icon: 'fa-solid fa-user-shield',
-                    iconColor: 'text-indigo-600 bg-indigo-50',
-                    activeIconColor: 'text-indigo-300 bg-white/15',
-                    badge: staffUsers.length > 0 ? `${staffUsers.length} Personel` : null,
+                    iconColor: 'text-indigo-600 bg-indigo-50 group-hover:bg-indigo-100/80',
+                    badge: staffUsers.length > 0 ? staffUsers.length : null,
                     badgeColor: 'bg-stone-100 text-stone-600',
                   },
                   {
                     id: 'logs',
                     label: 'İşlem Logları',
                     icon: 'fa-solid fa-clock-rotate-left',
-                    iconColor: 'text-violet-600 bg-violet-50',
-                    activeIconColor: 'text-violet-300 bg-white/15',
+                    iconColor: 'text-violet-600 bg-violet-50 group-hover:bg-violet-100/80',
                     badge: 'Canlı',
                     badgeColor: 'bg-indigo-50 text-indigo-700 font-bold',
+                  },
+                  {
+                    id: 'site_content',
+                    label: 'Vitrin & Sayfa Düzeni',
+                    icon: 'fa-solid fa-paintbrush',
+                    iconColor: 'text-pink-600 bg-pink-50 group-hover:bg-pink-100/80',
                   },
                   {
                     id: 'settings',
                     label: 'Sistem Ayarları',
                     icon: 'fa-solid fa-sliders',
-                    iconColor: 'text-cyan-600 bg-cyan-50',
-                    activeIconColor: 'text-cyan-300 bg-white/15',
-                    hasSubmenu: true,
+                    iconColor: 'text-cyan-600 bg-cyan-50 group-hover:bg-cyan-100/80',
                   },
                 ],
               },
-            ].map((section, sIdx) => (
-              <div key={section.category || sIdx} className="space-y-0.5">
-                {/* Kategori Başlığı */}
-                <div className={`px-2 pt-1 pb-0.5 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-stone-400 select-none">
-                    {section.category}
-                  </span>
-                </div>
+            ].map((section, sIdx) => {
+              const isCollapsible = section.collapsible === true;
+              const isSectionOpen = !isCollapsible || Boolean(openMenuSections[section.category]);
+              const hasActiveChild = section.items.some((item) => activeTab === item.id);
 
-                {/* Daraltılmış Sidebar İnce Ayrım Çizgisi */}
-                {sIdx > 0 && sidebarCollapsed && (
-                  <div className="hidden md:block my-1.5 mx-2 border-t border-stone-200/70" />
-                )}
+              return (
+                <div key={section.category || sIdx} className="space-y-0.5">
+                  {/* Kategori Başlığı: İşletme & Finans sabit açık, Yönetim & Sistem açılır-kapanır */}
+                  {isCollapsible ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleMenuSection(section.category)}
+                      aria-expanded={isSectionOpen}
+                      className={`w-full px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer select-none ${
+                        sidebarCollapsed ? 'md:hidden' : ''
+                      } ${
+                        hasActiveChild && !isSectionOpen
+                          ? 'bg-brand-50/80 text-brand-700 hover:bg-brand-100/70'
+                          : 'text-stone-500 hover:text-stone-800 hover:bg-stone-100/90'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        {section.icon && (
+                          <span
+                            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                              section.sectionIconColor || 'text-stone-500 bg-stone-100'
+                            }`}
+                          >
+                            <i className={`${section.icon} text-[10px]`}></i>
+                          </span>
+                        )}
+                        <span className="text-[10px] font-bold uppercase tracking-wider truncate">
+                          {section.category}
+                        </span>
+                      </span>
+                      <i
+                        className={`fa-solid fa-chevron-down text-[9.5px] transition-transform duration-200 ${
+                          isSectionOpen ? 'rotate-180 text-stone-600' : 'text-stone-400'
+                        }`}
+                      ></i>
+                    </button>
+                  ) : (
+                    <div className={`px-2 pt-1 pb-0.5 flex items-center justify-between ${sidebarCollapsed ? 'md:hidden' : ''}`}>
+                      <span className="text-[9.5px] font-bold uppercase tracking-wider text-stone-400 select-none">
+                        {section.category}
+                      </span>
+                    </div>
+                  )}
 
-                <div className="space-y-0.5">
-                  {section.items.map((item) => {
-                    const active = activeTab === item.id;
+                  {/* Daraltılmış Sidebar İnce Ayrım Çizgisi */}
+                  {sIdx > 0 && sidebarCollapsed && (
+                    <div className="hidden md:block my-1.5 mx-2 border-t border-stone-200/70" />
+                  )}
 
-                    // Ayarlar Alt Menülü Buton
-                    if (item.hasSubmenu) {
-                      return (
-                        <div key={item.id} className="space-y-0.5">
+                  {/* Menü Elemanları (Açılır/Kapanır Yumuşak Geçişli) */}
+                  <div
+                    className={
+                      isCollapsible
+                        ? `grid transition-all duration-200 ease-in-out ${
+                            isSectionOpen
+                              ? 'grid-rows-[1fr] opacity-100'
+                              : `grid-rows-[0fr] opacity-0 ${sidebarCollapsed ? 'md:grid-rows-[1fr] md:opacity-100' : ''}`
+                          }`
+                        : ''
+                    }
+                  >
+                    <div className={`${isCollapsible ? 'overflow-hidden' : ''} ${isCollapsible && !sidebarCollapsed ? 'pl-1.5' : ''} space-y-0.5`}>
+                      {section.items.map((item) => {
+                        const active = activeTab === item.id;
+                        const isUrgentBadge = String(item.badgeColor || '').includes('animate-pulse');
+
+                        return (
                           <button
+                            key={item.id}
                             type="button"
                             onClick={() => {
-                              setActiveTab('settings');
-                              setSettingsExpanded((prev) => !prev);
-                              if (sidebarCollapsed) setSidebarCollapsed(false);
+                              setActiveTab(item.id);
+                              setMobileSidebarOpen(false);
                             }}
+                            title={item.label}
                             className={`w-full flex items-center ${
-                              sidebarCollapsed ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5' : 'justify-between px-2.5 py-1.5'
-                            } rounded-lg font-medium transition-all duration-150 cursor-pointer ${
+                              sidebarCollapsed
+                                ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5'
+                                : 'justify-between px-2.5 py-1.5'
+                            } rounded-lg font-medium transition-all duration-150 cursor-pointer relative group ${
                               active
                                 ? 'bg-brand-600 text-white font-semibold shadow-xs'
                                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
@@ -1302,106 +1354,50 @@ export default function YoneticiPage() {
                               <span
                                 className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                                   active
-                                    ? item.activeIconColor || 'text-amber-300 bg-white/15'
+                                    ? 'text-white bg-white/20'
                                     : item.iconColor || 'text-stone-600 bg-stone-100'
                                 }`}
                               >
-                                <i className={`${item.icon} text-[11px]`}></i>
+                                <i className={`${item.icon} ${sidebarCollapsed ? 'md:text-xs text-[11px]' : 'text-[11px]'}`}></i>
                               </span>
                               <span className={`truncate text-[11.5px] leading-tight ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                             </div>
-                            <i
-                              className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-300 ${
-                                settingsExpanded ? 'rotate-180' : ''
-                              } ${sidebarCollapsed ? 'md:hidden inline' : ''}`}
-                            ></i>
+
+                            {item.badge != null && (
+                              <span
+                                className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${
+                                  sidebarCollapsed ? 'md:hidden inline' : ''
+                                } ${active && !isUrgentBadge ? 'bg-white/20 text-white' : item.badgeColor}`}
+                              >
+                                {item.badge}
+                              </span>
+                            )}
+
+                            {sidebarCollapsed && item.badge != null && (
+                              <span
+                                className="hidden md:block absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"
+                                title={String(item.badge)}
+                              ></span>
+                            )}
                           </button>
-
-                          {settingsExpanded && !sidebarCollapsed && (
-                            <div className="pl-2 pr-1">
-                              <div className="bg-stone-100/90 border border-stone-200/80 rounded-2xl p-1 space-y-0.5">
-                                {settingsSubItems.map((sub) => {
-                                  const isSubActive = activeTab === 'settings' && selectedSettingsSubTab === sub.id;
-                                  return (
-                                    <button
-                                      key={sub.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveTab('settings');
-                                        setSelectedSettingsSubTab(sub.id);
-                                        setMobileSidebarOpen(false);
-                                      }}
-                                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-left transition-all cursor-pointer ${
-                                        isSubActive
-                                          ? 'bg-amber-400 text-stone-950 font-bold shadow-xs'
-                                          : 'text-stone-600 hover:text-stone-950 hover:bg-white'
-                                      }`}
-                                    >
-                                      <span className="flex items-center gap-2 min-w-0">
-                                        <i className={`${sub.icon} text-xs w-4 text-center shrink-0`}></i>
-                                        <span className="truncate font-medium text-[11px]">{sub.label}</span>
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    }
-
-                    // Normal Buton
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveTab(item.id);
-                          setMobileSidebarOpen(false);
-                        }}
-                        className={`w-full flex items-center ${
-                          sidebarCollapsed ? 'md:justify-center md:h-9 md:px-0 justify-between px-2.5 py-1.5' : 'justify-between px-2.5 py-1.5'
-                        } rounded-lg font-medium transition-all duration-150 cursor-pointer ${
-                          active
-                            ? 'bg-brand-600 text-white font-semibold shadow-xs'
-                            : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-                        }`}
-                      >
-                        <div className={`flex items-center ${sidebarCollapsed ? 'md:justify-center gap-2' : 'gap-2 min-w-0'}`}>
-                          <span
-                            className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
-                              active
-                                ? item.activeIconColor || 'text-amber-300 bg-white/15'
-                                : item.iconColor || 'text-stone-600 bg-stone-100'
-                            }`}
-                          >
-                            <i className={`${item.icon} text-[11px]`}></i>
-                          </span>
-                          <span className={`truncate text-[11.5px] leading-tight ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
-                        </div>
-                        {item.badge && (
-                          <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </nav>
         </div>
 
         {/* Footer Controls */}
-        <div className={`p-2.5 pb-4 border-t border-stone-100 space-y-1 ${sidebarCollapsed ? 'md:px-2' : ''}`}>
-          <div className={`space-y-1 w-full ${sidebarCollapsed ? 'md:flex md:flex-col md:items-center' : ''}`}>
-            <div className={`px-2.5 py-1 text-[11px] text-stone-400 truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>
+        <div className={`p-2 pb-3 border-t border-stone-100 space-y-1 ${sidebarCollapsed ? 'md:px-2 md:flex md:flex-col md:items-center' : ''}`}>
+          <div className="space-y-1 w-full">
+            <div className={`px-2 py-1 text-[10.5px] text-stone-400 truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>
               <div>
                 Yetkili: <strong className="text-stone-700">{adminUser?.name || 'Yönetici'}</strong>
               </div>
-              <span className="inline-block mt-0.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2 py-0.2 rounded-md">
+              <span className="inline-block mt-0.5 text-[9.5px] font-bold text-brand-700 bg-brand-50 border border-brand-200/70 px-1.5 py-0.2 rounded-md">
                 {adminUser?.role || 'Süper Yönetici'}
               </span>
             </div>
@@ -1409,12 +1405,12 @@ export default function YoneticiPage() {
             <a
               href="/panel"
               onClick={() => setMobileSidebarOpen(false)}
-              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-stone-700 bg-stone-100 hover:bg-stone-200 font-bold transition-colors text-xs ${
+              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-stone-700 bg-stone-100 hover:bg-stone-200 font-bold transition-colors ${
                 sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
               }`}
               title="Operasyon Paneline Geç (/panel)"
             >
-              <i className="fa-solid fa-kitchen-set text-xs w-4 text-center text-brand-600"></i>
+              <i className="fa-solid fa-kitchen-set text-[11px] w-4 text-center text-brand-600"></i>
               <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Operasyon Paneli (/panel)</span>
             </a>
 
@@ -1424,12 +1420,12 @@ export default function YoneticiPage() {
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setMobileSidebarOpen(false)}
-                className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-amber-700 bg-amber-50/70 hover:bg-amber-100/80 font-bold transition-colors text-xs ${
+                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-amber-700 bg-amber-50/70 hover:bg-amber-100/80 font-bold transition-colors ${
                   sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
                 }`}
                 title="Kurye Panelini Aç"
               >
-                <i className="fa-solid fa-motorcycle text-xs w-4 text-center text-amber-600"></i>
+                <i className="fa-solid fa-motorcycle text-[11px] w-4 text-center text-amber-600"></i>
                 <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Kurye Paneli (/kurye)</span>
               </a>
             )}
@@ -1439,25 +1435,25 @@ export default function YoneticiPage() {
               target="_blank"
               rel="noreferrer"
               onClick={() => setMobileSidebarOpen(false)}
-              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors text-xs ${
+              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors ${
                 sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
               }`}
               title="Müşteri Sitesi"
             >
-              <i className="fa-solid fa-arrow-up-right-from-square text-xs w-4 text-center"></i>
-              <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Müşteri Sitesi</span>
+              <i className="fa-solid fa-arrow-up-right-from-square text-[11px] w-4 text-center"></i>
+              <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Müşteri Sitesini Aç</span>
             </a>
 
             <button
               type="button"
               onClick={handleLogout}
-              className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold transition-colors text-xs cursor-pointer ${
+              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] text-rose-600 hover:bg-rose-50 font-semibold transition-colors cursor-pointer text-left ${
                 sidebarCollapsed ? 'md:w-9 md:h-9 md:justify-center md:px-0' : ''
               }`}
               title="Çıkış Yap"
             >
-              <i className="fa-solid fa-arrow-right-from-bracket text-xs w-4 text-center"></i>
-              <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Çıkış Yap</span>
+              <i className="fa-solid fa-arrow-right-from-bracket text-[11px] w-4 text-center"></i>
+              <span className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>Oturumu Kapat</span>
             </button>
           </div>
         </div>

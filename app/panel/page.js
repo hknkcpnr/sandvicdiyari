@@ -2480,7 +2480,7 @@ export default function AdminDashboardPage() {
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Logo Header */}
-          <div className="h-14 px-3.5 flex items-center justify-between border-b border-brand-100 bg-brand-50/60">
+          <div className="h-14 sm:h-16 px-3.5 flex items-center justify-between border-b border-brand-100 bg-brand-50/60">
             <div className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? 'md:justify-center md:w-full' : ''}`}>
               <button
                 type="button"
@@ -2500,7 +2500,7 @@ export default function AdminDashboardPage() {
                 <span className="font-extrabold text-sm block truncate text-stone-900 leading-tight">
                   Sandviç Diyarı
                 </span>
-                <span className="text-[10px] text-stone-400 block truncate">Sipariş Portalı</span>
+                <span className="text-[10px] text-brand-600 font-bold block truncate">Sipariş Portalı</span>
               </div>
             </div>
 
@@ -2745,6 +2745,7 @@ export default function AdminDashboardPage() {
                     <div className={`${isCollapsible ? 'overflow-hidden' : ''} ${isCollapsible && !sidebarCollapsed ? 'pl-1.5' : ''} space-y-0.5`}>
                       {filteredItems.map((item) => {
                         const active = currentTab === item.id;
+                        const isUrgentBadge = String(item.badgeColor || '').includes('animate-pulse');
                         return (
                           <button
                             key={item.id}
@@ -2767,7 +2768,7 @@ export default function AdminDashboardPage() {
                               <span
                                 className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                                   active
-                                    ? item.activeIconColor || 'text-white bg-white/15'
+                                    ? 'text-white bg-white/20'
                                     : item.iconColor || 'text-stone-600 bg-stone-100'
                                 }`}
                               >
@@ -2776,13 +2777,13 @@ export default function AdminDashboardPage() {
                               <span className={`truncate text-[11.5px] leading-tight ${sidebarCollapsed ? 'md:hidden inline' : ''}`}>{item.label}</span>
                             </div>
 
-                            {item.badge && (
-                              <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${item.badgeColor}`}>
+                            {item.badge != null && (
+                              <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${sidebarCollapsed ? 'md:hidden inline' : ''} ${active && !isUrgentBadge ? 'bg-white/20 text-white' : item.badgeColor}`}>
                                 {item.badge}
                               </span>
                             )}
 
-                            {sidebarCollapsed && item.badge && (
+                            {sidebarCollapsed && item.badge != null && (
                               <span
                                 className="hidden md:block absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"
                                 title={String(item.badge)}
@@ -2806,7 +2807,7 @@ export default function AdminDashboardPage() {
               <div>
                 Yetkili: <strong className="text-stone-700">{adminUser?.name || 'Yönetici'}</strong>
               </div>
-              <span className="inline-block mt-0.5 text-[9.5px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-1.5 py-0.2 rounded-md">
+              <span className="inline-block mt-0.5 text-[9.5px] font-bold text-brand-700 bg-brand-50 border border-brand-200/70 px-1.5 py-0.2 rounded-md">
                 {adminUser?.role || 'Süper Yönetici'}
               </span>
             </div>
