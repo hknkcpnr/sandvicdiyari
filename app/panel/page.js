@@ -681,6 +681,8 @@ export default function AdminDashboardPage() {
   const [prodDesc, setProdDesc] = useState('');
   const [prodIngredients, setProdIngredients] = useState([]);
   const [ingredientInput, setIngredientInput] = useState('');
+  const [prodSandwichIngredients, setProdSandwichIngredients] = useState([]);
+  const [sandwichIngredientInput, setSandwichIngredientInput] = useState('');
   const [prodBadge, setProdBadge] = useState('Yeni Çıktı');
   const [prodStock, setProdStock] = useState('25');
   const [prodIsAvailable, setProdIsAvailable] = useState(true);
@@ -753,14 +755,17 @@ export default function AdminDashboardPage() {
   const extractInitialIngredients = (product) => {
     if (!product) return [];
     if (Array.isArray(product.ingredients) && product.ingredients.length > 0) {
-      return product.ingredients.map((s) => String(s).trim()).filter(Boolean);
+      return product.ingredients
+        .filter((s) => typeof s === 'string')
+        .map((s) => s.trim())
+        .filter(Boolean);
     }
-    if (
-      Array.isArray(product.options) &&
-      product.options.length > 0 &&
-      product.options.every((s) => typeof s === 'string')
-    ) {
-      return product.options.map((s) => String(s).trim()).filter(Boolean);
+    if (Array.isArray(product.options) && product.options.length > 0) {
+      const stringOpts = product.options
+        .filter((s) => typeof s === 'string')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (stringOpts.length > 0) return stringOpts;
     }
     const rawDesc = String(product.description || product.desc || '').trim();
     if (!rawDesc) return [];
@@ -773,6 +778,72 @@ export default function AdminDashboardPage() {
       .map((p) => p.trim())
       .filter((p) => p.length > 0 && p.length <= 50)
       .map((p) => p.charAt(0).toLocaleUpperCase('tr-TR') + p.slice(1));
+  };
+
+  const extractInitialSandwichIngredients = (product) => {
+    if (!product) return [];
+    if (Array.isArray(product.sandwichIngredients) && product.sandwichIngredients.length > 0) {
+      return product.sandwichIngredients
+        .filter((s) => typeof s === 'string')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+    if (Array.isArray(product.options)) {
+      const savedEntry = product.options.find(
+        (o) => o && typeof o === 'object' && o.type === 'sandwich_ingredients' && Array.isArray(o.items)
+      );
+      if (savedEntry && savedEntry.items.length > 0) {
+        return savedEntry.items
+          .filter((s) => typeof s === 'string')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+    }
+
+    const nameLower = String(product.name || '').toLocaleLowerCase('tr-TR');
+    const descLower = String(product.description || product.desc || '').toLocaleLowerCase('tr-TR');
+    const combined = `${nameLower} ${descLower}`;
+
+    if (Array.isArray(products) && products.length > 0) {
+      const matchedSandwich =
+        products.find((p) => {
+          if (!p || p.category !== 'sandwich') return false;
+          const sName = String(p.name || '').trim().toLocaleLowerCase('tr-TR');
+          return sName.length >= 4 && nameLower.includes(sName);
+        }) ||
+        products.find((p) => {
+          if (!p || p.category !== 'sandwich') return false;
+          const sName = String(p.name || '').trim().toLocaleLowerCase('tr-TR');
+          return sName.length >= 4 && !combined.includes('veya') && combined.includes(sName);
+        });
+      if (matchedSandwich) {
+        const fromSandwich = extractInitialIngredients(matchedSandwich);
+        if (fromSandwich.length > 0) return fromSandwich;
+      }
+    }
+
+    if (combined.includes('karışık') || combined.includes('karisik') || combined.includes('kumru')) {
+      return ['Sosis', 'Salam', 'Sucuk', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Kornişon Turşu'];
+    }
+    if (combined.includes('burger') || combined.includes('hamburger') || combined.includes('cheeseburger')) {
+      return ['Burger Köftesi', 'Kaşar', 'Domates', 'Marul', 'Kornişon Turşu', 'Ketçap', 'Mayonez'];
+    }
+    if (combined.includes('köfte') || combined.includes('kofte')) {
+      return ['Kasap Köfte', 'Domates', 'Marul', 'Soğan', 'Ketçap', 'Mayonez', 'Turşu'];
+    }
+    if (combined.includes('tavuk')) {
+      return ['Izgara Tavuk', 'Domates', 'Marul', 'Kornişon Turşu', 'Ketçap', 'Mayonez'];
+    }
+    if (combined.includes('sucuk')) {
+      return ['Sucuk', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Turşu'];
+    }
+    if (combined.includes('sosis')) {
+      return ['Sosis', 'Kaşar', 'Ketçap', 'Mayonez', 'Turşu'];
+    }
+    if (combined.includes('salam')) {
+      return ['Salam', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Turşu'];
+    }
+    return ['Sosis', 'Salam', 'Sucuk', 'Kaşar', 'Domates', 'Ketçap', 'Mayonez', 'Kornişon Turşu'];
   };
 
   const handleAddIngredientTag = (rawVal) => {
@@ -798,6 +869,31 @@ export default function AdminDashboardPage() {
 
   const handleRemoveIngredientTag = (tagToRemove) => {
     setProdIngredients((prev) => prev.filter((t) => t !== tagToRemove));
+  };
+
+  const handleAddSandwichIngredientTag = (rawVal) => {
+    const val = String(rawVal ?? sandwichIngredientInput ?? '').trim();
+    if (!val) return;
+    const parts = val
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1));
+    if (parts.length === 0) return;
+    setProdSandwichIngredients((prev) => {
+      const next = [...prev];
+      for (const p of parts) {
+        if (!next.some((existing) => existing.toLocaleLowerCase('tr-TR') === p.toLocaleLowerCase('tr-TR'))) {
+          next.push(p);
+        }
+      }
+      return next;
+    });
+    setSandwichIngredientInput('');
+  };
+
+  const handleRemoveSandwichIngredientTag = (tagToRemove) => {
+    setProdSandwichIngredients((prev) => prev.filter((t) => t !== tagToRemove));
   };
 
   // Quick Preset Food Images
@@ -1435,6 +1531,8 @@ export default function AdminDashboardPage() {
     setProdDesc('');
     setProdIngredients([]);
     setIngredientInput('');
+    setProdSandwichIngredients([]);
+    setSandwichIngredientInput('');
     setProdBadge('Yeni Çıktı');
     setProdImageUrl('/images/hero_banner.jpg');
     setProdAudioUrl('');
@@ -1474,6 +1572,10 @@ export default function AdminDashboardPage() {
     setProdDesc(product.description || '');
     setProdIngredients(extractInitialIngredients(product));
     setIngredientInput('');
+    setProdSandwichIngredients(
+      product.category === 'menu' ? extractInitialSandwichIngredients(product) : []
+    );
+    setSandwichIngredientInput('');
     setProdBadge(product.badge || '');
     setProdImageUrl(product.image || '/images/hero_banner.jpg');
     setProdAudioUrl(product.audioUrl || '');
@@ -1613,6 +1715,24 @@ export default function AdminDashboardPage() {
       }
     }
 
+    const finalSandwichIngredients = prodCategory === 'menu' ? [...prodSandwichIngredients] : [];
+    if (prodCategory === 'menu' && sandwichIngredientInput.trim()) {
+      const pendingSandwichParts = sandwichIngredientInput
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1));
+      for (const p of pendingSandwichParts) {
+        if (
+          !finalSandwichIngredients.some(
+            (ex) => ex.toLocaleLowerCase('tr-TR') === p.toLocaleLowerCase('tr-TR')
+          )
+        ) {
+          finalSandwichIngredients.push(p);
+        }
+      }
+    }
+
     const effectiveDesc =
       prodDesc.trim() ||
       (finalIngredients.length > 0 ? finalIngredients.join(', ') : 'Özel şef sandviçimiz.');
@@ -1625,8 +1745,12 @@ export default function AdminDashboardPage() {
       isAvailable: prodIsAvailable,
       trackStock: true,
       description: effectiveDesc,
-      options: finalIngredients,
+      options:
+        prodCategory === 'menu' && finalSandwichIngredients.length > 0
+          ? [...finalIngredients, { type: 'sandwich_ingredients', items: finalSandwichIngredients }]
+          : finalIngredients,
       ingredients: finalIngredients,
+      sandwichIngredients: finalSandwichIngredients,
       badge: prodBadge.trim(),
       image: prodImageUrl || '/images/hero_banner.jpg',
       audioUrl: prodAudioUrl || '',
@@ -5169,27 +5293,30 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  {/* SÜTUN 2 (ORTA): ÜRÜN İÇERİĞİ (MALZEME ETİKETLERİ) */}
+                  {/* SÜTUN 2 (ORTA): MENÜ / ÜRÜN İÇERİĞİ & SANDVİÇ İÇERİĞİ */}
                   <div
                     className={`${
                       prodCategory === 'menu' ? 'lg:col-span-4' : 'lg:col-span-6'
-                    } bg-stone-50/80 border border-stone-200 rounded-2xl p-3 flex flex-col justify-between space-y-2.5`}
+                    } bg-stone-50/80 border border-stone-200 rounded-2xl p-3 flex flex-col justify-between gap-2.5`}
                   >
+                    {/* Üst Bölüm: Menü İçeriği (Menülerde) veya Ürün İçeriği (Tekli Ürünlerde) */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-1">
                         <label className="text-[11px] font-bold text-stone-800 uppercase tracking-wide flex items-center gap-1.5">
                           <i className="fa-solid fa-tags text-brand-600"></i>
-                          <span>Ürün İçeriği</span>
+                          <span>{prodCategory === 'menu' ? 'Menü İçeriği' : 'Ürün İçeriği'}</span>
                         </label>
                         <span className="text-[10px] text-stone-500 font-medium">
-                          Müşteri çıkarabilir
+                          {prodCategory === 'menu' ? 'Paket özeti' : 'Müşteri çıkarabilir'}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap gap-1 min-h-[48px] p-2 bg-white rounded-xl border border-stone-200">
+                      <div className="flex flex-wrap gap-1 min-h-[44px] p-2 bg-white rounded-xl border border-stone-200">
                         {prodIngredients.length === 0 ? (
                           <span className="text-[11px] text-stone-400 italic px-1">
-                            Henüz içerik etiketi eklenmedi...
+                            {prodCategory === 'menu'
+                              ? 'Henüz menü içeriği eklenmedi...'
+                              : 'Henüz içerik etiketi eklenmedi...'}
                           </span>
                         ) : (
                           prodIngredients.map((tag) => (
@@ -5222,7 +5349,11 @@ export default function AdminDashboardPage() {
                               handleAddIngredientTag();
                             }
                           }}
-                          placeholder="Malzeme yazın ve Enter'a basın..."
+                          placeholder={
+                            prodCategory === 'menu'
+                              ? "Menü öğesi yazın ve Enter'a basın..."
+                              : "Malzeme yazın ve Enter'a basın..."
+                          }
                           className="flex-1 min-w-0 bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-brand-500 font-semibold"
                         />
                         <button
@@ -5236,13 +5367,87 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 pt-1 border-t border-stone-200/70">
-                      <span className="text-[10px] font-bold text-stone-400 uppercase block">
-                        Hızlı Malzeme Seçimi:
-                      </span>
+                    {/* Alt Bölüm (Sadece Menülerde): Sandviç İçeriği (Müşteri 1. Ürün / 2. Ürün içinde çıkarabilir) */}
+                    {prodCategory === 'menu' && (
+                      <div className="space-y-2 pt-2.5 border-t border-stone-200/80">
+                        <div className="flex items-center justify-between gap-1">
+                          <label className="text-[11px] font-bold text-stone-800 uppercase tracking-wide flex items-center gap-1.5">
+                            <i className="fa-solid fa-burger text-emerald-600"></i>
+                            <span>Sandviç İçeriği</span>
+                          </label>
+                          <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full font-bold">
+                            Müşteri çıkarabilir
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1 min-h-[54px] p-2 bg-white rounded-xl border border-emerald-200/80">
+                          {prodSandwichIngredients.length === 0 ? (
+                            <span className="text-[11px] text-stone-400 italic px-1">
+                              Henüz sandviç malzemesi eklenmedi. Aşağıdan seçebilir veya yazabilirsiniz...
+                            </span>
+                          ) : (
+                            prodSandwichIngredients.map((tag) => (
+                              <span
+                                key={tag}
+                                className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] font-bold"
+                              >
+                                <span>{tag}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveSandwichIngredientTag(tag)}
+                                  className="w-3.5 h-3.5 rounded-full bg-emerald-200/70 hover:bg-rose-500 hover:text-white text-emerald-800 flex items-center justify-center text-[9px] transition-colors cursor-pointer"
+                                  title="Sandviç Malzemesini Kaldır"
+                                >
+                                  <i className="fa-solid fa-xmark"></i>
+                                </button>
+                              </span>
+                            ))
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={sandwichIngredientInput}
+                            onChange={(e) => setSandwichIngredientInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleAddSandwichIngredientTag();
+                              }
+                            }}
+                            placeholder="Sandviç malzemesi yazın ve Enter'a basın..."
+                            className="flex-1 min-w-0 bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-emerald-500 font-semibold"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddSandwichIngredientTag()}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                          >
+                            <i className="fa-solid fa-plus text-[9px]"></i>
+                            <span>Ekle</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Hızlı Malzeme Seçimi (Menülerde Sandviç İçeriğine, tekli ürünlerde Ürün İçeriğine ekler) */}
+                    <div className="space-y-1.5 pt-2 border-t border-stone-200/70">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold text-stone-400 uppercase block">
+                          Hızlı Malzeme Seçimi:
+                        </span>
+                        {prodCategory === 'menu' && (
+                          <span className="text-[9.5px] font-semibold text-emerald-600">
+                            Sandviç içeriğine ekler
+                          </span>
+                        )}
+                      </div>
                       <div className="flex flex-wrap gap-1">
                         {COMMON_INGREDIENT_TAGS.map((presetTag) => {
-                          const isSelected = prodIngredients.some(
+                          const targetList =
+                            prodCategory === 'menu' ? prodSandwichIngredients : prodIngredients;
+                          const isSelected = targetList.some(
                             (t) => t.toLocaleLowerCase('tr-TR') === presetTag.toLocaleLowerCase('tr-TR')
                           );
                           return (
@@ -5250,7 +5455,19 @@ export default function AdminDashboardPage() {
                               key={presetTag}
                               type="button"
                               onClick={() => {
-                                if (isSelected) {
+                                if (prodCategory === 'menu') {
+                                  if (isSelected) {
+                                    setProdSandwichIngredients((prev) =>
+                                      prev.filter(
+                                        (t) =>
+                                          t.toLocaleLowerCase('tr-TR') !==
+                                          presetTag.toLocaleLowerCase('tr-TR')
+                                      )
+                                    );
+                                  } else {
+                                    handleAddSandwichIngredientTag(presetTag);
+                                  }
+                                } else if (isSelected) {
                                   setProdIngredients((prev) =>
                                     prev.filter(
                                       (t) =>

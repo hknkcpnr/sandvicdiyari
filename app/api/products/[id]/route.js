@@ -53,6 +53,7 @@ const ALLOWED_PRODUCT_UPDATE_KEYS = new Set([
   'criticalThreshold',
   'options',
   'ingredients',
+  'sandwichIngredients',
   'recipe',
   'audioUrl',
   'audioName'
@@ -112,15 +113,43 @@ export async function PUT(request, { params }) {
       }
       sanitizedUpdates.price = Number(p.toFixed(2));
     }
-    if (Array.isArray(body.ingredients) || Array.isArray(body.options)) {
-      const rawTags = Array.isArray(body.ingredients) ? body.ingredients : body.options;
+    if (
+      Array.isArray(body.ingredients) ||
+      Array.isArray(body.options) ||
+      Array.isArray(body.sandwichIngredients)
+    ) {
+      const rawTags = Array.isArray(body.ingredients)
+        ? body.ingredients
+        : Array.isArray(body.options)
+        ? body.options.filter((t) => typeof t === 'string')
+        : [];
       const cleanTags = rawTags
-        .map((t) =>
-          typeof t === 'string' ? sanitizeText(t, 60, 'İçerik Etiketi', '/api/products/[id]') : t
-        )
-        .filter(Boolean);
-      sanitizedUpdates.options = cleanTags;
+        .filter((t) => typeof t === 'string')
+        .map((t) => sanitizeText(t, 60, 'İçerik Etiketi', '/api/products/[id]'))
+        .filter(Boolean)
+        .slice(0, 40);
+
+      const rawSandwichTags = Array.isArray(body.sandwichIngredients)
+        ? body.sandwichIngredients
+        : Array.isArray(body.options)
+        ? body.options.find(
+            (o) => o && typeof o === 'object' && o.type === 'sandwich_ingredients' && Array.isArray(o.items)
+          )?.items || []
+        : [];
+      const cleanSandwichTags = rawSandwichTags
+        .filter((t) => typeof t === 'string')
+        .map((t) => sanitizeText(t, 60, 'Sandviç İçeriği', '/api/products/[id]'))
+        .filter(Boolean)
+        .slice(0, 40);
+
+      const storedOptions =
+        cleanSandwichTags.length > 0
+          ? [...cleanTags, { type: 'sandwich_ingredients', items: cleanSandwichTags }]
+          : cleanTags;
+
+      sanitizedUpdates.options = storedOptions;
       sanitizedUpdates.ingredients = cleanTags;
+      sanitizedUpdates.sandwichIngredients = cleanSandwichTags;
     }
     if (typeof body.audioUrl === 'string') {
       const rawAudio = body.audioUrl.trim();

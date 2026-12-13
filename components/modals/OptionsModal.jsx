@@ -126,14 +126,39 @@ function inferSandwichIngredientsForMenu(product, allProducts = []) {
 function extractProductIngredients(product, allProducts = []) {
   if (!product) return [];
 
+  const optionStrings = Array.isArray(product.options)
+    ? product.options
+        .filter((s) => typeof s === 'string')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  const savedSandwichEntry = Array.isArray(product.options)
+    ? product.options.find(
+        (o) => o && typeof o === 'object' && o.type === 'sandwich_ingredients' && Array.isArray(o.items)
+      )
+    : null;
+
+  const explicitSandwichIngredients =
+    Array.isArray(product.sandwichIngredients) && product.sandwichIngredients.length > 0
+      ? product.sandwichIngredients
+          .filter((s) => typeof s === 'string')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : savedSandwichEntry
+        ? savedSandwichEntry.items
+            .filter((s) => typeof s === 'string')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+
   const explicitList =
     Array.isArray(product.ingredients) && product.ingredients.length > 0
-      ? product.ingredients.map((s) => String(s).trim()).filter(Boolean)
-      : Array.isArray(product.options) &&
-        product.options.length > 0 &&
-        product.options.every((s) => typeof s === 'string')
-      ? product.options.map((s) => String(s).trim()).filter(Boolean)
-      : [];
+      ? product.ingredients
+          .filter((s) => typeof s === 'string')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : optionStrings;
 
   const rawDesc = String(product.description || product.desc || '').trim();
 
@@ -157,6 +182,17 @@ function extractProductIngredients(product, allProducts = []) {
       return inferSandwichIngredientsForMenu(product, allProducts);
     }
     return [];
+  }
+
+  // Menü ürünlerinde: admin panelden tanımlanan özel Sandviç İçeriği varsa doğrudan onu kullan!
+  if (explicitSandwichIngredients.length > 0) {
+    const seenCustom = new Set();
+    return explicitSandwichIngredients.filter((item) => {
+      const key = item.toLocaleLowerCase('tr-TR');
+      if (!key || seenCustom.has(key)) return false;
+      seenCustom.add(key);
+      return true;
+    });
   }
 
   // Menü ürünlerinde: gerçek yemek malzemeleri varsa kullan; yalnızca paket özeti ("2 Adet Sandviç + Patates + İçecek")

@@ -125,11 +125,27 @@ export async function POST(request) {
     const rawTags = Array.isArray(body.ingredients)
       ? body.ingredients
       : Array.isArray(body.options)
-      ? body.options
+      ? body.options.filter((t) => typeof t === 'string')
       : [];
-    const cleanOptions = rawTags
-      .map((t) => (typeof t === 'string' ? sanitizeText(t, 60, 'İçerik Etiketi', '/api/products') : t))
-      .filter(Boolean);
+    const cleanTags = rawTags
+      .filter((t) => typeof t === 'string')
+      .map((t) => sanitizeText(t, 60, 'İçerik Etiketi', '/api/products'))
+      .filter(Boolean)
+      .slice(0, 40);
+
+    const rawSandwichTags = Array.isArray(body.sandwichIngredients)
+      ? body.sandwichIngredients
+      : [];
+    const cleanSandwichTags = rawSandwichTags
+      .filter((t) => typeof t === 'string')
+      .map((t) => sanitizeText(t, 60, 'Sandviç İçeriği', '/api/products'))
+      .filter(Boolean)
+      .slice(0, 40);
+
+    const cleanOptions =
+      cleanSandwichTags.length > 0
+        ? [...cleanTags, { type: 'sandwich_ingredients', items: cleanSandwichTags }]
+        : cleanTags;
 
     let audioUrl = '';
     if (typeof body.audioUrl === 'string' && body.audioUrl.trim()) {
@@ -163,7 +179,8 @@ export async function POST(request) {
         isAvailable: typeof body.isAvailable === 'boolean' ? body.isAvailable : stock > 0,
         criticalThreshold,
         options: cleanOptions,
-        ingredients: cleanOptions
+        ingredients: cleanTags,
+        sandwichIngredients: cleanSandwichTags
       }
     });
 

@@ -84,7 +84,7 @@ export function formatPrismaOrder(o: Record<string, unknown> | null) {
       typeof it.details === 'string' && it.details
         ? it.details
         : selectedOpts.length > 0
-          ? selectedOpts.join(', ')
+          ? selectedOpts.join(' | ')
           : '';
 
     let itemAudioUrl = typeof it.audioUrl === 'string' ? it.audioUrl : '';
