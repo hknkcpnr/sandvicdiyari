@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { getRestaurantStatus } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 import {
   getBrowserCache,
   isBrowserCacheStale,
@@ -12,16 +12,10 @@ import {
 
 export default function DraggableContactButton() {
   const { currentUser } = useSelector((state) => state.auth);
-
-  // Giriş yapan üyelerde ekranda oynatılabilen WhatsApp ve telefon butonu gizlenir
-  if (currentUser) {
-    return null;
-  }
-
   const [position, setPosition] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [status, setStatus] = useState(getRestaurantStatus());
+  const status = useRestaurantStatus();
   const [contact, setContact] = useState({
     phone1: '0552 104 55 35',
     phone2: '0232 856 81 21',
@@ -75,14 +69,6 @@ export default function DraggableContactButton() {
         }
       })
       .catch(() => {});
-  }, []);
-
-  // Restoran açık/kapalı durumu periyodik güncelle
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setStatus(getRestaurantStatus());
-    }, 60000);
-    return () => clearInterval(timer);
   }, []);
 
   // Dokunmatik / Pointer Sürükleme Mantığı
@@ -143,7 +129,7 @@ export default function DraggableContactButton() {
     window.addEventListener('touchend', handlePointerUp);
   };
 
-  if (!position) return null;
+  if (currentUser || !position) return null;
 
   const phone1Raw = (contact.phone1 || '0552 104 55 35').replace(/\s+/g, '');
   const phone2Raw = (contact.phone2 || '0232 856 81 21').replace(/\s+/g, '');
@@ -173,7 +159,9 @@ export default function DraggableContactButton() {
           className={`relative w-[50px] h-[50px] rounded-full flex items-center justify-center text-white shadow-xl transition-transform active:scale-95 cursor-grab active:cursor-grabbing border-2 border-white ${
             isOpen
               ? 'bg-stone-900 shadow-stone-900/50 rotate-90'
-              : 'bg-gradient-to-tr from-emerald-600 via-emerald-500 to-green-400 shadow-[0_8px_24px_rgba(16,185,129,0.5)]'
+              : status.isOpen
+              ? 'bg-gradient-to-tr from-emerald-600 via-emerald-500 to-green-400 shadow-[0_8px_24px_rgba(16,185,129,0.5)]'
+              : 'bg-stone-800 shadow-stone-950/40 opacity-90'
           } ${isDragging ? 'scale-105 shadow-emerald-500/80' : ''}`}
           aria-label="WhatsApp ve Telefon İletişim Butonu (Sürüklenebilir)"
           title="Sipariş & İletişim (Taşımak için basılı tutup sürükleyin)"
@@ -187,10 +175,10 @@ export default function DraggableContactButton() {
               {/* Telefon / Durum İkon Rozeti (Kapalıyken Siyah Tema) */}
               <span
                 className={`absolute -bottom-1 -right-2.5 w-6 h-6 ${
-                  status.isOpen ? 'bg-amber-500 text-stone-950' : 'bg-stone-900 text-white'
+                  status.isOpen ? 'bg-amber-500 text-stone-950' : 'bg-rose-600 text-white'
                 } rounded-full border-2 border-white flex items-center justify-center text-[10px] font-black shadow-md`}
               >
-                <i className={status.isOpen ? 'fa-solid fa-phone' : 'fa-solid fa-moon'}></i>
+                <i className={status.isOpen ? 'fa-solid fa-phone' : 'fa-solid fa-phone-slash'}></i>
               </span>
             </div>
           )}
@@ -261,7 +249,8 @@ export default function DraggableContactButton() {
               <button
                 type="button"
                 disabled
-                className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-stone-100 text-stone-400 font-bold text-xs border border-stone-200 opacity-60 cursor-not-allowed"
+                aria-disabled="true"
+                className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-stone-100 text-stone-400 font-bold text-xs border border-stone-200 opacity-60 cursor-not-allowed select-none"
               >
                 <div className="w-9 h-9 rounded-xl bg-stone-200 text-stone-400 flex items-center justify-center text-lg shrink-0">
                   <i className="fa-brands fa-whatsapp"></i>
@@ -298,7 +287,8 @@ export default function DraggableContactButton() {
               <button
                 type="button"
                 disabled
-                className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-stone-100 text-stone-400 font-bold text-xs border border-stone-200 opacity-60 cursor-not-allowed"
+                aria-disabled="true"
+                className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-stone-100 text-stone-400 font-bold text-xs border border-stone-200 opacity-60 cursor-not-allowed select-none"
               >
                 <div className="w-9 h-9 rounded-xl bg-stone-200 text-stone-400 flex items-center justify-center text-base shrink-0">
                   <i className="fa-solid fa-phone-slash"></i>
@@ -333,7 +323,8 @@ export default function DraggableContactButton() {
                 <button
                   type="button"
                   disabled
-                  className="w-full flex items-center gap-3 p-2 rounded-xl bg-stone-100 text-stone-400 font-semibold text-xs border border-stone-200 opacity-60 cursor-not-allowed"
+                  aria-disabled="true"
+                  className="w-full flex items-center gap-3 p-2 rounded-xl bg-stone-100 text-stone-400 font-semibold text-xs border border-stone-200 opacity-60 cursor-not-allowed select-none"
                 >
                   <div className="w-7 h-7 rounded-lg bg-stone-200 text-stone-400 flex items-center justify-center text-xs shrink-0">
                     <i className="fa-solid fa-phone-slash"></i>

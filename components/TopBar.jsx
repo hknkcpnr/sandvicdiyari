@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { openTrackOrderModal } from '@/store/slices/uiSlice';
-import { getRestaurantStatus } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 import {
   getBrowserCache,
   isBrowserCacheStale,
@@ -15,7 +15,7 @@ export default function TopBar({ previewContact = null } = {}) {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.auth || {});
   const isPreview = Boolean(previewContact);
-  const [status, setStatus] = useState(getRestaurantStatus());
+  const status = useRestaurantStatus();
   const [contact, setContact] = useState({
     phone1: '0552 104 55 35',
     phone2: '0232 856 81 21',
@@ -53,13 +53,6 @@ export default function TopBar({ previewContact = null } = {}) {
     return () => window.removeEventListener('storage', handleStorage);
   }, [isPreview]);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setStatus(getRestaurantStatus());
-    }, 60000);
-    return () => clearInterval(timer);
-  }, []);
-
   const effectiveContact = previewContact || contact;
   if (!isPreview && effectiveContact.visible === false) return null;
 
@@ -96,10 +89,11 @@ export default function TopBar({ previewContact = null } = {}) {
                 </a>
               ) : (
                 <span
-                  className="text-stone-500 flex items-center gap-1.5 cursor-not-allowed opacity-60"
+                  aria-disabled="true"
+                  className="text-stone-500 flex items-center gap-1.5 cursor-not-allowed opacity-55 select-none pointer-events-none"
                   title="Restoranımız saat 03:00 - 10:00 arası kapalıdır"
                 >
-                  <i className="fa-solid fa-phone text-stone-600"></i>
+                  <i className="fa-solid fa-phone-slash text-stone-600"></i>
                   <span className="line-through">{effectiveContact.phone2}</span>
                   <span className="text-[10px] text-stone-500">(Kapalı)</span>
                 </span>
@@ -124,10 +118,11 @@ export default function TopBar({ previewContact = null } = {}) {
                 </a>
               ) : (
                 <span
-                  className="text-stone-500 flex items-center gap-1.5 cursor-not-allowed opacity-60"
+                  aria-disabled="true"
+                  className="text-stone-500 flex items-center gap-1.5 cursor-not-allowed opacity-55 select-none pointer-events-none"
                   title="Restoranımız saat 03:00 - 10:00 arası kapalıdır"
                 >
-                  <i className="fa-solid fa-mobile-screen text-stone-600"></i>
+                  <i className="fa-solid fa-phone-slash text-stone-600"></i>
                   <span className="font-semibold text-stone-500 line-through">{effectiveContact.phone1}</span>
                   <span className="text-[10px] text-stone-500">(Kapalı)</span>
                 </span>
@@ -152,7 +147,8 @@ export default function TopBar({ previewContact = null } = {}) {
             </a>
           ) : (
             <span
-              className="text-stone-500 flex items-center gap-1.5 cursor-not-allowed opacity-60"
+              aria-disabled="true"
+              className="text-stone-500 flex items-center gap-1.5 cursor-not-allowed opacity-55 select-none pointer-events-none"
               title="Saat 03:00 - 10:00 arasında WhatsApp sipariş hattı kapalıdır"
             >
               <i className="fa-brands fa-whatsapp text-sm text-stone-600"></i>

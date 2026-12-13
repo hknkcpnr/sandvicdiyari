@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { showMessageModal, openTrackOrderModal } from '@/store/slices/uiSlice';
-import { getRestaurantStatus, CLOSED_MESSAGE } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 
 export default function Footer() {
   const dispatch = useDispatch();
@@ -16,6 +16,7 @@ export default function Footer() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [legalDocModal, setLegalDocModal] = useState(null); // 'kvkk' | 'privacy' | 'terms' | null
   const isSubmittingRef = useRef(false);
+  const restaurantStatus = useRestaurantStatus();
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
@@ -231,7 +232,7 @@ export default function Footer() {
                 <span>Sipariş & Alo Paket</span>
               </div>
               <p className="text-stone-300 text-xs leading-relaxed space-y-1">
-                {getRestaurantStatus().isOpen ? (
+                {restaurantStatus.isOpen ? (
                   <>
                     <a href="tel:02328568121" className="block hover:text-white transition-colors">
                       <strong className="text-white">Sabit Hat:</strong> 0 232 856 81 21
@@ -243,18 +244,21 @@ export default function Footer() {
                 ) : (
                   <>
                     <span
-                      onClick={() => alert(CLOSED_MESSAGE)}
-                      className="block text-stone-500 line-through cursor-not-allowed opacity-60"
+                      aria-disabled="true"
+                      className="block text-stone-500 line-through cursor-not-allowed opacity-55 select-none pointer-events-none"
                       title="Saat 03:00 - 10:00 arası kapalıdır"
                     >
                       <strong>Sabit Hat:</strong> 0 232 856 81 21 (Kapalı)
                     </span>
                     <span
-                      onClick={() => alert(CLOSED_MESSAGE)}
-                      className="block text-stone-500 font-medium cursor-not-allowed opacity-60"
+                      aria-disabled="true"
+                      className="block text-stone-500 font-medium line-through cursor-not-allowed opacity-55 select-none pointer-events-none"
                       title="Saat 03:00 - 10:00 arası kapalıdır"
                     >
                       <i className="fa-solid fa-phone-slash mr-1"></i> ALO PAKET: 0 552 104 55 35 (Kapalı)
+                    </span>
+                    <span className="block text-[10px] text-stone-500 pt-0.5">
+                      03:00 - 10:00 arası telefonlarımız kapalıdır
                     </span>
                   </>
                 )}

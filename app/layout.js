@@ -6,6 +6,9 @@ export const metadata = {
   title: 'Sandviç Diyarı Torbalı | Maxi Karışık, Kasap Köfte & Gece 03:00 Paket Servis',
   description: "İzmir Torbalı'da gece 03:00'e kadar kapınıza sıcak paket servis! Özel ekmekli Maxi Karışık, Kasap Köfte, Megzi Dürüm, Ayvalık Tostu ve avantajlı menüler.",
   manifest: '/manifest.json',
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
     icon: [
       { url: '/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },

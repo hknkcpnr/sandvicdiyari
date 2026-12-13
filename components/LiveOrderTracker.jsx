@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '@/store/slices/authSlice';
 import { showMessageModal } from '@/store/slices/uiSlice';
-import { getRestaurantStatus, CLOSED_MESSAGE } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 
 const STATUS_STEPS = [
   { key: 'Yeni', label: 'Alındı', icon: 'fa-solid fa-receipt' },
@@ -31,6 +31,7 @@ export default function LiveOrderTracker() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isCourierEnabled, setIsCourierEnabled] = useState(true);
   const guestClearedRef = useRef(false);
+  const restaurantStatus = useRestaurantStatus();
 
   useEffect(() => {
     try {
@@ -434,7 +435,7 @@ export default function LiveOrderTracker() {
 
             {/* Action buttons */}
             <div className="flex gap-2.5 pt-2">
-              {getRestaurantStatus().isOpen ? (
+              {restaurantStatus.isOpen ? (
                 <a
                   href="tel:05521045535"
                   className="flex-1 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold py-3 rounded-xl text-xs text-center transition-all flex items-center justify-center gap-2"
@@ -445,12 +446,13 @@ export default function LiveOrderTracker() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => alert(CLOSED_MESSAGE)}
-                  className="flex-1 bg-stone-100 text-stone-400 font-bold py-3 rounded-xl text-xs text-center border border-stone-200 cursor-not-allowed opacity-70 flex items-center justify-center gap-2"
+                  disabled
+                  aria-disabled="true"
+                  className="flex-1 bg-stone-100 text-stone-400 font-bold py-3 rounded-xl text-xs text-center border border-stone-200 cursor-not-allowed opacity-60 select-none flex items-center justify-center gap-2"
                   title="Saat 03:00 - 10:00 arası telefon kapalıdır"
                 >
                   <i className="fa-solid fa-phone-slash"></i>
-                  <span>Restoran Kapalı (10:00)</span>
+                  <span>Telefonlar Kapalı (10:00)</span>
                 </button>
               )}
               <button

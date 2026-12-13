@@ -96,6 +96,34 @@ export const authSlice = createSlice({
         }
       } catch (e) {}
     },
+    updateUserProfile: (state, action) => {
+      const payload = action.payload || {};
+      if (!state.currentUser) return;
+
+      const updatedUser = {
+        ...state.currentUser,
+        ...payload,
+        phone: formatTurkishPhoneInput(payload.phone ?? state.currentUser.phone ?? '')
+      };
+      state.currentUser = updatedUser;
+
+      const targetEmail = String(updatedUser.email || '').trim().toLowerCase();
+      const targetId = String(updatedUser.id || '');
+      const uIndex = state.usersList.findIndex(
+        (u) =>
+          (targetId && String(u.id || '') === targetId) ||
+          (targetEmail && String(u.email || '').trim().toLowerCase() === targetEmail)
+      );
+      if (uIndex >= 0) {
+        state.usersList[uIndex] = { ...state.usersList[uIndex], ...updatedUser };
+      }
+
+      try {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('sd_current_user', JSON.stringify(updatedUser));
+        }
+      } catch (e) {}
+    },
     addOrderToUser: (state, action) => {
       const order = action.payload;
       if (state.currentUser) {
@@ -119,5 +147,5 @@ export const authSlice = createSlice({
   }
 });
 
-export const { login, register, logout, addOrderToUser } = authSlice.actions;
+export const { login, register, logout, updateUserProfile, addOrderToUser } = authSlice.actions;
 export default authSlice.reducer;

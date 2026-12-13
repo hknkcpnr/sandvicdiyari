@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { showMessageModal } from '@/store/slices/uiSlice';
-import { getRestaurantStatus, CLOSED_MESSAGE } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 import { DEFAULT_SITE_CONTENT } from '@/lib/siteContentDefaults';
 import {
   getBrowserCache,
@@ -15,6 +15,7 @@ import {
 export default function IletisimPage({ previewContact = null, previewCardsOnly = false } = {}) {
   const dispatch = useDispatch();
   const isPreview = Boolean(previewContact);
+  const restaurantStatus = useRestaurantStatus();
   const [contactInfo, setContactInfo] = useState(DEFAULT_SITE_CONTENT.contactBar);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -198,17 +199,30 @@ export default function IletisimPage({ previewContact = null, previewCardsOnly =
                 </div>
 
                 <div className="bg-stone-950/70 border border-stone-800/80 rounded-2xl p-4 space-y-2.5">
-                  <a
-                    href={`tel:${phone1Clean}`}
-                    onClick={(e) => {
-                      if (isPreview) e.preventDefault();
-                    }}
-                    className="flex items-center justify-between text-xs sm:text-sm text-brand-400 hover:text-brand-300 font-extrabold transition-colors"
-                  >
-                    <span className="text-stone-400 font-medium text-xs">Alo Paket:</span>
-                    <span className="whitespace-nowrap">{effectiveContact.phone1 || '0552 104 55 35'}</span>
-                  </a>
-                  {getRestaurantStatus().isOpen ? (
+                  {restaurantStatus.isOpen ? (
+                    <a
+                      href={`tel:${phone1Clean}`}
+                      onClick={(e) => {
+                        if (isPreview) e.preventDefault();
+                      }}
+                      className="flex items-center justify-between text-xs sm:text-sm text-brand-400 hover:text-brand-300 font-extrabold transition-colors"
+                    >
+                      <span className="text-stone-400 font-medium text-xs">Alo Paket:</span>
+                      <span className="whitespace-nowrap">{effectiveContact.phone1 || '0552 104 55 35'}</span>
+                    </a>
+                  ) : (
+                    <div
+                      aria-disabled="true"
+                      className="flex items-center justify-between text-xs sm:text-sm text-stone-500 font-bold cursor-not-allowed opacity-55 select-none pointer-events-none"
+                      title="Restoranımız 03:00 - 10:00 arası kapalıdır"
+                    >
+                      <span className="text-stone-500 font-medium text-xs">Alo Paket:</span>
+                      <span className="whitespace-nowrap line-through">
+                        {effectiveContact.phone1 || '0552 104 55 35'} (Kapalı)
+                      </span>
+                    </div>
+                  )}
+                  {restaurantStatus.isOpen ? (
                     <a
                       href={`tel:${phone2Clean}`}
                       onClick={(e) => {
@@ -221,11 +235,9 @@ export default function IletisimPage({ previewContact = null, previewCardsOnly =
                     </a>
                   ) : (
                     <div
-                      onClick={() => {
-                        if (!isPreview) alert(CLOSED_MESSAGE);
-                      }}
-                      className="flex items-center justify-between text-xs sm:text-sm text-stone-500 font-bold pt-2 border-t border-stone-800/80 cursor-not-allowed opacity-60"
-                      title="Saat 03:00 - 10:00 arası kapalıdır"
+                      aria-disabled="true"
+                      className="flex items-center justify-between text-xs sm:text-sm text-stone-500 font-bold pt-2 border-t border-stone-800/80 cursor-not-allowed opacity-55 select-none pointer-events-none"
+                      title="Restoranımız 03:00 - 10:00 arası kapalıdır"
                     >
                       <span className="text-stone-500 font-medium text-xs">Sabit Hat:</span>
                       <span className="whitespace-nowrap line-through">{effectiveContact.phone2 || '0232 856 81 21'} (Kapalı)</span>
@@ -234,7 +246,7 @@ export default function IletisimPage({ previewContact = null, previewCardsOnly =
                 </div>
               </div>
 
-              {getRestaurantStatus().isOpen ? (
+              {restaurantStatus.isOpen ? (
                 <a
                   href={`tel:${phone1Clean}`}
                   onClick={(e) => {
@@ -248,14 +260,13 @@ export default function IletisimPage({ previewContact = null, previewCardsOnly =
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!isPreview) alert(CLOSED_MESSAGE);
-                  }}
-                  className="w-full bg-stone-900 text-stone-500 border border-stone-800 font-bold py-3 px-4 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-not-allowed opacity-60"
+                  disabled
+                  aria-disabled="true"
+                  className="w-full bg-stone-900 text-stone-500 border border-stone-800 font-bold py-3 px-4 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-not-allowed opacity-55 select-none"
                   title="Saat 03:00 - 10:00 arası telefon siparişi kapalıdır"
                 >
                   <i className="fa-solid fa-phone-slash text-xs"></i>
-                  <span>03:00 - 10:00 Arası Telefon Kapalı</span>
+                  <span>03:00 - 10:00 Arası Telefonlar Kapalı</span>
                 </button>
               )}
             </div>

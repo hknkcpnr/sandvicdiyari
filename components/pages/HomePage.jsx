@@ -10,7 +10,7 @@ import {
 } from '@/store/slices/uiSlice';
 import ProductCard from '@/components/ProductCard';
 import { DEFAULT_SITE_CONTENT } from '@/lib/siteContentDefaults';
-import { getRestaurantStatus, CLOSED_MESSAGE } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 import {
   getBrowserCache,
   isBrowserCacheStale,
@@ -34,6 +34,7 @@ export default function HomePage({
   const [siteContent, setSiteContent] = useState(DEFAULT_SITE_CONTENT);
   const [activeReviewIndex, setActiveReviewIndex] = useState(0);
   const [isReviewHovered, setIsReviewHovered] = useState(false);
+  const restaurantStatus = useRestaurantStatus();
 
   const sourceReviews = Array.isArray(previewReviews) ? previewReviews : reviews;
   const approvedReviews = (sourceReviews || []).filter((r) => r.isApproved === true);
@@ -261,7 +262,7 @@ export default function HomePage({
                   )}
 
                   {hero.btnPhoneVisible !== false && (
-                    getRestaurantStatus().isOpen ? (
+                    restaurantStatus.isOpen ? (
                       <a
                         href={`tel:${hero.btnPhoneTel || '05521045535'}`}
                         onClick={(e) => {
@@ -275,10 +276,9 @@ export default function HomePage({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
-                          if (!isPreview) alert(CLOSED_MESSAGE);
-                        }}
-                        className="bg-stone-800 text-stone-400 font-bold px-6 py-4 rounded-2xl border border-stone-700 transition-all flex items-center gap-2.5 cursor-pointer opacity-70"
+                        disabled
+                        aria-disabled="true"
+                        className="bg-stone-800/80 text-stone-400 font-bold px-6 py-4 rounded-2xl border border-stone-700/80 flex items-center gap-2.5 cursor-not-allowed opacity-60 select-none"
                         title="Saat 03:00 - 10:00 arası telefon siparişi kapalıdır"
                       >
                         <i className="fa-solid fa-phone-slash text-lg text-stone-500"></i>
