@@ -439,7 +439,14 @@ export default function Footer() {
               )}
             </div>
 
-            <div className="px-5 py-3 bg-stone-50 border-t border-stone-200 flex justify-end">
+            <div className="px-5 py-3 bg-stone-50 border-t border-stone-200 flex items-center justify-between gap-3">
+              <a
+                href={`/kvkk#${legalDocModal === 'privacy' ? 'gizlilik' : legalDocModal === 'terms' ? 'mesafeli-satis' : 'kvkk'}`}
+                className="text-xs font-bold text-brand-700 hover:text-brand-800 underline underline-offset-4 inline-flex items-center gap-1.5"
+              >
+                <i className="fa-solid fa-up-right-from-square text-[11px]"></i>
+                <span>Tam Sayfa Olarak Aç (/kvkk)</span>
+              </a>
               <button
                 type="button"
                 onClick={() => setLegalDocModal(null)}
