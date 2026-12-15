@@ -37,9 +37,6 @@ export async function generateMetadata() {
     creator: seo.seoSiteName,
     publisher: seo.seoSiteName,
     manifest: '/manifest.json',
-    alternates: {
-      canonical: '/',
-    },
     robots: {
       index: seo.seoAllowIndexing !== false,
       follow: seo.seoAllowIndexing !== false,
