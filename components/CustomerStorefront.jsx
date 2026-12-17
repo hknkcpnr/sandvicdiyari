@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useSelector, useDispatch } from 'react-redux';
 import { setProducts, setCategory } from '@/store/slices/productSlice';
@@ -51,6 +51,40 @@ const DraggableContactButton = dynamic(() => import('@/components/DraggableConta
 const VALID_CUSTOMER_PAGES = ['home', 'menu', 'kampanyalar', 'hikaye', 'iletisim'];
 const VALID_MENU_CATEGORIES = ['all', 'menu', 'sandwich', 'snack', 'drink'];
 
+// Sayfa durumu -> SEO uyumlu adres
+function buildStorefrontUrl(page, category) {
+  if (page === 'menu') {
+    if (category === 'menu') return '/menuler';
+    if (category && category !== 'all' && VALID_MENU_CATEGORIES.includes(category)) {
+      return `/menu?kategori=${category}`;
+    }
+    return '/menu';
+  }
+  if (page === 'kampanyalar') return '/kampanyalar';
+  if (page === 'hikaye' || page === 'iletisim') return `/?sayfa=${page}`;
+  return '/';
+}
+
+// Adres -> sayfa durumu (geri / ileri tuşları için)
+function parseStorefrontUrl(pathname, search) {
+  const path = String(pathname || '/').replace(/\/+$/, '') || '/';
+  let params;
+  try {
+    params = new URLSearchParams(search || '');
+  } catch {
+    params = new URLSearchParams();
+  }
+  if (path === '/menuler') return { page: 'menu', category: 'menu' };
+  if (path === '/menu') {
+    const qCat = (params.get('kategori') || '').toLowerCase();
+    return { page: 'menu', category: VALID_MENU_CATEGORIES.includes(qCat) ? qCat : 'all' };
+  }
+  if (path === '/kampanyalar') return { page: 'kampanyalar', category: null };
+  const qPage = (params.get('sayfa') || '').toLowerCase();
+  if (VALID_CUSTOMER_PAGES.includes(qPage)) return { page: qPage, category: null };
+  return { page: 'home', category: null };
+}
+
 export default function CustomerStorefront({
   initialPage = null,
   initialCategory = null,
@@ -58,8 +92,10 @@ export default function CustomerStorefront({
 }) {
   const dispatch = useDispatch();
   const { activePage } = useSelector((state) => state.ui);
+  const activeCategory = useSelector((state) => state.product?.category || 'all');
   const { currentUser } = useSelector((state) => state.auth);
   const [routeSynced, setRouteSynced] = useState(false);
+  const firstUrlSyncRef = useRef(true);
 
   // QR kod ve doğrudan bağlantılar (/menu, /menuler, /kayit, /giris, /?sayfa=menu, /?modal=register) için ilk açılış yönlendirmesi
   useEffect(() => {
@@ -100,6 +136,35 @@ export default function CustomerStorefront({
     }
     setRouteSynced(true);
   }, [initialPage, initialCategory, initialAuthTab, dispatch]);
+
+  // Site içinde gezinirken adres çubuğunu sayfayla eşleştir (/menu, /menuler, /kampanyalar ...)
+  useEffect(() => {
+    if (!routeSynced || typeof window === 'undefined') return;
+    const targetUrl = buildStorefrontUrl(activePage, activeCategory);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl !== targetUrl) {
+      try {
+        if (firstUrlSyncRef.current) {
+          window.history.replaceState(window.history.state, '', targetUrl);
+        } else {
+          window.history.pushState(window.history.state, '', targetUrl);
+        }
+      } catch {}
+    }
+    firstUrlSyncRef.current = false;
+  }, [routeSynced, activePage, activeCategory]);
+
+  // Tarayıcının geri / ileri tuşlarıyla doğru sayfaya dön
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handlePopState = () => {
+      const { page, category } = parseStorefrontUrl(window.location.pathname, window.location.search);
+      if (category) dispatch(setCategory(category));
+      dispatch(setActivePage(page));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [dispatch]);
 
   const effectivePage = !routeSynced && initialPage && VALID_CUSTOMER_PAGES.includes(initialPage)
     ? initialPage
