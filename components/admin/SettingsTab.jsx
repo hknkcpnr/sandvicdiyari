@@ -3575,6 +3575,7 @@ export default function SettingsTab({
         const previewOgTitle = String(settings.seoOgTitle || previewTitle).trim();
         const previewOgDesc = String(settings.seoOgDescription || previewDesc).trim();
         const previewOgImage = String(settings.seoOgImage || '/images/hero_banner.jpg').trim();
+        const hasGoogleVerification = Boolean(String(settings.seoGoogleVerification || '').trim());
 
         const titleScoreColor =
           titleLen >= 35 && titleLen <= 65
@@ -3590,255 +3591,191 @@ export default function SettingsTab({
             ? 'bg-amber-50 text-amber-800 border-amber-200'
             : 'bg-rose-50 text-rose-700 border-rose-200';
 
-        return (
-          <div className="space-y-4">
-            {/* ÜST: CANLI GOOGLE ARAMA ÖNİZLEMESİ & TEKNİK SEO DURUMU */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-              <div className="lg:col-span-8 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 border border-teal-200/70 flex items-center justify-center text-sm shrink-0">
-                      <i className="fa-brands fa-google"></i>
-                    </span>
-                    <div>
-                      <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
-                        Canlı Google Arama Önizlemesi
-                      </h3>
-                      <p className="text-[11px] text-stone-500 mt-0.5">
-                        Müşteriler Google&apos;da aradığında sitenizin nasıl görüneceğini canlı izleyin
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${
-                      settings.seoAllowIndexing !== false
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-rose-50 text-rose-700 border-rose-200'
-                    }`}
-                  >
-                    {settings.seoAllowIndexing !== false ? '✓ İndekslemeye Açık' : '✕ İndeksleme Kapalı'}
-                  </span>
-                </div>
+        const quickOgImages = [
+          { label: 'Ana Banner', url: '/images/hero_banner.jpg' },
+          { label: 'Sandviç Banner', url: '/images/hero_sandwich_banner.jpg' },
+          { label: 'Logo', url: '/logo.png' },
+        ];
 
-                {/* Google SERP Kartı */}
-                <div className="rounded-xl border border-stone-200/90 bg-stone-50/70 p-4 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-amber-100 border border-amber-200 flex items-center justify-center text-[11px] font-black text-amber-800 shrink-0">
-                      S
+        return (
+          <div className="space-y-5">
+            {/* ÜST ÖZET & DURUM ŞERİDİ */}
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <span className="w-11 h-11 rounded-2xl bg-teal-50 text-teal-600 border border-teal-200/80 flex items-center justify-center text-lg shrink-0">
+                  <i className="fa-brands fa-google"></i>
+                </span>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-black text-stone-900">
+                      SEO &amp; Arama Motoru Yönetimi
+                    </h3>
+                    <span
+                      className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${
+                        settings.seoAllowIndexing !== false
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                      }`}
+                    >
+                      {settings.seoAllowIndexing !== false ? '✓ Google İndeksleme Açık' : '✕ İndeksleme Kapalı'}
                     </span>
-                    <div className="min-w-0">
-                      <span className="block text-xs font-bold text-stone-800 leading-tight truncate">
-                        {settings.seoSiteName || 'Sandviç Diyarı Torbalı'}
-                      </span>
-                      <span className="block text-[10.5px] text-stone-500 leading-tight truncate">
-                        {previewUrl}
-                      </span>
-                    </div>
+                    <span
+                      className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${
+                        hasGoogleVerification
+                          ? 'bg-sky-50 text-sky-700 border-sky-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      {hasGoogleVerification ? '✓ Search Console Bağlı' : 'Search Console Kodu Bekliyor'}
+                    </span>
                   </div>
-                  <h4 className="text-base sm:text-lg font-bold text-blue-700 leading-snug line-clamp-1 pt-0.5">
-                    {previewTitle}
-                  </h4>
-                  <p className="text-xs text-stone-600 leading-relaxed line-clamp-2">
-                    {previewDesc}
+                  <p className="text-xs text-stone-500">
+                    Google arama başlığı, WhatsApp paylaşım kartı ve restoran yapısal verilerini buradan tek yerden yönetebilirsiniz.
                   </p>
                 </div>
               </div>
 
-              {/* Sağ: Teknik SEO Kontrol & Hızlı Linkler */}
-              <div className="lg:col-span-4 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs flex flex-col justify-between gap-3">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-100">
-                    <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 flex items-center gap-2">
-                      <i className="fa-solid fa-shield-halved text-emerald-600"></i>
-                      <span>Teknik SEO Durumu</span>
-                    </h3>
-                    <span className="text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
-                      Aktif
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5 text-[11px]">
-                    <div className="flex items-center justify-between bg-stone-50/80 border border-stone-200/80 rounded-lg px-2.5 py-1.5">
-                      <span className="font-semibold text-stone-700">Schema.org (JSON-LD)</span>
-                      <span className="font-extrabold text-emerald-700">✓ Restoran</span>
-                    </div>
-                    <div className="flex items-center justify-between bg-stone-50/80 border border-stone-200/80 rounded-lg px-2.5 py-1.5">
-                      <span className="font-semibold text-stone-700">Panel Sayfaları (/panel)</span>
-                      <span className="font-extrabold text-indigo-700">noindex korumalı</span>
-                    </div>
-                    <div className="flex items-center justify-between bg-stone-50/80 border border-stone-200/80 rounded-lg px-2.5 py-1.5">
-                      <span className="font-semibold text-stone-700">Canonical &amp; Open Graph</span>
-                      <span className="font-extrabold text-emerald-700">✓ Dinamik</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <a
-                    href="/robots.txt"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-[11px] font-extrabold text-stone-700 flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <i className="fa-solid fa-robot text-teal-600"></i>
-                    <span>robots.txt</span>
-                  </a>
-                  <a
-                    href="/sitemap.xml"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-[11px] font-extrabold text-stone-700 flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <i className="fa-solid fa-sitemap text-amber-600"></i>
-                    <span>sitemap.xml</span>
-                  </a>
-                </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <a
+                  href="/sitemap.xml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-xs font-extrabold text-stone-700 inline-flex items-center gap-2 transition-colors"
+                >
+                  <i className="fa-solid fa-sitemap text-amber-600"></i>
+                  <span>sitemap.xml</span>
+                </a>
+                <a
+                  href="/robots.txt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-xs font-extrabold text-stone-700 inline-flex items-center gap-2 transition-colors"
+                >
+                  <i className="fa-solid fa-robot text-teal-600"></i>
+                  <span>robots.txt</span>
+                </a>
               </div>
             </div>
 
-            {/* ORTA: TEMEL META ETİKETLERİ & SOSYAL MEDYA (OPEN GRAPH) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-              {/* Sol: Temel Meta Ayarları */}
-              <div className="lg:col-span-7 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
-                <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-100">
-                  <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center text-sm shrink-0">
-                    <i className="fa-solid fa-code"></i>
-                  </span>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-extrabold text-stone-900">
-                      Temel Meta Etiketleri
-                    </h3>
-                    <p className="text-[11px] text-stone-500">
-                      Arama motorlarında sıralama ve tıklama oranını belirleyen ana bilgiler
-                    </p>
+            {/* ANA 2 SÜTUNLU DÜZEN: SOL FORM (7) + SAĞ SABİT CANLI ÖNİZLEME (5) */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+              {/* SOL SÜTUN: TEMİZ NUMARALI AYAR KARTLARI */}
+              <div className="xl:col-span-7 space-y-5">
+                {/* 1. TEMEL ARAMA MOTORU ETİKETLERİ */}
+                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200/90 shadow-2xs space-y-4">
+                  <div className="flex items-center gap-3 pb-3 border-b border-stone-100">
+                    <span className="w-8 h-8 rounded-xl bg-amber-500 text-white font-black text-xs flex items-center justify-center shrink-0">
+                      1
+                    </span>
+                    <div>
+                      <h4 className="text-sm font-extrabold text-stone-900">
+                        Temel Arama Motoru Etiketleri
+                      </h4>
+                      <p className="text-xs text-stone-500">
+                        Google&apos;da sitenizin başlığını, açıklamasını ve anahtar kelimelerini belirler
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      Site Adresi (Canonical URL)
-                    </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-extrabold text-stone-700 block">
+                        Site Adresi (Ana URL)
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.seoSiteUrl || ''}
+                        onChange={(e) => handleChange('seoSiteUrl', e.target.value)}
+                        placeholder="https://sandvicdiyarı.com.tr"
+                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-extrabold text-stone-700 block">
+                        Site / Marka Adı
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.seoSiteName || ''}
+                        onChange={(e) => handleChange('seoSiteName', e.target.value)}
+                        placeholder="Sandviç Diyarı Torbalı"
+                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-xs font-extrabold text-stone-700">
+                        Google Başlığı (Meta Title)
+                      </label>
+                      <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${titleScoreColor}`}>
+                        {titleLen} karakter &bull; İdeal: 50–65
+                      </span>
+                    </div>
                     <input
                       type="text"
-                      value={settings.seoSiteUrl || ''}
-                      onChange={(e) => handleChange('seoSiteUrl', e.target.value)}
-                      placeholder="https://sandvicdiyarı.com.tr"
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                      maxLength={140}
+                      value={settings.seoTitle || ''}
+                      onChange={(e) => handleChange('seoTitle', e.target.value)}
+                      placeholder="Sandviç Diyarı Torbalı | Maxi Karışık & Gece 03:00 Paket Servis"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      Site / Marka Adı
+
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-xs font-extrabold text-stone-700">
+                        Google Açıklaması (Meta Description)
+                      </label>
+                      <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${descScoreColor}`}>
+                        {descLen} karakter &bull; İdeal: 120–160
+                      </span>
+                    </div>
+                    <textarea
+                      rows={3}
+                      maxLength={320}
+                      value={settings.seoDescription || ''}
+                      onChange={(e) => handleChange('seoDescription', e.target.value)}
+                      placeholder="İzmir Torbalı'da gece 03:00'e kadar kapınıza sıcak paket servis..."
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-stone-800 leading-relaxed focus:outline-none focus:border-brand-500 focus:bg-white transition-colors resize-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-extrabold text-stone-700 block">
+                      Anahtar Kelimeler <span className="font-medium text-stone-400">(virgülle ayırın)</span>
                     </label>
-                    <input
-                      type="text"
-                      value={settings.seoSiteName || ''}
-                      onChange={(e) => handleChange('seoSiteName', e.target.value)}
-                      placeholder="Sandviç Diyarı Torbalı"
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={settings.seoKeywords || ''}
+                      onChange={(e) => handleChange('seoKeywords', e.target.value)}
+                      placeholder="torbalı sandviç, torbalı paket servis, gece açık yemek, maxi karışık..."
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-stone-800 leading-relaxed focus:outline-none focus:border-brand-500 focus:bg-white transition-colors resize-none"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-extrabold text-stone-700">
-                      Meta Başlık (Title)
-                    </label>
-                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${titleScoreColor}`}>
-                      {titleLen} karakter (İdeal: 50-65)
+                {/* 2. WHATSAPP & SOSYAL MEDYA PAYLAŞIM AYARLARI */}
+                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200/90 shadow-2xs space-y-4">
+                  <div className="flex items-center gap-3 pb-3 border-b border-stone-100">
+                    <span className="w-8 h-8 rounded-xl bg-sky-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                      2
                     </span>
+                    <div>
+                      <h4 className="text-sm font-extrabold text-stone-900">
+                        WhatsApp &amp; Sosyal Medya Paylaşım Kartı
+                      </h4>
+                      <p className="text-xs text-stone-500">
+                        Site linki WhatsApp veya Instagram&apos;da paylaşıldığında çıkan görsel ve yazılar
+                      </p>
+                    </div>
                   </div>
-                  <input
-                    type="text"
-                    maxLength={140}
-                    value={settings.seoTitle || ''}
-                    onChange={(e) => handleChange('seoTitle', e.target.value)}
-                    placeholder="Sandviç Diyarı Torbalı | Maxi Karışık & Gece 03:00 Paket Servis"
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
-                  />
-                </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-extrabold text-stone-700">
-                      Meta Açıklama (Description)
-                    </label>
-                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${descScoreColor}`}>
-                      {descLen} karakter (İdeal: 120-160)
-                    </span>
-                  </div>
-                  <textarea
-                    rows={3}
-                    maxLength={320}
-                    value={settings.seoDescription || ''}
-                    onChange={(e) => handleChange('seoDescription', e.target.value)}
-                    placeholder="İzmir Torbalı'da gece 03:00'e kadar kapınıza sıcak paket servis..."
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500 resize-none"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-extrabold text-stone-700 block">
-                    Anahtar Kelimeler (Keywords — Virgülle Ayırın)
-                  </label>
-                  <textarea
-                    rows={2}
-                    maxLength={500}
-                    value={settings.seoKeywords || ''}
-                    onChange={(e) => handleChange('seoKeywords', e.target.value)}
-                    placeholder="torbalı sandviç, torbalı paket servis, gece açık yemek, maxi karışık..."
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500 resize-none"
-                  />
-                </div>
-              </div>
-
-              {/* Sağ: Sosyal Medya / Open Graph Paylaşım Kartı */}
-              <div className="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
-                <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-100">
-                  <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/70 flex items-center justify-center text-sm shrink-0">
-                    <i className="fa-solid fa-share-nodes"></i>
-                  </span>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-extrabold text-stone-900">
-                      WhatsApp &amp; Sosyal Medya Paylaşım Kartı
-                    </h3>
-                    <p className="text-[11px] text-stone-500">
-                      Link paylaşıldığında çıkan görsel, başlık ve açıklama (Open Graph)
-                    </p>
-                  </div>
-                </div>
-
-                {/* Mini Paylaşım Kartı Önizleme */}
-                <div className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50/70">
-                  <div className="h-28 w-full bg-stone-200 relative overflow-hidden">
-                    <img
-                      src={previewOgImage || '/images/hero_banner.jpg'}
-                      alt="OG Önizleme"
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.src = '/images/hero_banner.jpg';
-                      }}
-                    />
-                  </div>
-                  <div className="p-2.5 space-y-0.5">
-                    <span className="text-[10px] font-bold uppercase text-stone-400 block truncate">
-                      {previewUrl.replace(/^https?:\/\//i, '')}
-                    </span>
-                    <span className="text-xs font-extrabold text-stone-900 block truncate">
-                      {previewOgTitle}
-                    </span>
-                    <span className="text-[10.5px] text-stone-500 line-clamp-2 block">
-                      {previewOgDesc}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      Paylaşım Başlığı (Boşsa Meta Başlık kullanılır)
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-extrabold text-stone-700 block">
+                      Paylaşım Başlığı <span className="font-medium text-stone-400">(boş bırakılırsa Google Başlığı kullanılır)</span>
                     </label>
                     <input
                       type="text"
@@ -3846,205 +3783,313 @@ export default function SettingsTab({
                       value={settings.seoOgTitle || ''}
                       onChange={(e) => handleChange('seoOgTitle', e.target.value)}
                       placeholder="Sandviç Diyarı Torbalı | Gece 03:00 Sıcak Paket Servis"
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      Paylaşım Açıklaması (Boşsa Meta Açıklama kullanılır)
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-extrabold text-stone-700 block">
+                      Paylaşım Açıklaması <span className="font-medium text-stone-400">(boş bırakılırsa Google Açıklaması kullanılır)</span>
                     </label>
-                    <input
-                      type="text"
+                    <textarea
+                      rows={2}
                       maxLength={320}
                       value={settings.seoOgDescription || ''}
                       onChange={(e) => handleChange('seoOgDescription', e.target.value)}
                       placeholder="Torbalı içi kapıya sıcak teslimat..."
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-stone-800 leading-relaxed focus:outline-none focus:border-brand-500 focus:bg-white transition-colors resize-none"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      Paylaşım Görseli URL (1200×630 önerilir)
-                    </label>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-xs font-extrabold text-stone-700">
+                        Paylaşım Görseli URL <span className="font-medium text-stone-400">(1200×630 önerilir)</span>
+                      </label>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {quickOgImages.map((img) => (
+                          <button
+                            key={img.url}
+                            type="button"
+                            onClick={() => handleChange('seoOgImage', img.url)}
+                            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                              previewOgImage === img.url
+                                ? 'bg-brand-600 text-white border-brand-600'
+                                : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                            }`}
+                          >
+                            {img.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <input
                       type="text"
                       maxLength={300}
                       value={settings.seoOgImage || ''}
                       onChange={(e) => handleChange('seoOgImage', e.target.value)}
                       placeholder="/images/hero_banner.jpg"
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
                     />
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* ALT: ARAMA MOTORU DOĞRULAMA & SCHEMA.ORG RESTORAN BİLGİLERİ */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-              {/* Arama Motoru İndeksleme & Doğrulama */}
-              <div className="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
-                <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-100">
-                  <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/70 flex items-center justify-center text-sm shrink-0">
-                    <i className="fa-solid fa-check-double"></i>
-                  </span>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-extrabold text-stone-900">
-                      Arama Motoru İndeksleme &amp; Doğrulama
-                    </h3>
-                    <p className="text-[11px] text-stone-500">
-                      Google Search Console ve Yandex doğrulama etiketleri
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleChange('seoAllowIndexing', true)}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      settings.seoAllowIndexing !== false
-                        ? 'bg-emerald-50/80 border-emerald-500 text-emerald-900 ring-2 ring-emerald-500/15'
-                        : 'bg-stone-50/70 border-stone-200 text-stone-700 hover:border-stone-300'
-                    }`}
-                  >
-                    <span className="text-xs font-extrabold block">✓ İndeksleme Açık</span>
-                    <span className="text-[10px] text-stone-500 block mt-0.5">
-                      Google &amp; Yandex listeler
+                {/* 3. ARAMA MOTORU DOĞRULAMA & İNDEKSLEME */}
+                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200/90 shadow-2xs space-y-4">
+                  <div className="flex items-center gap-3 pb-3 border-b border-stone-100">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                      3
                     </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleChange('seoAllowIndexing', false)}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      settings.seoAllowIndexing === false
-                        ? 'bg-rose-50/80 border-rose-500 text-rose-900 ring-2 ring-rose-500/15'
-                        : 'bg-stone-50/70 border-stone-200 text-stone-700 hover:border-stone-300'
-                    }`}
-                  >
-                    <span className="text-xs font-extrabold block">✕ İndeksleme Kapalı</span>
-                    <span className="text-[10px] text-stone-500 block mt-0.5">
-                      Arama sonuçlarından gizle
+                    <div>
+                      <h4 className="text-sm font-extrabold text-stone-900">
+                        İndeksleme İzni &amp; Arama Motoru Doğrulama
+                      </h4>
+                      <p className="text-xs text-stone-500">
+                        Google Search Console ve Yandex mülk doğrulama kodları
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleChange('seoAllowIndexing', true)}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        settings.seoAllowIndexing !== false
+                          ? 'bg-emerald-50/80 border-emerald-500 text-emerald-900 ring-2 ring-emerald-500/15'
+                          : 'bg-stone-50/70 border-stone-200 text-stone-700 hover:border-stone-300'
+                      }`}
+                    >
+                      <span className="text-xs sm:text-sm font-extrabold block">✓ İndeksleme Açık (Önerilen)</span>
+                      <span className="text-xs text-stone-500 block mt-0.5">
+                        Google ve Yandex sitenizi arama sonuçlarında gösterir
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleChange('seoAllowIndexing', false)}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        settings.seoAllowIndexing === false
+                          ? 'bg-rose-50/80 border-rose-500 text-rose-900 ring-2 ring-rose-500/15'
+                          : 'bg-stone-50/70 border-stone-200 text-stone-700 hover:border-stone-300'
+                      }`}
+                    >
+                      <span className="text-xs sm:text-sm font-extrabold block">✕ İndeksleme Kapalı</span>
+                      <span className="text-xs text-stone-500 block mt-0.5">
+                        Bakım modunda siteyi arama motorlarından gizler
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-extrabold text-stone-700 block">
+                        Google Search Console Kodu
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={settings.seoGoogleVerification || ''}
+                        onChange={(e) => handleChange('seoGoogleVerification', e.target.value)}
+                        placeholder="P2rtptUT73X6BW6EGWm9VlB2ubAXP7uNEmKScZ-wGF8"
+                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-extrabold text-stone-700 block">
+                        Yandex Webmaster Kodu <span className="font-medium text-stone-400">(isteğe bağlı)</span>
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={settings.seoYandexVerification || ''}
+                        onChange={(e) => handleChange('seoYandexVerification', e.target.value)}
+                        placeholder="Örn: 9f8e7d6c5b4a3210"
+                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. YEREL SEO & RESTORAN SCHEMA.ORG */}
+                <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200/90 shadow-2xs space-y-4">
+                  <div className="flex items-center gap-3 pb-3 border-b border-stone-100">
+                    <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                      4
                     </span>
-                  </button>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-extrabold text-stone-700 block">
-                    Google Search Console Doğrulama Kodu (content değeri)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={120}
-                    value={settings.seoGoogleVerification || ''}
-                    onChange={(e) => handleChange('seoGoogleVerification', e.target.value)}
-                    placeholder="Örn: abc123XYZ_google_verification_token"
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-mono font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-extrabold text-stone-700 block">
-                    Yandex Webmaster Doğrulama Kodu
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={120}
-                    value={settings.seoYandexVerification || ''}
-                    onChange={(e) => handleChange('seoYandexVerification', e.target.value)}
-                    placeholder="Örn: 9f8e7d6c5b4a3210"
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-mono font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
-                  />
-                </div>
-              </div>
-
-              {/* Schema.org Restoran Yapısal Verisi (JSON-LD) */}
-              <div className="lg:col-span-7 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
-                <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-100">
-                  <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center text-sm shrink-0">
-                    <i className="fa-solid fa-store"></i>
-                  </span>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-extrabold text-stone-900">
-                      Yerel SEO &amp; Restoran Schema.org (JSON-LD)
-                    </h3>
-                    <p className="text-[11px] text-stone-500">
-                      Google Haritalar ve yerel aramalarda işletmenizi zengin kart olarak öne çıkarır
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      İşletme Türü
-                    </label>
-                    <select
-                      value={settings.seoBusinessType || 'FastFoodRestaurant'}
-                      onChange={(e) => handleChange('seoBusinessType', e.target.value)}
-                      className="app-select w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:border-brand-500"
-                    >
-                      <option value="FastFoodRestaurant">Fast Food Restoranı</option>
-                      <option value="Restaurant">Restoran</option>
-                      <option value="FoodEstablishment">Yeme-İçme İşletmesi</option>
-                    </select>
+                    <div>
+                      <h4 className="text-sm font-extrabold text-stone-900">
+                        Yerel SEO &amp; Restoran Bilgileri (Schema.org)
+                      </h4>
+                      <p className="text-xs text-stone-500">
+                        Google Haritalar ve yerel aramalarda işletmenizi zengin kart olarak öne çıkarır
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      Fiyat Aralığı
-                    </label>
-                    <select
-                      value={settings.seoPriceRange || '₺₺'}
-                      onChange={(e) => handleChange('seoPriceRange', e.target.value)}
-                      className="app-select w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:border-brand-500"
-                    >
-                      <option value="₺">₺ (Ekonomik)</option>
-                      <option value="₺₺">₺₺ (Orta / Standart)</option>
-                      <option value="₺₺₺">₺₺₺ (Premium)</option>
-                    </select>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-extrabold text-stone-700 block">
+                        İşletme Türü
+                      </label>
+                      <select
+                        value={settings.seoBusinessType || 'FastFoodRestaurant'}
+                        onChange={(e) => handleChange('seoBusinessType', e.target.value)}
+                        className="app-select w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                      >
+                        <option value="FastFoodRestaurant">Fast Food Restoranı</option>
+                        <option value="Restaurant">Restoran</option>
+                        <option value="FoodEstablishment">Yeme-İçme İşletmesi</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-extrabold text-stone-700 block">
+                        Fiyat Aralığı
+                      </label>
+                      <select
+                        value={settings.seoPriceRange || '₺₺'}
+                        onChange={(e) => handleChange('seoPriceRange', e.target.value)}
+                        className="app-select w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                      >
+                        <option value="₺">₺ (Ekonomik)</option>
+                        <option value="₺₺">₺₺ (Orta / Standart)</option>
+                        <option value="₺₺₺">₺₺₺ (Premium)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-extrabold text-stone-700 block">
+                        Çalışma Saatleri
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.seoOpeningHours || ''}
+                        onChange={(e) => handleChange('seoOpeningHours', e.target.value)}
+                        placeholder="Mo-Su 10:00-03:00"
+                        className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
+                      />
+                    </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold text-stone-700 block">
-                      Çalışma Saatleri (Schema)
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-extrabold text-stone-700 block">
+                      Mutfak Türleri <span className="font-medium text-stone-400">(virgülle ayırın)</span>
                     </label>
                     <input
                       type="text"
-                      value={settings.seoOpeningHours || ''}
-                      onChange={(e) => handleChange('seoOpeningHours', e.target.value)}
-                      placeholder="Mo-Su 10:00-03:00"
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
+                      value={settings.seoServesCuisine || ''}
+                      onChange={(e) => handleChange('seoServesCuisine', e.target.value)}
+                      placeholder="Türk Mutfağı, Sandviç, Burger, Tost, Fast Food"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-stone-800 focus:outline-none focus:border-brand-500 focus:bg-white transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-extrabold text-stone-700 block">
+                      Sosyal Medya &amp; Google Harita Linkleri <span className="font-medium text-stone-400">(her satıra 1 link)</span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={600}
+                      value={settings.seoSameAs || ''}
+                      onChange={(e) => handleChange('seoSameAs', e.target.value)}
+                      placeholder="https://www.instagram.com/sandvicdiyari"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-stone-800 leading-relaxed focus:outline-none focus:border-brand-500 focus:bg-white transition-colors resize-none"
                     />
                   </div>
                 </div>
+              </div>
 
-                <div className="space-y-1">
-                  <label className="text-[11px] font-extrabold text-stone-700 block">
-                    Mutfak Türleri (Virgülle Ayırın)
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.seoServesCuisine || ''}
-                    onChange={(e) => handleChange('seoServesCuisine', e.target.value)}
-                    placeholder="Türk Mutfağı, Sandviç, Burger, Tost, Fast Food"
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500"
-                  />
+              {/* SAĞ SÜTUN: SABİT CANLI ÖNİZLEME & TEKNİK KONTROL */}
+              <div className="xl:col-span-5 space-y-5 xl:sticky xl:top-20">
+                {/* Google Arama Önizlemesi */}
+                <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                    <h4 className="text-sm font-extrabold text-stone-900 flex items-center gap-2">
+                      <i className="fa-brands fa-google text-teal-600"></i>
+                      <span>Canlı Google Görünümü</span>
+                    </h4>
+                    <span className="text-[11px] font-bold text-stone-400">Canlı Önizleme</span>
+                  </div>
+
+                  <div className="rounded-xl border border-stone-200/90 bg-stone-50/70 p-4 space-y-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-7 h-7 rounded-full bg-amber-100 border border-amber-200 flex items-center justify-center text-xs font-black text-amber-800 shrink-0">
+                        S
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block text-xs font-bold text-stone-800 leading-tight truncate">
+                          {settings.seoSiteName || 'Sandviç Diyarı Torbalı'}
+                        </span>
+                        <span className="block text-[11px] text-stone-500 leading-tight truncate">
+                          {previewUrl}
+                        </span>
+                      </div>
+                    </div>
+                    <h5 className="text-base sm:text-lg font-bold text-blue-700 leading-snug line-clamp-2 pt-0.5">
+                      {previewTitle}
+                    </h5>
+                    <p className="text-xs sm:text-[13px] text-stone-600 leading-relaxed line-clamp-3">
+                      {previewDesc}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[11px] font-extrabold text-stone-700 block">
-                    Sosyal Medya &amp; Google Harita Linkleri (Her satıra 1 link veya virgülle)
-                  </label>
-                  <textarea
-                    rows={2}
-                    maxLength={600}
-                    value={settings.seoSameAs || ''}
-                    onChange={(e) => handleChange('seoSameAs', e.target.value)}
-                    placeholder="https://www.instagram.com/sandvicdiyari"
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:border-brand-500 resize-none"
-                  />
+                {/* WhatsApp / Sosyal Medya Önizlemesi */}
+                <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                    <h4 className="text-sm font-extrabold text-stone-900 flex items-center gap-2">
+                      <i className="fa-brands fa-whatsapp text-emerald-600 text-base"></i>
+                      <span>WhatsApp &amp; Sosyal Kart Önizleme</span>
+                    </h4>
+                  </div>
+
+                  <div className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50/70">
+                    <div className="h-36 w-full bg-stone-200 relative overflow-hidden">
+                      <img
+                        src={previewOgImage || '/images/hero_banner.jpg'}
+                        alt="Paylaşım Görseli Önizleme"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = '/images/hero_banner.jpg';
+                        }}
+                      />
+                    </div>
+                    <div className="p-3.5 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-stone-400 block truncate">
+                        {previewUrl.replace(/^https?:\/\//i, '')}
+                      </span>
+                      <span className="text-sm font-extrabold text-stone-900 block line-clamp-1">
+                        {previewOgTitle}
+                      </span>
+                      <span className="text-xs text-stone-600 line-clamp-2 leading-relaxed block">
+                        {previewOgDesc}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Teknik SEO Kontrol Özeti */}
+                <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-2xs space-y-3">
+                  <h4 className="text-sm font-extrabold text-stone-900 flex items-center gap-2 pb-2 border-b border-stone-100">
+                    <i className="fa-solid fa-shield-halved text-emerald-600"></i>
+                    <span>Aktif Teknik SEO Korumaları</span>
+                  </h4>
+                  <div className="space-y-2 text-xs">
+                    <div className="flex items-center justify-between bg-stone-50/80 border border-stone-200/80 rounded-xl px-3 py-2">
+                      <span className="font-semibold text-stone-700">Restoran Schema.org (JSON-LD)</span>
+                      <span className="font-extrabold text-emerald-700">✓ Aktif</span>
+                    </div>
+                    <div className="flex items-center justify-between bg-stone-50/80 border border-stone-200/80 rounded-xl px-3 py-2">
+                      <span className="font-semibold text-stone-700">Alt Sayfa Canonical (/menu, /menuler)</span>
+                      <span className="font-extrabold text-emerald-700">✓ Ayrı</span>
+                    </div>
+                    <div className="flex items-center justify-between bg-stone-50/80 border border-stone-200/80 rounded-xl px-3 py-2">
+                      <span className="font-semibold text-stone-700">Yönetim Panelleri (/panel, /yonetici)</span>
+                      <span className="font-extrabold text-indigo-700">noindex korumalı</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
