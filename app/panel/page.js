@@ -12,6 +12,7 @@ import { applyPanelTheme, clearPanelTheme, getSavedTheme } from '@/lib/themeColo
 import BlurredAmount from '@/components/admin/BlurredAmount';
 import SettingsTab, { DEFAULT_ADMIN_SETTINGS } from '@/components/admin/SettingsTab';
 import AdminPagination from '@/components/admin/AdminPagination';
+import AdminNotificationBell from '@/components/admin/AdminNotificationBell';
 
 const TabLoadingFallback = () => (
   <div className="p-8 text-center text-xs font-semibold text-stone-400">
@@ -422,6 +423,7 @@ export default function AdminDashboardPage() {
 
   // Sipariş Alımını Geçici Durdurma (Yoğunluk / Mola)
   const [orderPause, setOrderPause] = useState({ paused: false });
+  const [panelSystemError, setPanelSystemError] = useState(null);
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
   const [pauseSaving, setPauseSaving] = useState(false);
 
@@ -1032,6 +1034,7 @@ export default function AdminDashboardPage() {
       const res = await fetch('/api/orders?limit=120', { cache: 'no-store' });
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
+        setPanelSystemError(null);
         const nextIds = new Set(json.data.map((o) => o.id));
         if (!ordersInitializedRef.current) {
           ordersInitializedRef.current = true;
@@ -1046,9 +1049,12 @@ export default function AdminDashboardPage() {
           if (fresh) setDetailOrder(fresh);
           else setDetailOrder(null);
         }
+      } else if (!res.ok) {
+        setPanelSystemError(json.error || `Sipariş listesi alınamadı (HTTP ${res.status}).`);
       }
     } catch (err) {
       console.error(err);
+      setPanelSystemError('Sipariş sunucusuna bağlanılamadı. İnternet veya sunucu durumunu kontrol edin.');
     } finally {
       ordersFetchingRef.current = false;
       if (!silent) setLoadingOrders(false);
@@ -3158,6 +3164,26 @@ export default function AdminDashboardPage() {
                 <span className="font-bold text-emerald-700">{completedCount} Adet</span>
               </div>
             </div>
+
+            {/* Sağ Üst Bildirim Merkezi (Stok & Sistem Uyarıları) */}
+            <AdminNotificationBell
+              products={products}
+              orderPause={orderPause}
+              systemError={panelSystemError}
+              onNavigateTab={(tab) => {
+                setCurrentTab(tab);
+                setMobileSidebarOpen(false);
+              }}
+              onOpenSettingsSubTab={(sub) => {
+                setSelectedSettingsSubTab(sub);
+                setCurrentTab('settings');
+                setMobileSidebarOpen(false);
+              }}
+              onRefreshInventory={() => {
+                fetchProducts(true);
+                fetchOrders({ silent: true });
+              }}
+            />
 
             {/* Sade Ayarlar Açılır Menüsü */}
             <div className="relative">
