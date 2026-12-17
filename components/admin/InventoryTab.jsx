@@ -14,13 +14,27 @@ import {
   CACHE_TTL_MEDIUM
 } from '@/lib/browserDataCache';
 
+function computeSummaryFromList(list = []) {
+  const safe = Array.isArray(list) ? list : [];
+  return {
+    total: safe.length,
+    inStock: safe.filter((p) => p.status === 'in_stock').length,
+    lowStock: safe.filter((p) => p.status === 'low_stock').length,
+    outOfStock: safe.filter((p) => p.status === 'out_of_stock').length,
+    activeCount: safe.filter((p) => p.isAvailable !== false).length,
+    closedCount: safe.filter((p) => p.isAvailable === false).length,
+  };
+}
+
 export default function InventoryTab({ products = [], onRefreshProducts, canUpdateStock = true }) {
   const dispatch = useDispatch();
   const initialCached = getBrowserCache('inventory_all')?.data;
-  const [items, setItems] = useState(
-    Array.isArray(initialCached?.items) ? initialCached.items : []
-  );
-  const [loading, setLoading] = useState(!initialCached);
+  const fallbackProducts = Array.isArray(products) && products.length > 0 ? products : [];
+  const initialItems = Array.isArray(initialCached?.items) && initialCached.items.length > 0
+    ? initialCached.items
+    : fallbackProducts;
+  const [items, setItems] = useState(initialItems);
+  const [loading, setLoading] = useState(initialItems.length === 0);
   const [updatingId, setUpdatingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -31,14 +45,7 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
 
   // Summary counts
   const [summary, setSummary] = useState(
-    initialCached?.summary || {
-      total: 0,
-      inStock: 0,
-      lowStock: 0,
-      outOfStock: 0,
-      activeCount: 0,
-      closedCount: 0,
-    }
+    initialCached?.summary || computeSummaryFromList(initialItems)
   );
 
   // Fetch inventory (önbellek tazeyse anında sunar, bayatladıysa sessiz günceller)
@@ -82,6 +89,11 @@ export default function InventoryTab({ products = [], onRefreshProducts, canUpda
       if (isBrowserCacheStale('inventory_all', CACHE_TTL_MEDIUM)) {
         fetchInventory(true, { silent: true });
       }
+    } else if (fallbackProducts.length > 0) {
+      setItems(fallbackProducts);
+      setSummary(computeSummaryFromList(fallbackProducts));
+      setLoading(false);
+      fetchInventory(false, { silent: true });
     } else {
       fetchInventory(false);
     }

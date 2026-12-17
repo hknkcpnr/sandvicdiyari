@@ -36,6 +36,7 @@ import {
   setBrowserCache,
   invalidateBrowserCache,
   fetchWithBrowserCache,
+  CACHE_TTL_MEDIUM,
   CACHE_TTL_LONG,
 } from '@/lib/browserDataCache';
 import {
@@ -1219,6 +1220,20 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const preloadInventoryTab = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    import('@/components/admin/InventoryTab').catch(() => {});
+    fetchWithBrowserCache('inventory_all', '/api/inventory', {
+      force: false,
+      maxAgeMs: CACHE_TTL_MEDIUM,
+      persist: true,
+      extract: (json) => ({
+        items: Array.isArray(json.data) ? json.data : [],
+        summary: json.summary || null
+      })
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (adminUser) {
       const cachedOrders = getBrowserCache('panel_orders')?.data;
@@ -1229,6 +1244,11 @@ export default function AdminDashboardPage() {
         fetchOrders();
       }
       fetchProducts(false);
+
+      // Stok Yönetimi sekmesini ve verisini arka planda ön yükle (tıklanınca anında açılsın)
+      const inventoryPreloadTimer = setTimeout(() => {
+        preloadInventoryTab();
+      }, 450);
 
       // Canlı sipariş dinleyici: Müşteri sipariş verdiğinde anında algıla
       const handleStorageChange = (e) => {
@@ -1263,13 +1283,14 @@ export default function AdminDashboardPage() {
       }, 8000);
 
       return () => {
+        clearTimeout(inventoryPreloadTimer);
         window.removeEventListener('storage', handleStorageChange);
         window.removeEventListener('focus', handleFocus);
         window.removeEventListener('visibilitychange', handleFocus);
         clearInterval(ordersPollTimer);
       };
     }
-  }, [adminUser]);
+  }, [adminUser, preloadInventoryTab]);
 
   // Değerlendirmeler & Geri Bildirimler yalnızca ilgili sekme açıldığında yüklenir
   useEffect(() => {
@@ -2926,6 +2947,8 @@ export default function AdminDashboardPage() {
                         return (
                           <button
                             key={item.id}
+                            onMouseEnter={item.id === 'inventory' ? preloadInventoryTab : undefined}
+                            onFocus={item.id === 'inventory' ? preloadInventoryTab : undefined}
                             onClick={() => {
                               setCurrentTab(item.id);
                               setMobileSidebarOpen(false);
