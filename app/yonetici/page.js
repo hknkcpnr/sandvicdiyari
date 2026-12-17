@@ -6,6 +6,7 @@ import ActivityLogsTab from '@/components/admin/ActivityLogsTab';
 import SiteContentEditorTab from '@/components/admin/SiteContentEditorTab';
 import SettingsTab from '@/components/admin/SettingsTab';
 import ThemeColorPicker from '@/components/admin/ThemeColorPicker';
+import AdminNotificationBell from '@/components/admin/AdminNotificationBell';
 import { applyPanelTheme, clearPanelTheme, getSavedTheme } from '@/lib/themeColors';
 import { fetchAdminUsersCached, invalidateAdminUsersCache } from '@/lib/adminUsersCache';
 
@@ -76,6 +77,7 @@ export default function YoneticiPage() {
   const [products, setProducts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [staffUsers, setStaffUsers] = useState([]);
+  const [systemSyncError, setSystemSyncError] = useState(null);
   const [visitorStats, setVisitorStats] = useState({
     todayCount: 0,
     yesterdayCount: 0,
@@ -293,8 +295,14 @@ export default function YoneticiPage() {
       if (visitorsJson?.success && visitorsJson.data) {
         setVisitorStats(visitorsJson.data);
       }
+      if (!ordersRes.ok || !productsRes.ok) {
+        setSystemSyncError(`Sunucu veri senkronizasyonunda hata oluştu (HTTP ${!ordersRes.ok ? ordersRes.status : productsRes.status}).`);
+      } else {
+        setSystemSyncError(null);
+      }
     } catch (e) {
       console.error('Finans verileri alınamadı:', e);
+      setSystemSyncError('Yönetici sunucu bağlantısı kurulamadı. İnternet veya sunucu durumunu kontrol edin.');
     } finally {
       setLoadingFinance(false);
     }
@@ -1546,6 +1554,28 @@ export default function YoneticiPage() {
             </button>
           </div>
 
+          {/* SAĞ ÜST BİLDİRİM MERKEZİ (STOK & SİSTEM UYARILARI) + MOBİL MENÜ */}
+          <div className="flex items-center gap-2 shrink-0">
+            <AdminNotificationBell
+              products={products}
+              orderPause={adminSettings?.orderPause || { paused: adminSettings?.ordersPaused === true }}
+              systemError={systemSyncError}
+              onNavigateTab={(tab) => {
+                if (tab === 'inventory') {
+                  window.location.href = '/panel?tab=inventory';
+                  return;
+                }
+                setActiveTab(tab);
+                setMobileSidebarOpen(false);
+              }}
+              onOpenSettingsSubTab={(sub) => {
+                setSelectedSettingsSubTab(sub);
+                setActiveTab('settings');
+                setMobileSidebarOpen(false);
+              }}
+              onRefreshInventory={() => fetchFinanceData(true)}
+            />
+
           {/* SAĞ TARAF: MOBİL AÇILIR HIZLI ARAÇLAR MENÜSÜ */}
           <div className="md:hidden relative shrink-0">
             <button
@@ -1628,6 +1658,7 @@ export default function YoneticiPage() {
                 </div>
               </>
             )}
+          </div>
           </div>
         </header>
 
