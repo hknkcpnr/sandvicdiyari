@@ -31,7 +31,7 @@ export default function OptionsManagementTab() {
 
   const [loading, setLoading] = useState(!initialCached);
   const [saving, setSaving] = useState(false);
-  const [activeSubTab, setActiveSubTab] = useState('sauces'); // 'sauces' | 'extras' | 'drinks'
+  const [activeSubTab, setActiveSubTab] = useState('sauces'); // 'sauces' | 'extras'
   const [subTabHydrated, setSubTabHydrated] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
@@ -39,7 +39,7 @@ export default function OptionsManagementTab() {
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem('sd_panel_options_subtab');
-      if (saved === 'sauces' || saved === 'extras' || saved === 'drinks') {
+      if (saved === 'sauces' || saved === 'extras') {
         setActiveSubTab(saved);
       }
     } catch {}
@@ -682,13 +682,6 @@ export default function OptionsManagementTab() {
             icon: 'fa-solid fa-cheese',
             iconBg: 'bg-orange-50 text-orange-600 border-orange-200/70',
             count: extras.length
-          },
-          {
-            id: 'drinks',
-            label: 'Menü İçecekleri',
-            icon: 'fa-solid fa-mug-hot',
-            iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70',
-            count: null
           }
         ].map((tab) => {
           const isActive = activeSubTab === tab.id;
@@ -697,7 +690,7 @@ export default function OptionsManagementTab() {
               key={tab.id}
               type="button"
               onClick={() => setActiveSubTab(tab.id)}
-              className={`group relative w-[calc(33.333%-0.35rem)] sm:w-[118px] min-h-[66px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+              className={`group relative w-[calc(50%-0.25rem)] sm:w-[124px] min-h-[66px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
                 isActive
                   ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
                   : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
@@ -1066,223 +1059,6 @@ export default function OptionsManagementTab() {
               );
             })
           )}
-        </div>
-      )}
-
-      {/* 3. MENÜ İÇECEKLERİ YÖNETİMİ (1, 2, 3, 4 KİŞİLİK DİNAMİK) */}
-      {activeSubTab === 'drinks' && (
-        <div className="space-y-4">
-          <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-sky-900">
-              <i className="fa-solid fa-circle-info text-sky-600 text-sm"></i>
-              <span>
-                <strong>Menü boyutuna göre dinamik içecek kuralları:</strong> Müşteriler 1, 2, 3 veya 4 kişilik menü seçtiğinde yalnızca o menü için aşağıda aktif olan içecekleri seçebilir.
-              </span>
-            </div>
-            {saving && (
-              <span className="text-[11px] font-bold text-sky-700 shrink-0">Kaydediliyor...</span>
-            )}
-          </div>
-
-          {/* Genel Menü Fiyat Kuralı: Ayran Dahil / Kola Farkı */}
-          <div className="bg-gradient-to-r from-amber-50 via-orange-50/70 to-white border border-amber-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 shadow-2xs">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="w-7 h-7 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-black">
-                  🥤
-                </span>
-                <h4 className="text-xs sm:text-sm font-extrabold text-stone-900">
-                  Genel Menü Kola Farkı (Tüm 1–4 Kişilik Menüler)
-                </h4>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Ayran: Standart Fiyata Dahil (+₺0)
-                </span>
-              </div>
-              <p className="text-[11px] text-stone-600 leading-relaxed">
-                Menülerin standart fiyatı <strong>Ayran</strong> ile birlikte geçerlidir. Müşteri <strong>Kola</strong> seçtiğinde tüm 1–4 kişilik menü fiyatlarına otomatik eklenecek tutarı buradan belirleyebilirsiniz (şu an: <strong>+₺{Number(menuColaExtraPrice).toFixed(2)}</strong>).
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-500">+₺</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="500"
-                  step="1"
-                  value={globalColaInput}
-                  onChange={(e) => setGlobalColaInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleApplyGlobalColaPrice();
-                    }
-                  }}
-                  aria-label="Genel menü kola farkı (TL)"
-                  className="w-28 bg-white border border-amber-300 rounded-xl pl-8 pr-2.5 py-2 text-xs sm:text-sm font-extrabold text-stone-900 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleApplyGlobalColaPrice}
-                className="bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer transition-all shadow-2xs active:scale-95 whitespace-nowrap"
-              >
-                {saving ? 'Kaydediliyor...' : 'Tüm Menülere Uygula'}
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {MENU_DRINK_TIER_META.map((tier) => {
-              const tierDrinks = menuDrinkGroups[tier.key] || [];
-              return (
-                <div
-                  key={tier.key}
-                  className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden flex flex-col"
-                >
-                  <div className="px-4 py-3 bg-stone-50 border-b border-stone-100 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-xl bg-sky-100 text-sky-700 font-black text-xs flex items-center justify-center">
-                        {tier.key}K
-                      </span>
-                      <div>
-                        <h4 className="text-xs font-extrabold text-stone-900">{tier.label}</h4>
-                        <span className="text-[10px] font-medium text-stone-500">
-                          {tierDrinks.filter((d) => d.isAvailable !== false).length} aktif seçenek
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-700">
-                      {tier.badge}
-                    </span>
-                  </div>
-
-                  <div className="p-3.5 space-y-2 flex-1">
-                    {tierDrinks.map((dr, idx) => {
-                      const active = dr.isAvailable !== false;
-                      const isDefault = idx === 0;
-                      const drPrice = Math.max(0, Number(dr.price) || 0);
-                      return (
-                        <div
-                          key={dr.id}
-                          className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${
-                            active
-                              ? isDefault
-                                ? 'bg-amber-50/40 border-amber-300/80 text-stone-900'
-                                : 'bg-white border-stone-200 text-stone-900'
-                              : 'bg-stone-50 border-stone-200/60 text-stone-400 line-through'
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                            <button
-                              type="button"
-                              onClick={() => !isDefault && handleMakeDefaultTierDrink(tier.key, dr.id)}
-                              title={isDefault ? 'Varsayılan Seçili İçecek' : 'Varsayılan İçecek Yap (1. Sıraya Al)'}
-                              className={`shrink-0 text-xs transition-colors ${
-                                isDefault
-                                  ? 'text-amber-500 cursor-default'
-                                  : 'text-stone-300 hover:text-amber-500 cursor-pointer'
-                              }`}
-                            >
-                              <i className="fa-solid fa-star"></i>
-                            </button>
-                            <span className="font-bold truncate">{dr.name}</span>
-                            {isDefault && (
-                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
-                                Varsayılan
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <div className="flex items-center bg-stone-50 border border-stone-200 rounded-lg px-1.5 py-0.5" title="Fiyat Farkı (+₺, 0 = Dahil)">
-                              <span className="text-[10px] font-bold text-stone-500 mr-0.5">+₺</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={500}
-                                step={1}
-                                defaultValue={drPrice}
-                                key={`${dr.id}_${drPrice}`}
-                                onBlur={(e) => {
-                                  const nextVal = Math.max(0, Number(e.target.value) || 0);
-                                  if (nextVal !== drPrice) {
-                                    handleUpdateTierDrinkPrice(tier.key, dr.id, nextVal);
-                                  }
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') e.currentTarget.blur();
-                                }}
-                                className="w-11 bg-transparent text-[11px] font-black text-stone-900 focus:outline-none text-right"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleTierDrink(tier.key, dr.id)}
-                              className={`px-2 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                                  : 'bg-stone-200 text-stone-600 hover:bg-stone-300'
-                              }`}
-                            >
-                              {active ? 'Açık' : 'Kapalı'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteTierDrink(tier.key, dr.id)}
-                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"
-                              title="Sil"
-                            >
-                              <i className="fa-solid fa-trash-can text-[11px]"></i>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleAddTierDrink(tier.key);
-                    }}
-                    className="p-3 bg-stone-50/70 border-t border-stone-100 flex items-center gap-1.5"
-                  >
-                    <input
-                      type="text"
-                      value={newTierDrinkInput[tier.key] || ''}
-                      onChange={(e) =>
-                        setNewTierDrinkInput((prev) => ({ ...prev, [tier.key]: e.target.value }))
-                      }
-                      placeholder={`Yeni ${tier.key} kişilik içecek...`}
-                      className="flex-1 min-w-0 bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-medium text-stone-900 focus:outline-none focus:border-brand-500"
-                    />
-                    <div className="flex items-center bg-white border border-stone-200 rounded-xl px-2 py-1.5 shrink-0" title="Ek Ücret (+₺, 0 = Dahil)">
-                      <span className="text-[10px] font-bold text-stone-400 mr-0.5">+₺</span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={500}
-                        value={newTierDrinkPrice[tier.key] ?? '0'}
-                        onChange={(e) =>
-                          setNewTierDrinkPrice((prev) => ({ ...prev, [tier.key]: e.target.value }))
-                        }
-                        className="w-10 text-xs font-bold text-stone-900 focus:outline-none text-right"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={saving || !(newTierDrinkInput[tier.key] || '').trim()}
-                      className="bg-stone-900 hover:bg-black text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer disabled:opacity-40 shrink-0"
-                    >
-                      + Ekle
-                    </button>
-                  </form>
-                </div>
-              );
-            })}
-          </div>
         </div>
       )}
 
