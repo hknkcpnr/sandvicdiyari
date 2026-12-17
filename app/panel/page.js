@@ -4264,8 +4264,8 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => {
-                  fetchReviews();
-                  fetchFeedbacks();
+                  fetchReviews(true);
+                  fetchFeedbacks(true);
                 }}
                 disabled={loadingReviews || loadingFeedbacks}
                 className="w-full sm:w-[92px] sm:ml-auto min-h-[44px] sm:min-h-[66px] px-2.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200/90 text-stone-700 font-extrabold text-[10.5px] flex sm:flex-col items-center justify-center gap-1.5 sm:gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs"

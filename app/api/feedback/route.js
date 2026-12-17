@@ -43,8 +43,8 @@ export async function DELETE(request) {
     });
 
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    if (!id) {
+    const id = Number.parseInt(String(searchParams.get('id') || ''), 10);
+    if (!Number.isInteger(id) || id <= 0) {
       throw new ValidationError('Silinecek geri bildirim ID zorunludur.');
     }
     await prisma.feedback.delete({
