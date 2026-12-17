@@ -1498,7 +1498,9 @@ export default function YoneticiPage() {
             </h2>
           </div>
 
-          {/* SAĞ TARAF: MASAÜSTÜ HIZLI ARAÇLAR */}
+          {/* SAĞ TARAF: TÜM HIZLI ARAÇLAR + BİLDİRİM MERKEZİ */}
+          <div className="flex items-center gap-2 shrink-0">
+          {/* MASAÜSTÜ HIZLI ARAÇLAR */}
           <div className="hidden md:flex items-center gap-2 shrink-0">
             {/* Süper Yönetici Kurye Modülü Aç / Kapat Butonu */}
             <button
@@ -1554,9 +1556,8 @@ export default function YoneticiPage() {
             </button>
           </div>
 
-          {/* SAĞ ÜST BİLDİRİM MERKEZİ (STOK & SİSTEM UYARILARI) + MOBİL MENÜ */}
-          <div className="flex items-center gap-2 shrink-0">
-            <AdminNotificationBell
+          {/* BİLDİRİM MERKEZİ (STOK & SİSTEM UYARILARI) */}
+          <AdminNotificationBell
               products={products}
               orderPause={adminSettings?.orderPause || { paused: adminSettings?.ordersPaused === true }}
               systemError={systemSyncError}
