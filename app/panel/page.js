@@ -1719,6 +1719,9 @@ export default function AdminDashboardPage() {
     if (file) {
       uploadFile(file);
     }
+    if (e.target) {
+      e.target.value = '';
+    }
   };
 
   // Save Product (Add new or Update existing)

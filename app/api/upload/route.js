@@ -146,7 +146,7 @@ export async function POST(request) {
         // Ensure resolved path stays strictly inside uploadDir (Path Traversal protection)
         if (path.resolve(filePath).startsWith(path.resolve(uploadDir))) {
           fs.writeFileSync(filePath, outputBuffer);
-          publicUrl = `/uploads/${fileName}`;
+          publicUrl = `/api/uploads/${fileName}`;
           storageProvider = 'local';
         }
       } catch (fsErr) {

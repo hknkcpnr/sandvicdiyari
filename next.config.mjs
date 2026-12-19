@@ -29,6 +29,16 @@ const nextConfig = {
     optimizePackageImports: ['@reduxjs/toolkit', 'react-redux'],
   },
 
+  // Canlıda (next start) sonradan yüklenen public/uploads/* görsellerini anında sun
+  async rewrites() {
+    return [
+      {
+        source: '/uploads/:filename',
+        destination: '/api/uploads/:filename',
+      },
+    ];
+  },
+
   // Güvenlik ve Agresif Statik Varlık Önbellek Başlıkları
   async headers() {
     return [
