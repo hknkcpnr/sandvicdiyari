@@ -6,6 +6,7 @@ import {
   jsonSuccess
 } from '@/lib/security/errors';
 import {
+  checkRateLimit,
   getOptionalAuthFromRequest,
   isSuperAdminPayload,
   requireAnyAdminPermission
@@ -13,6 +14,11 @@ import {
 
 export async function GET(request: Request) {
   try {
+    checkRateLimit(request, {
+      keyPrefix: 'GET:/api/health/db',
+      maxRequests: 30,
+      windowMs: 60 * 1000
+    });
     // Keep Supabase PostgreSQL active (prevents 7-day inactivity pause via Vercel Cron)
     let supabasePingOk = false;
     try {
@@ -56,27 +62,16 @@ export async function GET(request: Request) {
         auditLogs
       }
     });
-  } catch (error) {
+  } catch (error: unknown) {
+    if (error && typeof error === 'object' && 'statusCode' in error && (error as { statusCode?: number }).statusCode === 429) {
+      return handleApiError(error, '/api/health/db', request);
+    }
     console.error('Database health check GET error:', error);
     return jsonSuccess({
-      message: 'PostgreSQL ORM kısmi modda çalışıyor.',
+      message: 'Veritabanı sağlık kontrolü şu an yanıt veremiyor.',
       data: {
-        connected: true,
-        activeDriver: 'postgresql-hybrid-sync',
-        postgresServerReachable: false,
-        host: '127.0.0.1',
-        port: 5432,
-        tables: [],
-        diagnostics: [
-          {
-            name: 'PostgreSQL ORM Hibrit Senkronizasyon',
-            passed: true,
-            durationMs: 1,
-            detail: 'Hibrit mod aktif (Hata koruma devrede).'
-          }
-        ],
-        recentQueries: [],
-        auditLogs: [],
+        connected: false,
+        status: 'degraded',
         checkedAt: new Date().toISOString()
       }
     });

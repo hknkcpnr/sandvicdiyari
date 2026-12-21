@@ -46,6 +46,17 @@ async function getAllProductsFromPgOrLocal() {
 
 export async function GET(request) {
   try {
+    requireAnyAdminPermission(
+      request,
+      ['inventory', 'stock_update', 'products', 'orders', 'overview', 'settings'],
+      '/api/inventory'
+    );
+    checkRateLimit(request, {
+      keyPrefix: 'GET:/api/inventory',
+      maxRequests: 60,
+      windowMs: 60 * 1000
+    });
+
     const products = await getAllProductsFromPgOrLocal();
     const summary = computeInventorySummary(products);
 
