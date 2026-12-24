@@ -80,6 +80,9 @@ export async function generateMetadata() {
       ...(seo.seoTwitterHandle ? { creator: seo.seoTwitterHandle } : {}),
     },
     ...(Object.keys(verification).length > 0 ? { verification } : {}),
+    other: {
+      'facebook-domain-verification': '0ikqtn4b01b1b50wnksfin3vf91b5p',
+    },
   };
 }
 
