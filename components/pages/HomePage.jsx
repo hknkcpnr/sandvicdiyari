@@ -537,14 +537,18 @@ export default function HomePage({
               className="block md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
             />
 
-            {/* YAZILARIN ARKASINDA YUMUŞAK SİYAH GÖLGE KATMANI (ORTA VİDEO NET KALIR) */}
+            {/* YAZILARIN ARKASINDA YUMUŞAK SİYAH GÖLGE KATMANI (ALT BÖLÜM DAHA KOYU, ORTA VİDEO NET) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-black/20 to-black/88"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/15 to-black/95"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(0,0,0,0.65)_0%,transparent_58%),radial-gradient(ellipse_at_top_right,rgba(0,0,0,0.55)_0%,transparent_52%),radial-gradient(ellipse_at_bottom,rgba(0,0,0,0.75)_0%,transparent_60%)]"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/95 via-black/70 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(0,0,0,0.65)_0%,transparent_55%)]"
             />
 
             {/* ÜST BÖLÜM: Kutusuz Editoryal Başlık & Sağda Sade Teslimat Bilgisi */}
@@ -595,28 +599,30 @@ export default function HomePage({
                 </div>
               </div>
 
-              {/* Sağ: Kutusuz Sade Teslimat & Puan Bilgisi (Yavaş Opaklık Artışı) */}
+              {/* Sağ: Beyaz Saydam Buzlu Cam Teslimat & Puan Bilgisi (Yavaş Opaklık Artışı) */}
               <div
-                className={`lg:col-span-5 flex flex-col items-center lg:items-end text-center lg:text-right space-y-2.5 transition-opacity duration-[1300ms] ease-out delay-300 ${
+                className={`lg:col-span-5 flex justify-center lg:justify-end transition-opacity duration-[1300ms] ease-out delay-300 ${
                   featuresInView ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                <div className="inline-flex items-center gap-2.5 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)]">
-                  <i className="fa-regular fa-clock text-amber-400 text-xl"></i>
-                  <span className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                    25–35 DK
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm font-semibold text-stone-100/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                  Sıcak Teslimat &middot; Torbalı İçi
-                </p>
-                <div className="flex flex-wrap items-center justify-center lg:justify-end gap-x-3 gap-y-1 text-xs text-stone-100/90 font-medium pt-1 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                  <span className="inline-flex items-center gap-1 font-bold text-white">
-                    <i className="fa-solid fa-star text-amber-400 text-[11px]"></i>
-                    <span>4.8 Google ({totalReviewCount} yorum)</span>
-                  </span>
-                  <span className="text-white/40">|</span>
-                  <span>Kapıda Nakit / Kart</span>
+                <div className="bg-white/80 backdrop-blur-md border border-white/60 rounded-2xl px-5 py-4 shadow-xl flex flex-col items-center lg:items-end text-center lg:text-right space-y-1.5">
+                  <div className="inline-flex items-center gap-2.5">
+                    <i className="fa-regular fa-clock text-amber-600 text-xl"></i>
+                    <span className="text-2xl sm:text-3xl font-black text-stone-950 tracking-tight">
+                      25–35 DK
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-bold text-stone-700">
+                    Sıcak Teslimat &middot; Torbalı İçi
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center lg:justify-end gap-x-2.5 gap-y-1 text-xs text-stone-700 font-semibold pt-0.5">
+                    <span className="inline-flex items-center gap-1 font-extrabold text-stone-950">
+                      <i className="fa-solid fa-star text-amber-500 text-[11px]"></i>
+                      <span>4.8 Google ({totalReviewCount} yorum)</span>
+                    </span>
+                    <span className="text-stone-400">|</span>
+                    <span>Kapıda Nakit / Kart</span>
+                  </div>
                 </div>
               </div>
             </div>
