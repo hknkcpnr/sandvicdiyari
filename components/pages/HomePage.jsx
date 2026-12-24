@@ -537,14 +537,14 @@ export default function HomePage({
               className="block md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover scale-[1.01]"
             />
 
-            {/* HAFİF ŞEFFAF SİYAH TRANSPARAN KATMAN (VİDEO NET GÖRÜNÜR) */}
+            {/* YAZILARIN ARKASINDA YUMUŞAK SİYAH GÖLGE KATMANI (ORTA VİDEO NET KALIR) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/60"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-black/20 to-black/88"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,rgba(245,158,11,0.10),transparent_48%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(0,0,0,0.65)_0%,transparent_58%),radial-gradient(ellipse_at_top_right,rgba(0,0,0,0.55)_0%,transparent_52%),radial-gradient(ellipse_at_bottom,rgba(0,0,0,0.75)_0%,transparent_60%)]"
             />
 
             {/* ÜST BÖLÜM: Kutusuz Editoryal Başlık & Sağda Sade Teslimat Bilgisi */}
