@@ -509,11 +509,11 @@ export default function HomePage({
           const totalReviewCount = Math.max(53, Number(approvedReviews?.length || 0));
 
           return (
-          <section className="relative w-screen left-1/2 -translate-x-1/2 bg-[#181619] py-10 sm:py-14 lg:py-16">
+          <section className="relative w-screen left-1/2 -translate-x-1/2 bg-[#0B0908] py-8 sm:py-12 lg:py-14">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div
             ref={featuresSectionRef}
-            className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] min-h-[560px] md:min-h-0 md:aspect-[16/9] border border-amber-400/15 shadow-2xl shadow-black/50 bg-[#181619] flex flex-col justify-between p-6 sm:p-8 lg:p-10"
+            className="relative overflow-hidden rounded-2xl sm:rounded-3xl min-h-[560px] md:min-h-0 md:aspect-[16/9] bg-[#0B0908] flex flex-col justify-between p-6 sm:p-8 lg:p-10"
           >
             {/* MASAÜSTÜ TAM EKRAN ARKA PLAN VİDEOSU (16:9) */}
             <video
@@ -539,14 +539,18 @@ export default function HomePage({
               className="block md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
             />
 
-            {/* KOMPLE KOYU SİNEMATİK TRANSPARAN KATMAN (VİDEONUN TAMAMI DENGELİ KOYU) */}
+            {/* KOMPLE KOYU SİNEMATİK TRANSPARAN KATMAN + 4 KENAR YUMUŞAK ERİME */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-black/92"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0908]/85 via-black/45 to-[#0B0908]/95"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/90 via-black/60 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0908]/80 via-transparent to-[#0B0908]/80"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-[#0B0908] via-[#0B0908]/65 to-transparent"
             />
 
             {/* ÜST BÖLÜM: Kutusuz Editoryal Başlık & Sağda Sade Teslimat Bilgisi */}
@@ -597,28 +601,28 @@ export default function HomePage({
                 </div>
               </div>
 
-              {/* Sağ: Beyaz Saydam Buzlu Cam Teslimat & Puan Bilgisi (Yavaş Opaklık Artışı) */}
+              {/* Sağ: Koyu Kehribar Füme Cam Teslimat & Puan Bilgisi (Yavaş Opaklık Artışı) */}
               <div
                 className={`lg:col-span-5 flex justify-center lg:justify-end transition-opacity duration-[1300ms] ease-out delay-300 ${
                   featuresInView ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                <div className="bg-white/80 backdrop-blur-md border border-white/60 rounded-2xl lg:rounded-r-none lg:border-r-0 lg:-mr-10 px-5 lg:pl-6 lg:pr-8 py-4 shadow-xl flex flex-col items-center lg:items-end text-center lg:text-right space-y-1.5">
+                <div className="bg-[#16120E]/82 backdrop-blur-md border border-amber-400/30 border-l-2 border-l-amber-400 rounded-2xl lg:rounded-r-none lg:border-r-0 lg:-mr-10 px-5 lg:pl-6 lg:pr-8 py-4 shadow-[0_12px_36px_rgba(0,0,0,0.55)] flex flex-col items-center lg:items-end text-center lg:text-right space-y-1.5">
                   <div className="inline-flex items-center gap-2.5">
-                    <i className="fa-regular fa-clock text-amber-600 text-xl"></i>
-                    <span className="text-2xl sm:text-3xl font-black text-stone-950 tracking-tight">
+                    <i className="fa-regular fa-clock text-amber-400 text-xl"></i>
+                    <span className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                       25–35 DK
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm font-bold text-stone-700">
+                  <p className="text-xs sm:text-sm font-bold text-amber-300/95">
                     Sıcak Teslimat &middot; Torbalı İçi
                   </p>
-                  <div className="flex flex-wrap items-center justify-center lg:justify-end gap-x-2.5 gap-y-1 text-xs text-stone-700 font-semibold pt-0.5">
-                    <span className="inline-flex items-center gap-1 font-extrabold text-stone-950">
-                      <i className="fa-solid fa-star text-amber-500 text-[11px]"></i>
+                  <div className="flex flex-wrap items-center justify-center lg:justify-end gap-x-2.5 gap-y-1 text-xs text-stone-300 font-semibold pt-0.5">
+                    <span className="inline-flex items-center gap-1 font-bold text-white">
+                      <i className="fa-solid fa-star text-amber-400 text-[11px]"></i>
                       <span>4.8 Google ({totalReviewCount} yorum)</span>
                     </span>
-                    <span className="text-stone-400">|</span>
+                    <span className="text-stone-600">|</span>
                     <span>Kapıda Nakit / Kart</span>
                   </div>
                 </div>
