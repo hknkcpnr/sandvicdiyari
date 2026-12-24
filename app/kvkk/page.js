@@ -179,6 +179,34 @@ export default function KvkkPage() {
           </div>
         </section>
 
+        {/* 4. Ticari Elektronik İleti & Veri Sorumlusu İletişim */}
+        <section
+          id="ticari-ileti"
+          className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4 scroll-mt-6"
+        >
+          <h2 className="text-xl font-extrabold text-stone-900 flex items-center gap-2">
+            <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-black flex items-center justify-center">
+              4
+            </span>
+            <span>Ticari Elektronik İleti (6563 Sayılı ETK) ve Başvuru Kanalları</span>
+          </h2>
+          <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
+            <p>
+              <strong>İzinsiz Reklam Gönderilmez:</strong> Paylaştığınız telefon numarası ve e-posta
+              adresi yalnızca sipariş doğrulama kodu (OTP), sipariş durumu bilgilendirmesi ve kurye
+              teslimatı için kullanılır. Açık onayınız olmaksızın reklam veya pazarlama amaçlı toplu
+              SMS/e-posta gönderimi yapılmaz.
+            </p>
+            <div className="rounded-2xl bg-stone-50 border border-stone-200/80 p-4 text-xs sm:text-sm space-y-1.5">
+              <p className="font-extrabold text-stone-900">Veri Sorumlusu &amp; İletişim Künyesi</p>
+              <p><strong>İşletme:</strong> Sandviç Diyarı (Torbalı / İzmir)</p>
+              <p><strong>Adres:</strong> Torbalı Mahallesi Hüseyin Kurtuldu Sokak No:32, Torbalı / İZMİR</p>
+              <p><strong>Telefon:</strong> 0 232 856 81 21 &bull; Alo Paket: 0 552 104 55 35</p>
+              <p><strong>Web:</strong> https://sandvicdiyarı.com.tr</p>
+            </div>
+          </div>
+        </section>
+
         {/* Alt İletişim */}
         <footer className="text-center text-xs text-stone-500 pt-2 pb-6 space-y-2">
           <p className="font-semibold text-stone-700">

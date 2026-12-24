@@ -1167,10 +1167,28 @@ export default function CheckoutModal() {
             </div>
           </div>
 
-          <p className="text-[11px] text-stone-400 flex items-center gap-1.5 px-1">
-            <i className="fa-solid fa-shield-halved text-emerald-600"></i>
+          <p className="text-[11px] text-stone-500 flex items-start gap-1.5 px-1 leading-relaxed">
+            <i className="fa-solid fa-shield-halved text-emerald-600 mt-0.5 shrink-0"></i>
             <span>
-              Siparişi onaylayarak iletişim ve adres bilgilerinizin <strong>6698 sayılı KVKK</strong> kapsamında yalnızca sipariş teslimatı amacıyla işlenmesini kabul etmiş olursunuz.
+              Siparişi onaylayarak{' '}
+              <a
+                href="/kvkk"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-stone-700 underline underline-offset-2 hover:text-brand-600"
+              >
+                6698 sayılı KVKK Aydınlatma Metni
+              </a>{' '}
+              ve{' '}
+              <a
+                href="/kvkk#mesafeli-satis"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-stone-700 underline underline-offset-2 hover:text-brand-600"
+              >
+                Sipariş &amp; İptal Koşulları
+              </a>{' '}
+              kapsamında iletişim ve adres bilgilerinizin yalnızca sipariş teslimatı amacıyla işlenmesini kabul etmiş olursunuz.
             </span>
           </p>
 

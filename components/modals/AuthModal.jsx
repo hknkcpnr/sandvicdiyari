@@ -104,6 +104,7 @@ export default function AuthModal() {
 
   // KVKK Onay Kutusu ve Detay Açılır Penceresi
   const [kvkkConsent, setKvkkConsent] = useState(false);
+  const [guestKvkkConsent, setGuestKvkkConsent] = useState(false);
   const [isKvkkModalOpen, setIsKvkkModalOpen] = useState(false);
 
   // E-Posta & WhatsApp Onay Akışı Durumları
@@ -610,6 +611,11 @@ export default function AuthModal() {
 
     if (!guestName.trim() || guestName.trim().length < 2) {
       setFormError('Lütfen adınızı ve soyadınızı eksiksiz giriniz.');
+      return;
+    }
+
+    if (!isResend && !guestKvkkConsent) {
+      setFormError('Devam etmek için lütfen KVKK Aydınlatma Metni ve Sipariş Koşullarını onaylayınız.');
       return;
     }
 
@@ -1692,6 +1698,40 @@ export default function AuthModal() {
                           <strong>Sipariş Tamamlama</strong> ekranında belirleyeceksiniz.
                         </span>
                       </div>
+
+                      <label className="flex items-start gap-2.5 bg-stone-50 border border-stone-200/90 rounded-xl px-3 py-2.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={guestKvkkConsent}
+                          onChange={(e) => {
+                            setGuestKvkkConsent(e.target.checked);
+                            if (e.target.checked && formError) setFormError('');
+                          }}
+                          className="mt-0.5 w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
+                        />
+                        <span className="text-[11px] text-stone-600 leading-snug">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setIsKvkkModalOpen(true);
+                            }}
+                            className="font-bold text-stone-900 underline underline-offset-2 hover:text-emerald-700 cursor-pointer"
+                          >
+                            6698 Sayılı KVKK Aydınlatma Metni
+                          </button>{' '}
+                          ve{' '}
+                          <a
+                            href="/kvkk#mesafeli-satis"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-bold text-stone-900 underline underline-offset-2 hover:text-emerald-700"
+                          >
+                            Sipariş Koşullarını
+                          </a>{' '}
+                          okudum, iletişim bilgilerimin yalnızca sipariş doğrulama ve teslimat amacıyla işlenmesini onaylıyorum.
+                        </span>
+                      </label>
 
                       {formError && (
                         <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
