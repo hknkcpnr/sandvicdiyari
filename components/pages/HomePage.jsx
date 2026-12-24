@@ -511,7 +511,7 @@ export default function HomePage({
           return (
           <div
             ref={featuresSectionRef}
-            className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] min-h-[600px] sm:min-h-[640px] lg:min-h-[680px] border border-amber-400/15 shadow-2xl shadow-stone-950/35 bg-stone-950 flex flex-col justify-between p-6 sm:p-10 lg:p-14"
+            className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] min-h-[560px] md:min-h-0 md:aspect-[16/9] border border-amber-400/15 shadow-2xl shadow-stone-950/35 bg-stone-950 flex flex-col justify-between p-6 sm:p-8 lg:p-10"
           >
             {/* MASAÜSTÜ TAM EKRAN ARKA PLAN VİDEOSU (16:9) */}
             <video
@@ -522,7 +522,7 @@ export default function HomePage({
               muted
               playsInline
               preload="metadata"
-              className="hidden md:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-[1.01]"
+              className="hidden md:block pointer-events-none absolute inset-0 w-full h-full object-contain md:object-cover object-center"
             />
 
             {/* MOBİL TAM EKRAN ARKA PLAN VİDEOSU (9:16 DİKEY) */}
@@ -534,7 +534,7 @@ export default function HomePage({
               muted
               playsInline
               preload="metadata"
-              className="block md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover scale-[1.01]"
+              className="block md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
             />
 
             {/* YAZILARIN ARKASINDA YUMUŞAK SİYAH GÖLGE KATMANI (ORTA VİDEO NET KALIR) */}
@@ -622,7 +622,7 @@ export default function HomePage({
             </div>
 
             {/* ALT BÖLÜM: Kutusuz, Yalnızca Yazı & İnce İkonlarla Yavaşça Beliren 3 Özellik */}
-            <div className="relative z-10 mt-12 sm:mt-16 pt-6 border-t border-white/20">
+            <div className="relative z-10 mt-8 sm:mt-10 pt-5 border-t border-white/20">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-7 sm:gap-9">
                 {featureCards.map((card, idx) => {
                   const delayClass =
