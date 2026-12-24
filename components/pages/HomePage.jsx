@@ -459,8 +459,8 @@ export default function HomePage({
                 <div className="w-full max-w-[300px] lg:max-w-none p-1.5 bg-white rounded-[26px] border-2 border-amber-200/80 shadow-xl shadow-stone-900/10 flex">
                   <div className="w-full aspect-[9/16] lg:aspect-auto lg:h-full lg:min-h-[500px] rounded-[20px] overflow-hidden bg-white">
                     <video
-                      src="/videos/intro.mp4?v=3"
-                      poster="/videos/intro-poster.jpg?v=3"
+                      src="/videos/intro.mp4?v=4"
+                      poster="/videos/intro-poster.jpg?v=4"
                       autoPlay
                       loop
                       muted
