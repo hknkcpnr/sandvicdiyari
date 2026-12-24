@@ -1,5 +1,7 @@
 import './globals.css';
+import Script from 'next/script';
 import ReduxProvider from '@/store/ReduxProvider';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import { getServerSiteSettings } from '@/lib/seoServer';
 import {
   buildRestaurantJsonLd,
@@ -117,8 +119,39 @@ export default async function RootLayout({ children }) {
         />
       </head>
       <body className="bg-stone-50 text-stone-800 antialiased selection:bg-brand-500 selection:text-white min-h-screen flex flex-col font-sans">
+        <Script id="meta-pixel" strategy="afterInteractive">
+          {`
+            (function() {
+              try {
+                if (window.localStorage && window.localStorage.getItem('sd_cookie_consent') === 'essential') {
+                  return;
+                }
+              } catch (e) {}
+              !function(f,b,e,v,n,t,s)
+              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+              n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              s.parentNode.insertBefore(t,s)}(window, document,'script',
+              'https://connect.facebook.net/en_US/fbevents.js');
+              fbq('init', '2179975905937597');
+              fbq('track', 'PageView');
+            })();
+          `}
+        </Script>
+        <noscript>
+          <img
+            height="1"
+            width="1"
+            style={{ display: 'none' }}
+            src="https://www.facebook.com/tr?id=2179975905937597&ev=PageView&noscript=1"
+            alt=""
+          />
+        </noscript>
         <ReduxProvider>
           {children}
+          <CookieConsentBanner />
         </ReduxProvider>
       </body>
     </html>

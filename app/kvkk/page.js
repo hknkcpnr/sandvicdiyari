@@ -133,10 +133,12 @@ export default function KvkkPage() {
               saklanır.
             </p>
             <p>
-              <strong>Çerez (Cookie) ve Yerel Depolama Kullanımı:</strong> Sitemizde yalnızca üye
-              oturumunuzu güvenli şekilde sürdürmek (HttpOnly oturum çerezi) ve sepet içeriğinizi
-              kaybetmemeniz için zorunlu işlevsel tarayıcı verileri kullanılır. Üçüncü taraf reklam
-              veya takip çerezi kullanılmaz.
+              <strong>Çerez (Cookie) ve Yerel Depolama Kullanımı:</strong> Sitemizde üye oturumunuzu
+              güvenli şekilde sürdürmek (HttpOnly oturum çerezi) ve sepet içeriğinizi korumak için
+              zorunlu işlevsel çerezler kullanılır. Ek olarak kampanya ve reklam performansını ölçmek
+              amacıyla <strong>Meta Pixel</strong> (facebook.com) ölçüm çerezi kullanılmaktadır;
+              dilediğiniz zaman ekran altındaki çerez tercih çubuğundan &ldquo;Sadece Zorunlu&rdquo;
+              seçeneğini işaretleyerek pazarlama çerezlerini kapatabilirsiniz.
             </p>
             <p>
               <strong>Canlı Sipariş Takibi:</strong> Sipariş takip ekranında kişisel bilgileriniz
