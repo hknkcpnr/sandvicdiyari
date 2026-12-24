@@ -605,7 +605,7 @@ export default function HomePage({
                   featuresInView ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                <div className="bg-white/80 backdrop-blur-md border border-white/60 rounded-2xl px-5 py-4 shadow-xl flex flex-col items-center lg:items-end text-center lg:text-right space-y-1.5">
+                <div className="bg-white/80 backdrop-blur-md border border-white/60 rounded-2xl lg:rounded-r-none lg:border-r-0 lg:-mr-10 px-5 lg:pl-6 lg:pr-8 py-4 shadow-xl flex flex-col items-center lg:items-end text-center lg:text-right space-y-1.5">
                   <div className="inline-flex items-center gap-2.5">
                     <i className="fa-regular fa-clock text-amber-600 text-xl"></i>
                     <span className="text-2xl sm:text-3xl font-black text-stone-950 tracking-tight">
