@@ -188,7 +188,7 @@ export default function HomePage({
       : [];
 
   return (
-    <div id={isPreview ? undefined : 'page-home'} className="page-content animate-in fade-in duration-300 bg-stone-50">
+    <div id={isPreview ? undefined : 'page-home'} className="page-content animate-in fade-in duration-300 bg-stone-50 overflow-x-hidden">
       {/* 1. Hero Bölümü (Admin panelden gizlenebilir veya düzenlenebilir) */}
       {showSection('hero') && (isPreview || hero.visible !== false) && (
         <header className="relative bg-[#181619] text-white overflow-hidden min-h-[560px] lg:min-h-[640px] flex items-center py-16 sm:py-24">
@@ -509,9 +509,11 @@ export default function HomePage({
           const totalReviewCount = Math.max(53, Number(approvedReviews?.length || 0));
 
           return (
+          <section className="relative w-screen left-1/2 -translate-x-1/2 bg-[#181619] py-10 sm:py-14 lg:py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div
             ref={featuresSectionRef}
-            className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] min-h-[560px] md:min-h-0 md:aspect-[16/9] border border-amber-400/15 shadow-2xl shadow-stone-950/35 bg-stone-950 flex flex-col justify-between p-6 sm:p-8 lg:p-10"
+            className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] min-h-[560px] md:min-h-0 md:aspect-[16/9] border border-amber-400/15 shadow-2xl shadow-black/50 bg-[#181619] flex flex-col justify-between p-6 sm:p-8 lg:p-10"
           >
             {/* MASAÜSTÜ TAM EKRAN ARKA PLAN VİDEOSU (16:9) */}
             <video
@@ -710,6 +712,8 @@ export default function HomePage({
               </div>
             </div>
           </div>
+          </div>
+          </section>
           );
         })()}
 
