@@ -54,6 +54,8 @@ const ALLOWED_PRODUCT_UPDATE_KEYS = new Set([
   'options',
   'ingredients',
   'sandwichIngredients',
+  'imageZoom',
+  'imageFit',
   'recipe',
   'audioUrl',
   'audioName'
@@ -116,7 +118,9 @@ export async function PUT(request, { params }) {
     if (
       Array.isArray(body.ingredients) ||
       Array.isArray(body.options) ||
-      Array.isArray(body.sandwichIngredients)
+      Array.isArray(body.sandwichIngredients) ||
+      typeof body.imageZoom !== 'undefined' ||
+      typeof body.imageFit !== 'undefined'
     ) {
       const rawTags = Array.isArray(body.ingredients)
         ? body.ingredients
@@ -142,14 +146,31 @@ export async function PUT(request, { params }) {
         .filter(Boolean)
         .slice(0, 40);
 
-      const storedOptions =
-        cleanSandwichTags.length > 0
-          ? [...cleanTags, { type: 'sandwich_ingredients', items: cleanSandwichTags }]
-          : cleanTags;
+      const optImageDisplay = Array.isArray(body.options)
+        ? body.options.find((o) => o && typeof o === 'object' && o.type === 'image_display')
+        : null;
+      const rawImageZoom = Number(body.imageZoom ?? optImageDisplay?.zoom ?? 100);
+      const cleanImageZoom = Number.isFinite(rawImageZoom)
+        ? Math.min(180, Math.max(50, Math.round(rawImageZoom)))
+        : 100;
+      const rawImageFit = String(body.imageFit ?? optImageDisplay?.fit ?? 'auto').trim().toLowerCase();
+      const cleanImageFit = ['auto', 'cover', 'contain'].includes(rawImageFit) ? rawImageFit : 'auto';
+
+      const storedOptions = [
+        ...cleanTags,
+        ...(cleanSandwichTags.length > 0
+          ? [{ type: 'sandwich_ingredients', items: cleanSandwichTags }]
+          : []),
+        ...(cleanImageZoom !== 100 || cleanImageFit !== 'auto'
+          ? [{ type: 'image_display', zoom: cleanImageZoom, fit: cleanImageFit }]
+          : [])
+      ];
 
       sanitizedUpdates.options = storedOptions;
       sanitizedUpdates.ingredients = cleanTags;
       sanitizedUpdates.sandwichIngredients = cleanSandwichTags;
+      sanitizedUpdates.imageZoom = cleanImageZoom;
+      sanitizedUpdates.imageFit = cleanImageFit;
     }
     if (typeof body.audioUrl === 'string') {
       const rawAudio = body.audioUrl.trim();

@@ -699,6 +699,8 @@ export default function AdminDashboardPage() {
   const [prodStock, setProdStock] = useState('25');
   const [prodIsAvailable, setProdIsAvailable] = useState(true);
   const [prodImageUrl, setProdImageUrl] = useState('/images/hero_banner.jpg');
+  const [prodImageZoom, setProdImageZoom] = useState(100);
+  const [prodImageFit, setProdImageFit] = useState('auto'); // 'auto' | 'contain' | 'cover'
   const [prodAudioUrl, setProdAudioUrl] = useState('');
   const [prodAudioFileName, setProdAudioFileName] = useState('');
   const [selectedFileName, setSelectedFileName] = useState('');
@@ -1567,6 +1569,8 @@ export default function AdminDashboardPage() {
     setSandwichIngredientInput('');
     setProdBadge('Yeni Çıktı');
     setProdImageUrl('/images/hero_banner.jpg');
+    setProdImageZoom(100);
+    setProdImageFit('auto');
     setProdAudioUrl('');
     setProdAudioFileName('');
     setSelectedFileName('');
@@ -1610,6 +1614,16 @@ export default function AdminDashboardPage() {
     setSandwichIngredientInput('');
     setProdBadge(product.badge || '');
     setProdImageUrl(product.image || '/images/hero_banner.jpg');
+    setProdImageZoom(
+      Number.isFinite(Number(product.imageZoom))
+        ? Math.min(180, Math.max(50, Math.round(Number(product.imageZoom))))
+        : 100
+    );
+    setProdImageFit(
+      ['auto', 'cover', 'contain'].includes(String(product.imageFit || ''))
+        ? String(product.imageFit)
+        : 'auto'
+    );
     setProdAudioUrl(product.audioUrl || '');
     setProdAudioFileName(product.audioUrl ? 'Özel Ürün Sesi' : '');
     setSelectedFileName(product.image?.startsWith('/uploads/') ? 'Yüklenmiş Dosya' : '');
@@ -1788,6 +1802,8 @@ export default function AdminDashboardPage() {
       sandwichIngredients: finalSandwichIngredients,
       badge: prodBadge.trim(),
       image: prodImageUrl || '/images/hero_banner.jpg',
+      imageZoom: Math.min(180, Math.max(50, Math.round(Number(prodImageZoom) || 100))),
+      imageFit: ['auto', 'cover', 'contain'].includes(prodImageFit) ? prodImageFit : 'auto',
       audioUrl: prodAudioUrl || '',
     };
 
@@ -5085,22 +5101,44 @@ export default function AdminDashboardPage() {
                         </div>
 
                         <div className="flex items-center gap-3">
-                          <div className="relative w-28 h-28 rounded-2xl overflow-hidden bg-stone-200 border border-stone-300 shadow-sm shrink-0">
-                            {isUploadingImage ? (
-                              <div className="w-full h-full flex items-center justify-center bg-stone-900/70 text-white">
-                                <i className="fa-solid fa-spinner fa-spin text-base text-brand-400"></i>
+                          {(() => {
+                            const previewUseContain =
+                              prodImageFit === 'contain' ||
+                              (prodImageFit === 'auto' &&
+                                (prodCategory === 'drink' ||
+                                  String(prodImageUrl || '').includes('/uploads/') ||
+                                  String(prodImageUrl || '').startsWith('data:image/')));
+                            const previewScale = (Math.min(180, Math.max(50, Number(prodImageZoom) || 100))) / 100;
+                            return (
+                              <div
+                                className={`relative w-32 aspect-[4/3] rounded-2xl overflow-hidden border border-stone-300 shadow-sm shrink-0 ${
+                                  previewUseContain
+                                    ? 'bg-white p-1.5 flex items-center justify-center'
+                                    : 'bg-stone-200'
+                                }`}
+                              >
+                                {isUploadingImage ? (
+                                  <div className="w-full h-full flex items-center justify-center bg-stone-900/70 text-white">
+                                    <i className="fa-solid fa-spinner fa-spin text-base text-brand-400"></i>
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={prodImageUrl}
+                                    alt="Seçili Ürün Görseli"
+                                    style={{ transform: `scale(${previewScale})` }}
+                                    className={`${
+                                      previewUseContain
+                                        ? 'max-w-full max-h-full w-auto h-full object-contain'
+                                        : 'w-full h-full object-cover'
+                                    } transition-transform duration-150`}
+                                    onError={(e) => {
+                                      e.currentTarget.src = '/images/hero_banner.jpg';
+                                    }}
+                                  />
+                                )}
                               </div>
-                            ) : (
-                              <img
-                                src={prodImageUrl}
-                                alt="Seçili Ürün Görseli"
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.src = '/images/hero_banner.jpg';
-                                }}
-                              />
-                            )}
-                          </div>
+                            );
+                          })()}
                           <div className="flex-1 min-w-0">
                             <input
                               type="file"
@@ -5160,6 +5198,81 @@ export default function AdminDashboardPage() {
                                 placeholder="https://..."
                                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-[11px] font-mono focus:outline-none focus:border-brand-500"
                               />
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Dinamik Görsel Yakınlık / Uzaklık & Sığdırma Ayarı */}
+                        <div className="pt-2 mt-1.5 border-t border-stone-100 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="text-[10px] font-bold text-stone-600 flex items-center gap-1">
+                              <i className="fa-solid fa-magnifying-glass-plus text-brand-600"></i>
+                              <span>Görsel Yakınlık / Uzaklık</span>
+                            </span>
+                            <div className="flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-lg text-[10px]">
+                              {[
+                                { id: 'auto', label: 'Otomatik' },
+                                { id: 'contain', label: 'Uzak (Tam)' },
+                                { id: 'cover', label: 'Yakın (Dolu)' },
+                              ].map((m) => (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => setProdImageFit(m.id)}
+                                  className={`px-2 py-0.5 rounded-md font-bold transition-all cursor-pointer ${
+                                    prodImageFit === m.id
+                                      ? 'bg-white text-stone-900 shadow-2xs'
+                                      : 'text-stone-500 hover:text-stone-800'
+                                  }`}
+                                >
+                                  {m.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setProdImageZoom((z) => Math.max(50, (Number(z) || 100) - 5))}
+                              className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-xs flex items-center justify-center cursor-pointer shrink-0"
+                              title="Uzaklaştır"
+                            >
+                              -
+                            </button>
+                            <input
+                              type="range"
+                              min={50}
+                              max={180}
+                              step={5}
+                              value={prodImageZoom}
+                              onChange={(e) => setProdImageZoom(Number(e.target.value))}
+                              aria-label="Görsel yakınlaştırma yüzdesi"
+                              className="flex-1 accent-brand-600 cursor-pointer h-1.5"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setProdImageZoom((z) => Math.min(180, (Number(z) || 100) + 5))}
+                              className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-xs flex items-center justify-center cursor-pointer shrink-0"
+                              title="Yakınlaştır"
+                            >
+                              +
+                            </button>
+                            <span className="min-w-[42px] text-center text-[10px] font-black text-stone-800 bg-stone-100 border border-stone-200 rounded-md px-1.5 py-0.5">
+                              %{prodImageZoom}
+                            </span>
+                            {(prodImageZoom !== 100 || prodImageFit !== 'auto') && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setProdImageZoom(100);
+                                  setProdImageFit('auto');
+                                }}
+                                className="text-[10px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer shrink-0"
+                                title="Varsayılana Sıfırla"
+                              >
+                                Sıfırla
+                              </button>
                             )}
                           </div>
                         </div>

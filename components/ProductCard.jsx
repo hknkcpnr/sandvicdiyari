@@ -39,10 +39,20 @@ export default function ProductCard({ product, previewMode = false }) {
     dispatch(toggleFavorite({ id: product.id, email: currentUser.email }));
   };
 
+  const rawFit = String(product.imageFit || 'auto').toLowerCase();
   const isStudioFit =
-    product.category === 'drink' ||
-    String(product.image || '').includes('/uploads/') ||
-    String(product.image || '').startsWith('data:image/');
+    rawFit === 'contain'
+      ? true
+      : rawFit === 'cover'
+      ? false
+      : product.category === 'drink' ||
+        String(product.image || '').includes('/uploads/') ||
+        String(product.image || '').startsWith('data:image/');
+
+  const rawZoom = Number(product.imageZoom ?? 100);
+  const imageZoomScale = Number.isFinite(rawZoom)
+    ? Math.min(180, Math.max(50, Math.round(rawZoom))) / 100
+    : 1;
 
   return (
     <div
@@ -61,22 +71,27 @@ export default function ProductCard({ product, previewMode = false }) {
               : 'bg-stone-100'
           }`}
         >
-          <img
-            src={product.image}
-            alt={product.name}
-            className={`${
-              isStudioFit
-                ? 'max-w-full max-h-full w-auto h-full object-contain drop-shadow-xs'
-                : 'w-full h-full object-cover'
-            } transition-transform duration-500 ${
-              isAvailable ? 'group-hover:scale-105' : 'grayscale contrast-75 opacity-60'
-            }`}
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              e.currentTarget.src =
-                'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&q=80&w=500';
-            }}
-          />
+          <div
+            className="w-full h-full flex items-center justify-center transition-transform duration-300"
+            style={imageZoomScale !== 1 ? { transform: `scale(${imageZoomScale})` } : undefined}
+          >
+            <img
+              src={product.image}
+              alt={product.name}
+              className={`${
+                isStudioFit
+                  ? 'max-w-full max-h-full w-auto h-full object-contain drop-shadow-xs'
+                  : 'w-full h-full object-cover'
+              } transition-transform duration-500 ${
+                isAvailable ? 'group-hover:scale-105' : 'grayscale contrast-75 opacity-60'
+              }`}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src =
+                  'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&q=80&w=500';
+              }}
+            />
+          </div>
 
           {/* Minimal Favori Butonu (Sadece Üyelere Özel) */}
           <button

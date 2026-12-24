@@ -142,10 +142,22 @@ export async function POST(request) {
       .filter(Boolean)
       .slice(0, 40);
 
-    const cleanOptions =
-      cleanSandwichTags.length > 0
-        ? [...cleanTags, { type: 'sandwich_ingredients', items: cleanSandwichTags }]
-        : cleanTags;
+    const rawImageZoom = Number(body.imageZoom ?? 100);
+    const cleanImageZoom = Number.isFinite(rawImageZoom)
+      ? Math.min(180, Math.max(50, Math.round(rawImageZoom)))
+      : 100;
+    const rawImageFit = String(body.imageFit || 'auto').trim().toLowerCase();
+    const cleanImageFit = ['auto', 'cover', 'contain'].includes(rawImageFit) ? rawImageFit : 'auto';
+
+    const cleanOptions = [
+      ...cleanTags,
+      ...(cleanSandwichTags.length > 0
+        ? [{ type: 'sandwich_ingredients', items: cleanSandwichTags }]
+        : []),
+      ...(cleanImageZoom !== 100 || cleanImageFit !== 'auto'
+        ? [{ type: 'image_display', zoom: cleanImageZoom, fit: cleanImageFit }]
+        : [])
+    ];
 
     let audioUrl = '';
     if (typeof body.audioUrl === 'string' && body.audioUrl.trim()) {
@@ -180,7 +192,9 @@ export async function POST(request) {
         criticalThreshold,
         options: cleanOptions,
         ingredients: cleanTags,
-        sandwichIngredients: cleanSandwichTags
+        sandwichIngredients: cleanSandwichTags,
+        imageZoom: cleanImageZoom,
+        imageFit: cleanImageFit
       }
     });
 
