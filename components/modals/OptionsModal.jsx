@@ -1107,13 +1107,6 @@ export default function OptionsModal() {
             </span>
 
             <div className="flex items-center gap-2">
-              {selectedProductForOptions.badge && (
-                <span className="inline-flex items-center gap-1.5 bg-amber-500 text-stone-950 text-[11px] font-extrabold px-3 py-1.5 rounded-full shadow-md">
-                  <i className="fa-solid fa-fire text-stone-950 text-[10px]"></i>
-                  <span>{selectedProductForOptions.badge}</span>
-                </span>
-              )}
-
               <button
                 type="button"
                 onClick={() => dispatch(closeOptionsModal())}

@@ -3,21 +3,6 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { openOptionsModal, openAuthModal, toggleFavorite } from '@/store/slices/uiSlice';
 
-function getCategoryName(cat) {
-  switch (cat) {
-    case 'menu':
-      return 'Menü';
-    case 'sandwich':
-      return 'Sandviç';
-    case 'snack':
-      return 'Atıştırmalık';
-    case 'drink':
-      return 'İçecek';
-    default:
-      return 'Ürün';
-  }
-}
-
 /**
  * ============================================================================
  * ProductCard (Minimalist & Mobil Odaklı Ürün Kartı)
@@ -92,11 +77,6 @@ export default function ProductCard({ product, previewMode = false }) {
                 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&q=80&w=500';
             }}
           />
-
-          {/* Minimal Kategori / Özel Rozet */}
-          <span className="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider z-10 shadow-xs">
-            {product.badge || getCategoryName(product.category)}
-          </span>
 
           {/* Minimal Favori Butonu (Sadece Üyelere Özel) */}
           <button

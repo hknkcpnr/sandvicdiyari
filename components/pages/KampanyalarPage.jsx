@@ -62,11 +62,6 @@ export default function KampanyalarPage() {
                             'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&q=80&w=800';
                         }}
                       />
-                      {menu.badge && (
-                        <span className="absolute top-3 left-3 bg-white/95 backdrop-blur-md text-stone-900 text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                          {menu.badge}
-                        </span>
-                      )}
                       {savings > 0 && (
                         <span className="absolute top-3 right-3 bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-md">
                           -₺{savings} İndirim
