@@ -81,7 +81,7 @@ export async function generateMetadata() {
     },
     ...(Object.keys(verification).length > 0 ? { verification } : {}),
     other: {
-      'facebook-domain-verification': '0ikqtn4b01b1b50wnksfin3vf91b5p',
+      'facebook-domain-verification': 'yfeyl8x0t5thxsmu51q0j5632q66eq',
     },
   };
 }
