@@ -636,7 +636,7 @@ export default function HomePage({
                       }`}
                     >
                       <div className="flex items-center justify-center md:justify-between gap-3">
-                        <span className="text-xl sm:text-2xl font-black text-amber-400 tracking-tight leading-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-xl bg-amber-400/80 backdrop-blur-xs text-stone-950 text-lg sm:text-xl font-black tracking-tight leading-none shadow-md">
                           {card.num}
                         </span>
                         <span className="text-amber-300 shrink-0 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
