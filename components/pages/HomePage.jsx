@@ -537,18 +537,14 @@ export default function HomePage({
               className="block md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
             />
 
-            {/* YAZILARIN ARKASINDA YUMUŞAK SİYAH GÖLGE KATMANI (ALT BÖLÜM DAHA KOYU, ORTA VİDEO NET) */}
+            {/* KOMPLE KOYU SİNEMATİK TRANSPARAN KATMAN (VİDEONUN TAMAMI DENGELİ KOYU) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/15 to-black/95"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-black/92"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/95 via-black/70 to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(0,0,0,0.65)_0%,transparent_55%)]"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/90 via-black/60 to-transparent"
             />
 
             {/* ÜST BÖLÜM: Kutusuz Editoryal Başlık & Sağda Sade Teslimat Bilgisi */}
