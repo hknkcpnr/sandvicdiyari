@@ -64,11 +64,21 @@ export default function ProductCard({ product, previewMode = false }) {
     >
       <div>
         {/* Ürün Görseli & Minimalist Rozetler */}
-        <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden mb-3 sm:mb-4 bg-stone-100">
+        <div
+          className={`relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden mb-3 sm:mb-4 ${
+            product.category === 'drink'
+              ? 'bg-white border border-stone-100 p-3 flex items-center justify-center'
+              : 'bg-stone-100'
+          }`}
+        >
           <img
             src={product.image}
             alt={product.name}
-            className={`w-full h-full object-cover transition-transform duration-500 ${
+            className={`${
+              product.category === 'drink'
+                ? 'max-w-full max-h-full w-auto h-full object-contain drop-shadow-xs'
+                : 'w-full h-full object-cover'
+            } transition-transform duration-500 ${
               isAvailable ? 'group-hover:scale-105' : 'grayscale contrast-75 opacity-60'
             }`}
             onError={(e) => {
