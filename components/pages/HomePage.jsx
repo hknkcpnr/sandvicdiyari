@@ -437,12 +437,12 @@ export default function HomePage({
           </div>
         )}
 
-        {/* 4. Neden Sandviç Diyarı? (Editoryal Beyaz/Krem Tasarım + Sessiz Video + Yapboz Kutuları + CTA) */}
+        {/* 4. Neden Sandviç Diyarı? (Koyu Premium Tasarım + Sağda Çerçeveli Video + Alt 3'lü Özellik Şeridi) */}
         {showSection('features') && (isPreview || featuresSection.visible !== false) && (() => {
           const rawSectionTitle = (featuresSection.title || 'Neden Sandviç Diyarı?').replace(/sandwich/gi, 'Sandviç').trim();
           const hasNedenPrefix = /^neden\s+/i.test(rawSectionTitle);
-          const titlePrefix = hasNedenPrefix ? rawSectionTitle.slice(0, rawSectionTitle.indexOf(' ') + 1) : '';
-          const titleAccent = hasNedenPrefix ? rawSectionTitle.slice(rawSectionTitle.indexOf(' ') + 1) : rawSectionTitle;
+          const titlePrefix = hasNedenPrefix ? rawSectionTitle.slice(0, rawSectionTitle.indexOf(' ')).trim() : '';
+          const titleAccent = hasNedenPrefix ? rawSectionTitle.slice(rawSectionTitle.indexOf(' ') + 1).trim() : rawSectionTitle;
 
           const handleGoToMenu = () => {
             dispatch(setActivePage('menu'));
@@ -451,386 +451,224 @@ export default function HomePage({
             }
           };
 
+          const rawItems = Array.isArray(featuresSection.items) && featuresSection.items.length > 0
+            ? featuresSection.items.slice(0, 3)
+            : [{}, {}, {}];
+
+          const defaultFeatureCards = [
+            {
+              title: 'Günlük Taze Tedarik',
+              desc: 'Her sabah yerel fırın ve üreticilerden gelen çıtır ekmek ve yeşillik.',
+            },
+            {
+              title: 'Anında Sıcak Izgara',
+              desc: 'Siparişin geldiği an ızgarada hazırlanır; bekletilmiş ürün kullanılmaz.',
+            },
+            {
+              title: 'Sıcak & Hızlı Kurye',
+              desc: 'Isı yalıtımlı çantayla Torbalı içine sıcak teslimat.',
+            },
+          ];
+
+          const featureCards = [0, 1, 2].map((idx) => {
+            const src = rawItems[idx] || {};
+            return {
+              id: src.id || idx,
+              num: String(idx + 1).padStart(2, '0'),
+              title: src.title || defaultFeatureCards[idx].title,
+              desc: src.desc || defaultFeatureCards[idx].desc,
+            };
+          });
+
+          const totalReviewCount = Math.max(53, Number(approvedReviews?.length || 0));
+
           return (
-          <div className="bg-[#FDFBF7] border border-stone-200/85 rounded-3xl p-5 sm:p-8 lg:p-10 shadow-sm">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-              {/* Sol: Çift Çerçeveli Temiz & Sessiz 9:16 Dikey Video (Rozetsiz) */}
-              <div className="lg:col-span-4 flex justify-center">
-                <div className="w-full max-w-[300px] lg:max-w-none p-1.5 bg-white rounded-[26px] border-2 border-amber-200/80 shadow-xl shadow-stone-900/10 flex">
-                  <div className="w-full aspect-[9/16] lg:aspect-auto lg:h-full lg:min-h-[500px] rounded-[20px] overflow-hidden bg-white">
-                    <video
-                      src="/videos/intro.mp4?v=4"
-                      poster="/videos/intro-poster.jpg?v=4"
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="w-full h-full object-cover block"
-                    />
+          <div className="relative overflow-hidden rounded-[28px] sm:rounded-[32px] bg-[#120F0C] border border-amber-500/15 p-6 sm:p-10 lg:p-12 shadow-2xl shadow-stone-950/35">
+            {/* Sıcak Kehribar Ortam Işıkları */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-amber-500/15 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 rounded-full bg-orange-600/10 blur-3xl"
+            />
+
+            <div className="relative z-10 space-y-8 sm:space-y-10">
+              {/* ÜST BÖLÜM: Sol Metin & Aksiyon + Sağ Çerçeveli Video */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                {/* Sol Taraf */}
+                <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-bold tracking-[0.12em] uppercase">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"></span>
+                    <span>TORBALI &middot; HER GÜN 10:00 – 03:00</span>
+                  </div>
+
+                  <h3 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.06]">
+                    {titlePrefix && (
+                      <span className="block text-white">{titlePrefix}</span>
+                    )}
+                    <span className="block text-amber-400">{titleAccent}</span>
+                  </h3>
+
+                  <p className="text-stone-300/90 text-sm sm:text-base max-w-lg mx-auto lg:mx-0 leading-relaxed">
+                    {featuresSection.subtitle ||
+                      'Taptaze günlük ekmekler, ızgarada anında pişen lezzetler ve kapına sıcak ulaşan Torbalı klasiği.'}
+                  </p>
+
+                  {/* Aksiyon Butonları */}
+                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleGoToMenu}
+                      className="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-amber-500/25 transition-all cursor-pointer active:scale-[0.98]"
+                    >
+                      <span>Hemen Sipariş Ver</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleGoToMenu}
+                      className="inline-flex items-center justify-center gap-2 bg-white/[0.03] hover:bg-white/[0.08] text-white border border-amber-400/30 hover:border-amber-400/60 font-bold text-sm px-6 py-3.5 rounded-full transition-all cursor-pointer active:scale-[0.98]"
+                    >
+                      <span>Menümüzü Keşfet</span>
+                      <i className="fa-solid fa-arrow-right text-xs text-amber-300"></i>
+                    </button>
+                  </div>
+
+                  {/* Güven & Bilgi Şeridi */}
+                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1.5 text-xs text-stone-400 pt-1">
+                    <span className="inline-flex items-center gap-1.5 text-stone-300 font-semibold">
+                      <i className="fa-solid fa-star text-amber-400 text-[11px]"></i>
+                      <span>4.8 Google ({totalReviewCount} yorum)</span>
+                    </span>
+                    <span className="text-stone-600">|</span>
+                    <span>Gece 03:00&apos;e Kadar Açık</span>
+                    <span className="text-stone-600">|</span>
+                    <span>Kapıda Nakit / Kart</span>
+                  </div>
+                </div>
+
+                {/* Sağ Taraf: Çerçeveli Sessiz Video + Buzlu Cam Teslimat Rozeti */}
+                <div className="lg:col-span-6">
+                  <div className="relative rounded-[26px] p-1.5 bg-white/[0.04] border border-amber-200/15 shadow-2xl shadow-black/50">
+                    <div className="relative w-full aspect-[4/3] sm:aspect-[16/11] max-h-[420px] rounded-[20px] overflow-hidden bg-stone-900">
+                      <video
+                        src="/videos/intro.mp4?v=4"
+                        poster="/videos/intro-poster.jpg?v=4"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-cover block"
+                      />
+                      {/* Hafif Alt Vinyet */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/15 to-transparent"
+                      />
+                      {/* Sol Alt Buzlu Cam Süre Rozeti */}
+                      <div className="absolute left-3.5 bottom-3.5 sm:left-4 sm:bottom-4 bg-stone-950/75 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 shadow-lg">
+                        <span className="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-400 flex items-center justify-center shrink-0">
+                          <i className="fa-regular fa-clock text-sm"></i>
+                        </span>
+                        <div className="leading-tight">
+                          <span className="block text-sm font-black text-white tracking-tight">
+                            25–35 DK
+                          </span>
+                          <span className="block text-[11px] font-medium text-stone-300 mt-0.5">
+                            Sıcak Teslimat &middot; Torbalı İçi
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Sağ: Başlık + Yapboz (Bento) Kutuları + Sipariş Aksiyonları */}
-              <div className="lg:col-span-8 flex flex-col justify-between gap-5">
-                {/* Başlık & Açıklama (Rozetsiz, Turuncu Fırça Alt Çizgili) */}
-                <div className="space-y-2.5 text-center lg:text-left">
-                  <h3 className="text-3xl sm:text-4xl lg:text-[40px] font-black text-stone-900 tracking-tight leading-[1.12]">
-                    {titlePrefix}
-                    <span className="relative inline-block">
-                      <span className="relative z-10">{titleAccent}</span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 260 16"
-                        fill="none"
-                        preserveAspectRatio="none"
-                        className="absolute -bottom-1.5 left-0 w-full h-3 sm:h-3.5 text-orange-500/90 pointer-events-none"
-                      >
-                        <path
-                          d="M3 11.5C62 4.5 178 2.5 257 9.5"
-                          stroke="currentColor"
-                          strokeWidth="5"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </span>
-                  </h3>
-                  <p className="text-stone-600 text-xs sm:text-sm max-w-xl mx-auto lg:mx-0 leading-relaxed pt-1">
-                    Taptaze günlük ekmekler, ızgarada cızırdayan köfteler ve kapına kadar sıcak ulaşan Torbalı lezzeti.
-                  </p>
-                </div>
-
-                {/* Özellik Yapboz Kutuları */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 sm:gap-4">
-                  {(featuresSection.items || []).map((feat, idx, arr) => {
-                    let displayTitle = feat.title;
-                    let displayDesc = feat.desc;
-
-                    if (idx === 0) {
-                      if (!displayTitle) {
-                        displayTitle = 'Tazelik & Doğallık';
-                      }
-                      if (!displayDesc) {
-                        displayDesc =
-                          'Çıtır ekmeklerimiz ve yeşilliklerimiz her sabah yerel taze üreticilerden günlük gelir; tazeliği ilk lokmada hissedersiniz.';
-                      }
-                    } else if (idx === 1) {
-                      if (!displayTitle) {
-                        displayTitle = 'Ürünün Hazırlanışı & Lezzeti';
-                      }
-                      if (!displayDesc) {
-                        displayDesc =
-                          'Siparişiniz anında usta ellerde, tavada ve ızgarada cızırdayarak sıcacık pişirilir.';
-                      }
-                    } else if (idx === 2) {
-                      if (!displayTitle) {
-                        displayTitle = 'Hızlı & Sıcak Kurye';
-                      }
-                      if (!displayDesc) {
-                        displayDesc =
-                          'Özel ısı yalıtımlı çantalarımız ve seri kuryelerimizle siparişiniz hiç soğumadan en kısa sürede kapınıza teslim edilir.';
-                      }
-                    }
-
-                    const isBread = idx === 0 || feat.icon?.includes('bread') || feat.icon?.includes('seedling');
-                    const isPan = !isBread && (idx === 1 || feat.icon?.includes('pan') || feat.icon?.includes('fire'));
-                    const isCourier = !isBread && !isPan && (idx === 2 || feat.icon?.includes('motorcycle'));
-                    const isOrder = !isBread && !isPan && !isCourier && (feat.icon?.includes('bell') || feat.title?.toLowerCase().includes('sipariş'));
-
-                    const isWideBottomTile = arr.length === 3 && idx === 2;
-                    const tileSpanClass = isWideBottomTile ? 'sm:col-span-12' : 'sm:col-span-6';
-                    const tileSurfaceClass =
-                      idx === 0
-                        ? 'bg-[#FFF9F0] border-amber-200/85 hover:border-amber-300'
-                        : idx === 1
-                          ? 'bg-white border-orange-200/85 hover:border-orange-300'
-                          : 'bg-white border-stone-200/90 hover:border-stone-300';
-                    const numberColorClass =
-                      idx === 0
-                        ? 'text-amber-600/80'
-                        : idx === 1
-                          ? 'text-orange-600/80'
-                          : 'text-stone-400';
-                    const badgeNum = String(idx + 1).padStart(2, '0');
-
-                    return (
-                      <div
-                        key={feat.id || idx}
-                        className={`group relative ${tileSpanClass} ${tileSurfaceClass} border rounded-2xl p-5 transition-all duration-200 hover:shadow-sm ${
-                          isWideBottomTile
-                            ? 'flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'
-                            : 'flex flex-col justify-between gap-3.5'
-                        }`}
-                      >
-                        {!isWideBottomTile && (
-                          <span
-                            className={`absolute top-4 right-5 text-2xl sm:text-[28px] font-black leading-none tracking-tight ${numberColorClass} select-none`}
-                          >
-                            {badgeNum}
-                          </span>
-                        )}
-
-                        <div className={isWideBottomTile ? 'flex items-center gap-4 min-w-0 flex-1' : 'space-y-3'}>
-                          <div className="w-[62px] h-[62px] flex items-center justify-center shrink-0">
-                            {isBread ? (
-                              /* 1. SARI DİLİMLENEN EKMEK İKONU (GÜNLÜK MALZEME) */
-                              <div className="sliced-bread-badge w-full h-full">
-                        <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                          <defs>
-                            {/* Görselindeki Sıcak Altın/Sarı Tonlar */}
-                            <linearGradient id={`crustGold-${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#FEF08A" />
-                              <stop offset="35%" stopColor="#FBBF24" />
-                              <stop offset="75%" stopColor="#F59E0B" />
-                              <stop offset="100%" stopColor="#B45309" />
-                            </linearGradient>
-                            <linearGradient id={`crumbWhite-${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#FFFFFF" />
-                              <stop offset="50%" stopColor="#FEF9C3" />
-                              <stop offset="100%" stopColor="#FDE68A" />
-                            </linearGradient>
-                            <linearGradient id={`knifeSteel-${idx}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                              <stop offset="0%" stopColor="#FFFFFF" />
-                              <stop offset="60%" stopColor="#E2E8F0" />
-                              <stop offset="100%" stopColor="#94A3B8" />
-                            </linearGradient>
-                          </defs>
-
-                          {/* Buhar */}
-                          <circle className="bread-steam steam-1" cx="44" cy="24" r="3.5" fill="#F59E0B" />
-                          <circle className="bread-steam steam-2" cx="58" cy="20" r="3" fill="#D97706" />
-
-                          {/* Kesme Tahtası */}
-                          <rect x="8" y="75" width="84" height="6" rx="3" fill="#78350F" stroke="#B45309" strokeWidth="1.2" />
-
-                          {/* Kırıntılar */}
-                          <circle className="bread-crumb crumb-1" cx="58" cy="66" r="2" fill="#FBBF24" />
-                          <circle className="bread-crumb crumb-2" cx="64" cy="70" r="1.6" fill="#FEF08A" />
-
-                          {/* Ana Ekmek Somunu */}
-                          <g>
-                            <path d="M 18 75 C 15 54 24 38 42 38 C 52 38 58 46 60 75 Z" fill={`url(#crustGold-${idx})`} stroke="#78350F" strokeWidth="2" />
-                            <path d="M 27 46 Q 34 52 36 68" stroke="#78350F" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.8" />
-                            <path d="M 37 42 Q 44 48 47 66" stroke="#78350F" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.8" />
-                          </g>
-
-                          {/* Dilimlenen ve Yana Yatan Ekmek Dilimi */}
-                          <g className="bread-slice">
-                            <path d="M 60 75 C 60 48 54 38 68 38 C 81 38 83 54 80 75 Z" fill={`url(#crustGold-${idx})`} stroke="#78350F" strokeWidth="2" />
-                            <path d="M 62 73 C 62 50 57 42 68 42 C 77 42 79 55 77 73 Z" fill={`url(#crumbWhite-${idx})`} />
-                            <circle cx="68" cy="52" r="1.8" fill="#F59E0B" opacity="0.55" />
-                            <circle cx="72" cy="60" r="2.2" fill="#F59E0B" opacity="0.55" />
-                          </g>
-
-                          {/* Dilimleyen Bıçak */}
-                          <g className="bread-knife">
-                            <path d="M 36 46 L 76 33 L 78 40 L 38 53 Z" fill={`url(#knifeSteel-${idx})`} stroke="#64748B" strokeWidth="1.2" />
-                            <line x1="36" y1="46" x2="76" y2="33" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" />
-                            <path d="M 76 33 L 94 27 C 96 26 98 28 97 30 L 95 36 C 94 38 92 39 90 40 L 78 40 Z" fill={`url(#crustGold-${idx})`} stroke="#78350F" strokeWidth="1.2" />
-                            <circle cx="84" cy="33" r="1.2" fill="#18181B" />
-                          </g>
-                        </svg>
-                      </div>
-                    ) : isOrder ? (
-                      /* 1. SARI SİPARİŞ İKONU */
-                      <div className="order-badge-icon w-full h-full">
-                        <svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                          <defs>
-                            <linearGradient id={`orderGold-${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#FEF08A" />
-                              <stop offset="35%" stopColor="#FBBF24" />
-                              <stop offset="75%" stopColor="#F59E0B" />
-                              <stop offset="100%" stopColor="#B45309" />
-                            </linearGradient>
-                          </defs>
-
-                          {/* Sipariş Işıltıları & Ses Dalgaları */}
-                          <path className="order-wave wave-1" d="M 32 32 C 30 24 35 16 44 12" stroke="#FEF08A" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-                          <path className="order-wave wave-2" d="M 88 32 C 90 24 85 16 76 12" stroke="#FEF08A" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-                          <circle className="order-sparkle spark-1" cx="24" cy="24" r="2.5" fill="#ffffff" />
-                          <circle className="order-sparkle spark-2" cx="96" cy="22" r="3" fill="#FEF08A" />
-
-                          {/* Zil Çanı ve Buton (Sallanan Gövde) */}
-                          <g className="order-bell-ring">
-                            <rect x="57" y="24" width="6" height="8" rx="2" fill="#78350F" />
-                            <ellipse cx="60" cy="24" rx="5" ry="3" fill={`url(#orderGold-${idx})`} />
-                            <path d="M 28 62 C 28 38 42 30 60 30 C 78 30 92 38 92 62 Z" fill={`url(#orderGold-${idx})`} stroke="#B45309" strokeWidth="1.2" />
-                            <path d="M 36 58 C 36 42 46 36 60 36" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.6" fill="none" />
-                            <ellipse cx="60" cy="62" rx="34" ry="7" fill={`url(#orderGold-${idx})`} />
-                            <ellipse cx="60" cy="63" rx="30" ry="5" fill="#78350F" />
-                            <circle cx="60" cy="63" r="3.5" fill="#FEF08A" />
-                          </g>
-
-                          {/* Taban Standı */}
-                          <g className="order-bell-base">
-                            <ellipse cx="60" cy="74" rx="42" ry="9" fill="#18181B" stroke="#27272A" strokeWidth="2" />
-                            <ellipse cx="60" cy="72" rx="38" ry="7" fill="#27272A" />
-                            <ellipse cx="60" cy="70" rx="24" ry="4" fill={`url(#orderGold-${idx})`} opacity="0.9" />
-                          </g>
-
-                          {/* Sipariş Onay Rozeti (Zıplayan) */}
-                          <g className="order-badge-pop">
-                            <circle cx="86" cy="38" r="11" fill="#10B981" stroke="#ffffff" strokeWidth="2" />
-                            <path d="M 81 38 L 84 41 L 91 34" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                          </g>
-                        </svg>
-                      </div>
-                    ) : isPan ? (
-                      /* 2. SARI PİŞİRME TAVASI İKONU */
-                      <div className="pan-badge-icon w-full h-full">
-                        <svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                          <defs>
-                            <linearGradient id={`panGoldGrad-${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#FEF08A" />
-                              <stop offset="35%" stopColor="#FBBF24" />
-                              <stop offset="75%" stopColor="#F59E0B" />
-                              <stop offset="100%" stopColor="#B45309" />
-                            </linearGradient>
-                          </defs>
-
-                          {/* Buharlar */}
-                          <circle className="steam-dot steam-1" cx="68" cy="34" r="3" fill="#F59E0B" />
-                          <circle className="steam-dot steam-2" cx="84" cy="30" r="2.5" fill="#EA580C" />
-
-                          {/* Havaya Zıplayan Lezzet */}
-                          <g className="pan-food-flip">
-                            <ellipse cx="77" cy="50" rx="14" ry="7.5" fill="#18181B" />
-                            <ellipse cx="77" cy="50" rx="11" ry="5.5" fill="#F59E0B" />
-                            <circle cx="77" cy="49" r="3.2" fill="#FEF08A" />
-                          </g>
-
-                          {/* Sote Yapan Tava */}
-                          <g className="pan-cook-shake">
-                            <path d="M 43 56 C 40 54 36 55 35 57 C 36 61 40 63 43 62 Z" fill="#78350F" />
-                            <path d="M 37 57 C 26 59 16 63 8 66 C 4 67.5 3 71.5 6 73.5 C 8.5 75 13 74 17 72 C 26 68 34 65 41 63 Z" fill={`url(#panGoldGrad-${idx})`} />
-                            <ellipse cx="9" cy="70" rx="2.5" ry="1.8" fill="#0b0d11" />
-
-                            <path d="M 44 54 C 44 69 59 81 77 81 C 95 81 110 69 110 54 L 110 60 C 110 75 95 87 77 87 C 59 87 44 75 44 60 Z" fill="#92400E" />
-
-                            <ellipse cx="77" cy="54" rx="33" ry="15" fill={`url(#panGoldGrad-${idx})`} />
-                            <ellipse cx="77" cy="53" rx="28" ry="11.5" fill="#18181B" />
-                            <ellipse cx="77" cy="54" rx="23" ry="8" fill="#27272A" />
-                          </g>
-                        </svg>
-                      </div>
-                    ) : isCourier ? (
-                      /* 3. SARI KURYE TESLİMAT İKONU */
-                      <div className="courier-badge-icon w-full h-full">
-                        <svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                          <defs>
-                            <linearGradient id={`courierGold-${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#FEF08A" />
-                              <stop offset="35%" stopColor="#FBBF24" />
-                              <stop offset="75%" stopColor="#F59E0B" />
-                              <stop offset="100%" stopColor="#B45309" />
-                            </linearGradient>
-                          </defs>
-
-                          {/* Hız Çizgileri & Egzoz Dumanı */}
-                          <circle className="exhaust-puff puff-1" cx="19" cy="70" r="3.2" fill="#FEF08A" />
-                          <path className="speed-line speed-1" d="M 6 38 L 22 38" stroke="#FEF08A" strokeWidth="2.5" strokeLinecap="round" />
-                          <path className="speed-line speed-2" d="M 2 50 L 16 50" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
-
-                          {/* Arka Tekerlek */}
-                          <g className="wheel-spin wheel-back">
-                            <circle cx="34" cy="72" r="12" fill="#18181B" stroke="#27272A" strokeWidth="2" />
-                            <circle cx="34" cy="72" r="5" fill={`url(#courierGold-${idx})`} />
-                            <line x1="34" y1="62" x2="34" y2="82" stroke="#0b0d11" strokeWidth="1.3" />
-                            <line x1="24" y1="72" x2="44" y2="72" stroke="#0b0d11" strokeWidth="1.3" />
-                          </g>
-
-                          {/* Ön Tekerlek */}
-                          <g className="wheel-spin wheel-front">
-                            <circle cx="86" cy="72" r="12" fill="#18181B" stroke="#27272A" strokeWidth="2" />
-                            <circle cx="86" cy="72" r="5" fill={`url(#courierGold-${idx})`} />
-                            <line x1="86" y1="62" x2="86" y2="82" stroke="#0b0d11" strokeWidth="1.3" />
-                            <line x1="76" y1="72" x2="96" y2="72" stroke="#0b0d11" strokeWidth="1.3" />
-                          </g>
-
-                          {/* Yaylanan Kurye Gövdesi */}
-                          <g className="scooter-ride">
-                            {/* Şasi & Kaporta */}
-                            <path d="M 34 68 L 52 68 L 65 58 L 78 58 L 86 38 L 80 38 L 72 54 L 56 56 L 46 64 Z" fill={`url(#courierGold-${idx})`} />
-                            <path d="M 76 54 L 88 38 L 82 30 L 74 30 L 72 42 Z" fill={`url(#courierGold-${idx})`} />
-                            <ellipse cx="88" cy="36" rx="3.5" ry="4.5" fill="#ffffff" />
-
-                            {/* Gidon & Koltuk */}
-                            <path d="M 75 30 L 68 24" stroke="#18181B" strokeWidth="3" strokeLinecap="round" />
-                            <circle cx="67" cy="23" r="2.2" fill="#F59E0B" />
-                            <path d="M 44 56 C 44 50 60 50 63 56 Z" fill="#18181B" />
-
-                            {/* Sarı Teslimat Çantası */}
-                            <g className="box-bounce">
-                              <rect x="22" y="34" width="22" height="22" rx="4" fill={`url(#courierGold-${idx})`} stroke="#B45309" strokeWidth="1.2" />
-                              <rect x="22" y="43" width="22" height="4" fill="#78350F" opacity="0.7" />
-                              <circle cx="33" cy="45" r="2.5" fill="#FEF08A" />
-                            </g>
-                          </g>
-                        </svg>
-                      </div>
-                    ) : (
-                      <i className={`${feat.icon || 'fa-solid fa-seedling'} text-3xl text-amber-500`}></i>
-                    )}
-                          </div>
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <h4 className="font-extrabold text-base sm:text-lg text-stone-900 tracking-tight pr-6">
-                              {displayTitle}
-                            </h4>
-                            <p className="text-stone-600 text-xs sm:text-sm leading-relaxed">
-                              {displayDesc}
-                            </p>
-                          </div>
-                        </div>
-
-                        {isWideBottomTile && (
-                          <div className="w-full sm:w-auto bg-stone-50 border border-stone-200/85 rounded-xl px-4 py-2.5 shrink-0 flex flex-col justify-center">
-                            <div className="flex items-center gap-1.5 text-stone-900 font-black text-sm">
-                              <i className="fa-regular fa-clock text-stone-600 text-xs"></i>
-                              <span>25-35 DK</span>
-                            </div>
-                            <span className="text-[11px] font-medium text-stone-500 mt-0.5">
-                              Sıcaklık Garantili &bull; Torbalı İçi
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Alt Aksiyon Butonları & Güven Satırı */}
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-5">
-                    <button
-                      type="button"
-                      onClick={handleGoToMenu}
-                      className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-red-600 text-white font-extrabold text-sm px-6 py-3 rounded-full shadow-lg shadow-orange-500/25 transition-all cursor-pointer active:scale-[0.98]"
+              {/* ALT BÖLÜM: Üstü Parlayan Kehribar Çizgili 3 Sütunlu Özellik Şeridi */}
+              <div className="relative rounded-2xl bg-white/[0.03] border border-white/10 overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="h-[2px] w-full bg-gradient-to-r from-transparent via-amber-400 to-transparent opacity-90"
+                />
+                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/10">
+                  {featureCards.map((card, idx) => (
+                    <div
+                      key={card.id}
+                      className="p-6 sm:p-7 flex flex-col justify-between gap-3.5 hover:bg-white/[0.02] transition-colors"
                     >
-                      <span>Hemen Sipariş Ver</span>
-                      <i className="fa-solid fa-bolt text-amber-200 text-xs"></i>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleGoToMenu}
-                      className="inline-flex items-center gap-1.5 text-stone-900 hover:text-orange-600 font-extrabold text-sm border-b-2 border-stone-800 hover:border-orange-600 pb-0.5 transition-colors cursor-pointer"
-                    >
-                      <span>Menümüzü Keşfet</span>
-                      <i className="fa-solid fa-arrow-right text-xs"></i>
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 gap-y-1 text-xs text-stone-500 font-medium">
-                    <span className="inline-flex items-center gap-1">
-                      <i className="fa-solid fa-check text-emerald-600 text-[11px]"></i>
-                      <span>Kapıda Nakit / Kart</span>
-                    </span>
-                    <span className="text-stone-300">&bull;</span>
-                    <span className="inline-flex items-center gap-1">
-                      <i className="fa-solid fa-check text-emerald-600 text-[11px]"></i>
-                      <span>Günlük Taze Malzeme</span>
-                    </span>
-                  </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xl sm:text-2xl font-black text-amber-400 tracking-tight leading-none">
+                          {card.num}
+                        </span>
+                        <span className="text-amber-400/90 shrink-0">
+                          {idx === 0 ? (
+                            <svg
+                              width="30"
+                              height="30"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1a2 2 0 0 1-1 1.73V18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-5.27A2 2 0 0 1 5 11v-1Z" />
+                              <path d="M9.5 9.5 11 11" />
+                              <path d="M13 9.5 14.5 11" />
+                            </svg>
+                          ) : idx === 1 ? (
+                            <svg
+                              width="30"
+                              height="30"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <ellipse cx="10" cy="16" rx="6" ry="3" />
+                              <path d="M16 16h5" />
+                              <path d="M7.5 10c0-1.2 1-1.6 1-2.8" />
+                              <path d="M10.5 9.5c0-1.2 1-1.6 1-2.8" />
+                              <path d="M13.5 10c0-1.2 1-1.6 1-2.8" />
+                            </svg>
+                          ) : (
+                            <svg
+                              width="30"
+                              height="30"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <circle cx="6.5" cy="17.5" r="2.2" />
+                              <circle cx="17.5" cy="17.5" r="2.2" />
+                              <path d="M8.7 17.5h6.6" />
+                              <path d="M4 13h5l2.2 4.5" />
+                              <path d="M14.5 17.5 16 11h2.5l1.5 3.5" />
+                              <rect x="4" y="8" width="5" height="4" rx="1" />
+                            </svg>
+                          )}
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <h4 className="text-base sm:text-lg font-extrabold text-white tracking-tight">
+                          {card.title}
+                        </h4>
+                        <p className="text-xs sm:text-[13px] text-stone-400 leading-relaxed">
+                          {card.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
