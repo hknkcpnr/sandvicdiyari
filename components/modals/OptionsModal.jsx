@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import {
   closeOptionsModal,
@@ -331,6 +331,8 @@ export default function OptionsModal() {
   // activeOverlay: null | 'ingredients' | 'sauces' | 'extras' | 'menuDrink' | 'extraDrinks'
   const [activeOverlay, setActiveOverlay] = useState(null);
   const [drinkSearch, setDrinkSearch] = useState('');
+  const [mobileStepIndex, setMobileStepIndex] = useState(0);
+  const bodyScrollRef = useRef(null);
 
   const [saucesList, setSaucesList] = useState([]);
   const [freeSauceLimit, setFreeSauceLimit] = useState(DEFAULT_PRODUCT_OPTIONS.freeSauceLimit ?? 2);
@@ -357,6 +359,7 @@ export default function OptionsModal() {
       setProductQty(1);
       setActiveOverlay(null);
       setDrinkSearch('');
+      setMobileStepIndex(0);
       setRemovedIngredients([]);
       setSuggestedDrinkCounts({});
       setNote('');
@@ -956,6 +959,38 @@ export default function OptionsModal() {
 
   const hasDrinkSection = isMenu || (!isDrink && suggestedDrinks.length > 0);
 
+  // Mobil adım adım (wizard) akışı: İçerik → Soslar → İçecek → Ekstralar
+  const mobileSteps = [];
+  if (productIngredients.length > 0) {
+    mobileSteps.push({ id: 'ingredients', label: 'İçerik', icon: 'fa-solid fa-sliders' });
+  }
+  if (!isDrink) {
+    mobileSteps.push({ id: 'sauces', label: 'Soslar', icon: 'fa-solid fa-bottle-droplet' });
+  }
+  if (hasDrinkSection) {
+    mobileSteps.push({ id: 'drinks', label: 'İçecek', icon: 'fa-solid fa-glass-water' });
+  }
+  if (!isDrink) {
+    mobileSteps.push({ id: 'extras', label: 'Ekstralar', icon: 'fa-solid fa-cheese' });
+  }
+  if (mobileSteps.length === 0) {
+    mobileSteps.push({ id: 'note', label: 'Sipariş', icon: 'fa-solid fa-bag-shopping' });
+  }
+
+  const safeMobileStepIndex = Math.min(mobileStepIndex, mobileSteps.length - 1);
+  const activeMobileStepId = mobileSteps[safeMobileStepIndex]?.id || mobileSteps[0].id;
+  const isFirstMobileStep = safeMobileStepIndex <= 0;
+  const isLastMobileStep = safeMobileStepIndex >= mobileSteps.length - 1;
+  const nextMobileStep = !isLastMobileStep ? mobileSteps[safeMobileStepIndex + 1] : null;
+
+  const goToMobileStep = (idx) => {
+    const clamped = Math.max(0, Math.min(mobileSteps.length - 1, idx));
+    setMobileStepIndex(clamped);
+    if (bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const prepBadgeText = (() => {
     const raw = String(selectedProductForOptions.prepTime || '15 dk').trim();
     return /^tahmini/i.test(raw) ? raw : `Tahmini ${raw}`;
@@ -1190,11 +1225,57 @@ export default function OptionsModal() {
             </button>
           </div>
 
+          {/* MOBİL ADIM ÇUBUĞU (SADECE MOBİLDE GÖRÜNÜR: İÇERİK → SOSLAR → İÇECEK → EKSTRALAR) */}
+          {mobileSteps.length > 1 && (
+            <div className="lg:hidden shrink-0 px-3.5 py-2.5 bg-white border-b border-stone-200/70">
+              <div className="flex items-center gap-1.5">
+                {mobileSteps.map((step, idx) => {
+                  const isCurrent = idx === safeMobileStepIndex;
+                  const isCompleted = idx < safeMobileStepIndex;
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => goToMobileStep(idx)}
+                      className={`flex-1 min-w-0 py-1.5 px-1.5 rounded-xl border text-[11px] font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                        isCurrent
+                          ? 'bg-amber-500 border-amber-500 text-white shadow-xs'
+                          : isCompleted
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-stone-50 border-stone-200/80 text-stone-500'
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full text-[9.5px] font-black flex items-center justify-center shrink-0 ${
+                          isCurrent
+                            ? 'bg-white/25 text-white'
+                            : isCompleted
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-stone-200/80 text-stone-600'
+                        }`}
+                      >
+                        {isCompleted ? <i className="fa-solid fa-check text-[8px]" /> : idx + 1}
+                      </span>
+                      <span className="truncate">{step.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Orta Sadeleştirilmiş İçerik */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-3.5 sm:p-5 text-left touch-pan-y space-y-3.5">
+          <div
+            ref={bodyScrollRef}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-3.5 sm:p-5 text-left touch-pan-y space-y-3.5"
+          >
             {/* ÇOKLU MENÜ SEÇİCİ (2, 3, 4 KİŞİLİK MENÜLERDE HER ÜRÜNÜ AYRI DÜZENLEME) */}
             {isMultiMenu && (
-              <div className="bg-white rounded-2xl border border-amber-200/90 p-3 sm:p-3.5 shadow-[0_1px_4px_rgba(245,158,11,0.08)] space-y-2.5">
+              <div
+                className={`${
+                  activeMobileStepId === 'drinks' ? 'hidden lg:block' : 'block'
+                } bg-white rounded-2xl border border-amber-200/90 p-3 sm:p-3.5 shadow-[0_1px_4px_rgba(245,158,11,0.08)] space-y-2.5`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-[11px] shrink-0 shadow-xs">
@@ -1321,9 +1402,19 @@ export default function OptionsModal() {
             )}
 
             {/* 1. SATIR: ÜRÜN/MENÜ İÇERİĞİ + SOS TERCİHİ */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+            <div
+              className={`${
+                activeMobileStepId === 'ingredients' || activeMobileStepId === 'sauces'
+                  ? 'grid'
+                  : 'hidden lg:grid'
+              } grid-cols-1 lg:grid-cols-2 gap-3 items-stretch`}
+            >
               {productIngredients.length > 0 && (
-                <div className="bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between gap-2.5">
+                <div
+                  className={`${
+                    activeMobileStepId === 'ingredients' ? 'flex' : 'hidden lg:flex'
+                  } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex-col justify-between gap-2.5`}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
@@ -1414,8 +1505,10 @@ export default function OptionsModal() {
               {/* SOS TERCİHİ */}
               <div
                 className={`${
-                  productIngredients.length > 0 ? '' : 'md:col-span-2'
-                } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between gap-2.5`}
+                  activeMobileStepId === 'sauces' ? 'flex' : 'hidden lg:flex'
+                } ${
+                  productIngredients.length > 0 ? '' : 'lg:col-span-2'
+                } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex-col justify-between gap-2.5`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -1470,7 +1563,11 @@ export default function OptionsModal() {
             </div>
 
             {/* 2. SATIR: EKSTRA LEZZETLER (MAKS 6 ADET + DAHA FAZLA ÜST PENCERE) */}
-            <div className="bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-3">
+            <div
+              className={`${
+                activeMobileStepId === 'extras' ? 'block' : 'hidden lg:block'
+              } bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] space-y-3`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
@@ -1531,9 +1628,21 @@ export default function OptionsModal() {
             </div>
 
             {/* 3. SATIR: SEÇİLİ İÇECEK / EKSTRA İÇECEK + SİPARİŞ NOTU */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <div
+              className={`${
+                activeMobileStepId === 'drinks' ||
+                activeMobileStepId === 'extras' ||
+                activeMobileStepId === 'note'
+                  ? 'grid'
+                  : 'hidden lg:grid'
+              } grid-cols-1 lg:grid-cols-12 gap-3 items-stretch`}
+            >
               {hasDrinkSection && (
-                <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div
+                  className={`${
+                    activeMobileStepId === 'drinks' ? 'flex' : 'hidden lg:flex'
+                  } lg:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex-col sm:flex-row sm:items-center justify-between gap-3`}
+                >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-500 flex items-center justify-center shrink-0">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
@@ -1602,8 +1711,12 @@ export default function OptionsModal() {
               {/* SİPARİŞ NOTU */}
               <div
                 className={`${
-                  hasDrinkSection ? 'md:col-span-5' : 'md:col-span-12'
-                } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-center gap-1.5`}
+                  activeMobileStepId === 'extras' || activeMobileStepId === 'note'
+                    ? 'flex'
+                    : 'hidden lg:flex'
+                } ${
+                  hasDrinkSection ? 'lg:col-span-5' : 'lg:col-span-12'
+                } bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex-col justify-center gap-1.5`}
               >
                 <label
                   htmlFor="opt-note"
@@ -1625,9 +1738,86 @@ export default function OptionsModal() {
           </div>
 
           {/* =============================================================== */}
-          {/* SABİT ALT BAR: ADET + TOPLAM TUTAR + SEPETE EKLE                */}
+          {/* SABİT ALT BAR: MOBİL ADIM GEÇİŞİ / MASAÜSTÜ SEPETE EKLE        */}
           {/* =============================================================== */}
-          <div className="shrink-0 px-4 sm:px-6 py-3 bg-white border-t border-stone-200/80 z-10 flex items-center justify-between gap-3 sm:gap-5">
+          {/* MOBİL ALT BAR (ARA ADIMLARDA GERİ + DEVAM ET; SON ADIMDA SEPETE EKLE) */}
+          <div className="flex lg:hidden shrink-0 px-3.5 py-3 bg-white border-t border-stone-200/80 z-10 items-center justify-between gap-2.5">
+            {!isFirstMobileStep && (
+              <button
+                type="button"
+                onClick={() => goToMobileStep(safeMobileStepIndex - 1)}
+                className="h-12 px-3.5 rounded-2xl bg-stone-100 hover:bg-stone-200 border border-stone-200/90 text-stone-700 font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition-all"
+              >
+                <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                <span>Geri</span>
+              </button>
+            )}
+
+            {!isLastMobileStep ? (
+              <button
+                type="button"
+                onClick={() => goToMobileStep(safeMobileStepIndex + 1)}
+                className="flex-1 h-12 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black px-4 shadow-md shadow-amber-500/25 text-sm transition-all flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99]"
+              >
+                <span className="truncate">
+                  Devam Et{nextMobileStep ? `: ${nextMobileStep.label}` : ''}
+                </span>
+                <span className="inline-flex items-center gap-1.5 shrink-0 bg-white/20 px-2.5 py-1 rounded-xl text-xs font-black">
+                  <span>₺{formatTrPrice(grandSelectionTotal)}</span>
+                  <i className="fa-solid fa-arrow-right text-[11px]"></i>
+                </span>
+              </button>
+            ) : (
+              <>
+                <div className="h-12 px-1 rounded-2xl bg-stone-50 border border-stone-200/90 flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setProductQty((q) => Math.max(1, q - 1))}
+                    className="w-8 h-9 rounded-xl hover:bg-stone-200/70 text-stone-600 font-bold text-sm flex items-center justify-center cursor-pointer"
+                    aria-label="Adet azalt"
+                  >
+                    -
+                  </button>
+                  <span className="w-6 text-center text-sm font-black text-stone-900">
+                    {productQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProductQty((q) => Math.min(50, q + 1))}
+                    className="w-8 h-9 rounded-xl hover:bg-amber-100 text-amber-600 font-black text-sm flex items-center justify-center cursor-pointer"
+                    aria-label="Adet artır"
+                  >
+                    +
+                  </button>
+                </div>
+
+                {selectedProductForOptions.isAvailable !== false ? (
+                  <button
+                    type="button"
+                    onClick={handleConfirm}
+                    className="flex-1 h-12 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black px-4 shadow-md shadow-amber-500/25 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                  >
+                    <i className="fa-solid fa-bag-shopping text-xs"></i>
+                    <span>Sepete Ekle</span>
+                    <span className="text-white/70">&bull;</span>
+                    <span>₺{formatTrPrice(grandSelectionTotal)}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="flex-1 h-12 rounded-2xl bg-stone-300 text-stone-600 font-bold text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
+                  >
+                    <i className="fa-solid fa-ban text-rose-500"></i>
+                    <span>Bu Ürün Tükendi</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* MASAÜSTÜ ALT BAR (AYNEN KORUNDU) */}
+          <div className="hidden lg:flex shrink-0 px-4 sm:px-6 py-3 bg-white border-t border-stone-200/80 z-10 items-center justify-between gap-3 sm:gap-5">
             {/* Ürün Adet Seçici */}
             <div className="h-11 px-1.5 rounded-2xl bg-stone-50 border border-stone-200/90 flex items-center gap-1 shrink-0">
               <button
