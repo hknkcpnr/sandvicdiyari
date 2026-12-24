@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   setActivePage,
@@ -34,7 +34,33 @@ export default function HomePage({
   const [siteContent, setSiteContent] = useState(DEFAULT_SITE_CONTENT);
   const [activeReviewIndex, setActiveReviewIndex] = useState(0);
   const [isReviewHovered, setIsReviewHovered] = useState(false);
+  const featuresSectionRef = useRef(null);
+  const [featuresInView, setFeaturesInView] = useState(Boolean(previewContent));
   const restaurantStatus = useRestaurantStatus();
+
+  useEffect(() => {
+    if (isPreview) {
+      setFeaturesInView(true);
+      return;
+    }
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setFeaturesInView(true);
+      return;
+    }
+    const el = featuresSectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setFeaturesInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.16, rootMargin: '0px 0px -40px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isPreview]);
 
   const sourceReviews = Array.isArray(previewReviews) ? previewReviews : reviews;
   const approvedReviews = (sourceReviews || []).filter((r) => r.isApproved === true);
@@ -483,134 +509,167 @@ export default function HomePage({
           const totalReviewCount = Math.max(53, Number(approvedReviews?.length || 0));
 
           return (
-          <div className="relative overflow-hidden rounded-[28px] sm:rounded-[32px] bg-[#120F0C] border border-amber-500/15 p-6 sm:p-10 lg:p-12 shadow-2xl shadow-stone-950/35">
-            {/* Sıcak Kehribar Ortam Işıkları */}
+          <div
+            ref={featuresSectionRef}
+            className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] min-h-[560px] sm:min-h-[620px] lg:min-h-[680px] border border-amber-400/20 shadow-2xl shadow-stone-950/40 bg-stone-950 flex flex-col justify-between p-6 sm:p-10 lg:p-12"
+          >
+            {/* TAM EKRAN ARKA PLAN VİDEOSU */}
+            <video
+              src="/videos/intro.mp4?v=5"
+              poster="/videos/intro-poster.jpg?v=5"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-[1.01]"
+            />
+
+            {/* ŞEFFAF SİYAH & SICAK KEHRİBAR TRANSPARAN KATMAN */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-amber-500/15 blur-3xl"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/85"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 rounded-full bg-orange-600/10 blur-3xl"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(245,158,11,0.16),transparent_48%),radial-gradient(circle_at_85%_80%,rgba(0,0,0,0.55),transparent_55%)]"
             />
 
-            <div className="relative z-10 space-y-8 sm:space-y-10">
-              {/* ÜST BÖLÜM: Sol Metin & Aksiyon + Sağ Çerçeveli Video */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                {/* Sol Taraf */}
-                <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-bold tracking-[0.12em] uppercase">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"></span>
-                    <span>TORBALI &middot; HER GÜN 10:00 – 03:00</span>
-                  </div>
-
-                  <h3 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.06]">
-                    {titlePrefix && (
-                      <span className="block text-white">{titlePrefix}</span>
-                    )}
-                    <span className="block text-amber-400">{titleAccent}</span>
-                  </h3>
-
-                  <p className="text-stone-300/90 text-sm sm:text-base max-w-lg mx-auto lg:mx-0 leading-relaxed">
-                    {featuresSection.subtitle ||
-                      'Taptaze günlük ekmekler, ızgarada anında pişen lezzetler ve kapına sıcak ulaşan Torbalı klasiği.'}
-                  </p>
-
-                  {/* Aksiyon Butonları */}
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={handleGoToMenu}
-                      className="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-amber-500/25 transition-all cursor-pointer active:scale-[0.98]"
-                    >
-                      <span>Hemen Sipariş Ver</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleGoToMenu}
-                      className="inline-flex items-center justify-center gap-2 bg-white/[0.03] hover:bg-white/[0.08] text-white border border-amber-400/30 hover:border-amber-400/60 font-bold text-sm px-6 py-3.5 rounded-full transition-all cursor-pointer active:scale-[0.98]"
-                    >
-                      <span>Menümüzü Keşfet</span>
-                      <i className="fa-solid fa-arrow-right text-xs text-amber-300"></i>
-                    </button>
-                  </div>
-
-                  {/* Güven & Bilgi Şeridi */}
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1.5 text-xs text-stone-400 pt-1">
-                    <span className="inline-flex items-center gap-1.5 text-stone-300 font-semibold">
-                      <i className="fa-solid fa-star text-amber-400 text-[11px]"></i>
-                      <span>4.8 Google ({totalReviewCount} yorum)</span>
-                    </span>
-                    <span className="text-stone-600">|</span>
-                    <span>Gece 03:00&apos;e Kadar Açık</span>
-                    <span className="text-stone-600">|</span>
-                    <span>Kapıda Nakit / Kart</span>
-                  </div>
+            {/* ÜST BÖLÜM: Soldan Kayan Başlık & Butonlar + Sağdan Kayan Buzlu Cam Bilgi Kartı */}
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start lg:items-center pt-1">
+              {/* SOLDAN GELEN ANA METİN & AKSİYON */}
+              <div
+                className={`lg:col-span-7 space-y-5 text-center lg:text-left transition-all duration-700 ease-out ${
+                  featuresInView
+                    ? 'opacity-100 translate-x-0'
+                    : 'opacity-0 -translate-x-12'
+                }`}
+              >
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-amber-400/35 text-amber-300 text-[11px] font-bold tracking-[0.12em] uppercase shadow-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.95)]"></span>
+                  <span>TORBALI &middot; HER GÜN 10:00 – 03:00</span>
                 </div>
 
-                {/* Sağ Taraf: Çerçeveli Sessiz Video + Buzlu Cam Teslimat Rozeti */}
-                <div className="lg:col-span-6">
-                  <div className="relative rounded-[26px] p-1.5 bg-white/[0.04] border border-amber-200/15 shadow-2xl shadow-black/50">
-                    <div className="relative w-full aspect-[4/3] sm:aspect-[16/11] max-h-[420px] rounded-[20px] overflow-hidden bg-stone-900">
-                      <video
-                        src="/videos/intro.mp4?v=4"
-                        poster="/videos/intro-poster.jpg?v=4"
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        preload="metadata"
-                        className="w-full h-full object-cover block"
-                      />
-                      {/* Hafif Alt Vinyet */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/15 to-transparent"
-                      />
-                      {/* Sol Alt Buzlu Cam Süre Rozeti */}
-                      <div className="absolute left-3.5 bottom-3.5 sm:left-4 sm:bottom-4 bg-stone-950/75 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 shadow-lg">
-                        <span className="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-400 flex items-center justify-center shrink-0">
-                          <i className="fa-regular fa-clock text-sm"></i>
-                        </span>
-                        <div className="leading-tight">
-                          <span className="block text-sm font-black text-white tracking-tight">
-                            25–35 DK
-                          </span>
-                          <span className="block text-[11px] font-medium text-stone-300 mt-0.5">
-                            Sıcak Teslimat &middot; Torbalı İçi
-                          </span>
-                        </div>
-                      </div>
+                <h3 className="text-4xl sm:text-5xl lg:text-[56px] font-black tracking-tight leading-[1.05] drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)]">
+                  {titlePrefix && (
+                    <span className="block text-white">{titlePrefix}</span>
+                  )}
+                  <span className="block text-amber-400">{titleAccent}</span>
+                </h3>
+
+                <p className="text-stone-100/95 text-sm sm:text-base max-w-xl mx-auto lg:mx-0 leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+                  {featuresSection.subtitle ||
+                    'Taptaze günlük ekmekler, ızgarada anında pişen lezzetler ve kapına sıcak ulaşan Torbalı klasiği.'}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleGoToMenu}
+                    className="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-amber-500/30 transition-all cursor-pointer active:scale-[0.98]"
+                  >
+                    <span>Hemen Sipariş Ver</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleGoToMenu}
+                    className="inline-flex items-center justify-center gap-2 bg-black/40 hover:bg-black/60 backdrop-blur-md text-white border border-white/25 hover:border-amber-400/70 font-bold text-sm px-6 py-3.5 rounded-full transition-all cursor-pointer active:scale-[0.98]"
+                  >
+                    <span>Menümüzü Keşfet</span>
+                    <i className="fa-solid fa-arrow-right text-xs text-amber-300"></i>
+                  </button>
+                </div>
+              </div>
+
+              {/* SAĞDAN GELEN BUZLU CAM TESLİMAT & GÜVEN KARTI */}
+              <div
+                className={`lg:col-span-5 flex justify-center lg:justify-end transition-all duration-700 ease-out delay-150 ${
+                  featuresInView
+                    ? 'opacity-100 translate-x-0'
+                    : 'opacity-0 translate-x-12'
+                }`}
+              >
+                <div className="w-full max-w-sm bg-black/45 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-2xl space-y-4">
+                  <div className="flex items-center gap-3.5 pb-3.5 border-b border-white/10">
+                    <span className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                      <i className="fa-regular fa-clock text-lg"></i>
+                    </span>
+                    <div className="leading-tight">
+                      <span className="block text-lg font-black text-white tracking-tight">
+                        25–35 DK
+                      </span>
+                      <span className="block text-xs font-medium text-stone-200/90 mt-0.5">
+                        Sıcak Teslimat &middot; Torbalı İçi
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-xs text-stone-200/95">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                        <i className="fa-solid fa-star text-amber-400 text-[11px]"></i>
+                        <span>4.8 Google Puanı</span>
+                      </span>
+                      <span className="text-amber-300/90 font-bold">{totalReviewCount} yorum</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-stone-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <i className="fa-solid fa-moon text-amber-400/80 text-[11px]"></i>
+                        <span>Gece 03:00&apos;e Kadar Açık</span>
+                      </span>
+                      <span className="text-emerald-300 font-bold">Aktif</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-stone-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <i className="fa-solid fa-credit-card text-amber-400/80 text-[11px]"></i>
+                        <span>Kapıda Nakit / Kart</span>
+                      </span>
+                      <span className="text-stone-200 font-semibold">Temassız POS</span>
                     </div>
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* ALT BÖLÜM: Üstü Parlayan Kehribar Çizgili 3 Sütunlu Özellik Şeridi */}
-              <div className="relative rounded-2xl bg-white/[0.03] border border-white/10 overflow-hidden">
-                <div
-                  aria-hidden="true"
-                  className="h-[2px] w-full bg-gradient-to-r from-transparent via-amber-400 to-transparent opacity-90"
-                />
-                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/10">
-                  {featureCards.map((card, idx) => (
+            {/* ALT BÖLÜM: Soldan (01), Alttan (02) ve Sağdan (03) Kayan Transparan Özellik Kartları */}
+            <div className="relative z-10 mt-10 sm:mt-14">
+              <div
+                aria-hidden="true"
+                className="h-[2px] w-full bg-gradient-to-r from-transparent via-amber-400/90 to-transparent mb-4 rounded-full"
+              />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+                {featureCards.map((card, idx) => {
+                  const hiddenTransform =
+                    idx === 0
+                      ? 'opacity-0 -translate-x-10 translate-y-6'
+                      : idx === 1
+                        ? 'opacity-0 translate-y-12'
+                        : 'opacity-0 translate-x-10 translate-y-6';
+                  const delayClass =
+                    idx === 0 ? 'delay-200' : idx === 1 ? 'delay-300' : 'delay-500';
+
+                  return (
                     <div
                       key={card.id}
-                      className="p-6 sm:p-7 flex flex-col justify-between gap-3.5 hover:bg-white/[0.02] transition-colors"
+                      className={`group rounded-2xl bg-black/45 hover:bg-black/60 backdrop-blur-md border border-white/15 hover:border-amber-400/50 p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-3.5 transition-all duration-700 ease-out hover:-translate-y-1 ${delayClass} ${
+                        featuresInView
+                          ? 'opacity-100 translate-x-0 translate-y-0'
+                          : hiddenTransform
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xl sm:text-2xl font-black text-amber-400 tracking-tight leading-none">
                           {card.num}
                         </span>
-                        <span className="text-amber-400/90 shrink-0">
+                        <span className="text-amber-400/95 shrink-0 transition-transform duration-300 group-hover:scale-110">
                           {idx === 0 ? (
                             <svg
-                              width="30"
-                              height="30"
+                              width="28"
+                              height="28"
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
-                              strokeWidth="1.6"
+                              strokeWidth="1.65"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                               aria-hidden="true"
@@ -621,12 +680,12 @@ export default function HomePage({
                             </svg>
                           ) : idx === 1 ? (
                             <svg
-                              width="30"
-                              height="30"
+                              width="28"
+                              height="28"
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
-                              strokeWidth="1.6"
+                              strokeWidth="1.65"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                               aria-hidden="true"
@@ -639,12 +698,12 @@ export default function HomePage({
                             </svg>
                           ) : (
                             <svg
-                              width="30"
-                              height="30"
+                              width="28"
+                              height="28"
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
-                              strokeWidth="1.6"
+                              strokeWidth="1.65"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                               aria-hidden="true"
@@ -663,13 +722,13 @@ export default function HomePage({
                         <h4 className="text-base sm:text-lg font-extrabold text-white tracking-tight">
                           {card.title}
                         </h4>
-                        <p className="text-xs sm:text-[13px] text-stone-400 leading-relaxed">
+                        <p className="text-xs sm:text-[13px] text-stone-200/85 leading-relaxed">
                           {card.desc}
                         </p>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             </div>
           </div>
