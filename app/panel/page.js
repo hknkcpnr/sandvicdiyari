@@ -925,6 +925,7 @@ export default function AdminDashboardPage() {
 
   // Product Catalog Filters & Pagination States
   const [productFilter, setProductFilter] = useState('all');
+  const [productSearch, setProductSearch] = useState('');
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersPageSize, setOrdersPageSize] = useState(6);
   const [productsPage, setProductsPage] = useState(1);
@@ -2517,10 +2518,24 @@ export default function AdminDashboardPage() {
     return stageMatch && payMethodMatch && payStatusMatch && searchMatch;
   });
 
-  // Filtered Products Catalog
+  // Filtered Products Catalog (Kategori + Canlı Arama)
+  const normalizedProductQuery = productSearch.trim().toLocaleLowerCase('tr-TR');
   const filteredProducts = products.filter((p) => {
-    if (productFilter === 'all') return true;
-    return p.category === productFilter;
+    const catMatch = productFilter === 'all' || p.category === productFilter;
+    if (!catMatch) return false;
+    if (!normalizedProductQuery) return true;
+    const haystack = [
+      p.name,
+      p.desc,
+      p.description,
+      p.badge,
+      ...(Array.isArray(p.ingredients) ? p.ingredients : []),
+      ...(Array.isArray(p.sandwichIngredients) ? p.sandwichIngredients : []),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLocaleLowerCase('tr-TR');
+    return haystack.includes(normalizedProductQuery);
   });
 
   const safeOrdersPage = Math.min(
@@ -3981,50 +3996,87 @@ export default function AdminDashboardPage() {
               </select>
             </div>
 
-            {/* MASAÜSTÜ: Kompakt Kare Kategori Sekmeleri (Sola Hizalı) */}
-            <div className="hidden sm:flex flex-wrap items-stretch justify-start gap-2">
+            {/* MASAÜSTÜ: Modern Yatay Kategori Şeridi */}
+            <div className="hidden sm:flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/90 shadow-2xs w-full">
               {[
-                { id: 'all', label: 'Tüm Ürünler', icon: 'fa-solid fa-utensils', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: products.length },
-                { id: 'menu', label: 'Menüler', icon: 'fa-solid fa-box', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: products.filter((p) => p.category === 'menu').length },
-                { id: 'sandwich', label: 'Sandviçler', icon: 'fa-solid fa-burger', iconBg: 'bg-orange-50 text-orange-600 border-orange-200/70', count: products.filter((p) => p.category === 'sandwich').length },
-                { id: 'snack', label: 'Atıştırmalıklar', icon: 'fa-solid fa-bowl-food', iconBg: 'bg-rose-50 text-rose-600 border-rose-200/70', count: products.filter((p) => p.category === 'snack').length },
-                { id: 'drink', label: 'İçecekler', icon: 'fa-solid fa-mug-hot', iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70', count: products.filter((p) => p.category === 'drink').length },
+                { id: 'all', label: 'Tüm Ürünler', icon: 'fa-solid fa-utensils', iconBg: 'bg-stone-100 text-stone-700', count: products.length },
+                { id: 'menu', label: 'Menüler', icon: 'fa-solid fa-box', iconBg: 'bg-amber-50 text-amber-600', count: products.filter((p) => p.category === 'menu').length },
+                { id: 'sandwich', label: 'Sandviçler', icon: 'fa-solid fa-burger', iconBg: 'bg-orange-50 text-orange-600', count: products.filter((p) => p.category === 'sandwich').length },
+                { id: 'snack', label: 'Atıştırmalıklar', icon: 'fa-solid fa-bowl-food', iconBg: 'bg-rose-50 text-rose-600', count: products.filter((p) => p.category === 'snack').length },
+                { id: 'drink', label: 'İçecekler', icon: 'fa-solid fa-mug-hot', iconBg: 'bg-sky-50 text-sky-600', count: products.filter((p) => p.category === 'drink').length },
               ].map((c) => {
                 const isActive = productFilter === c.id;
                 return (
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => setProductFilter(c.id)}
-                    className={`group relative w-[114px] min-h-[64px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                    onClick={() => {
+                      setProductFilter(c.id);
+                      setProductsPage(1);
+                    }}
+                    className={`group flex-1 min-w-[120px] px-3 py-2 rounded-xl transition-all duration-150 cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98] ${
                       isActive
-                        ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
-                        : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+                        ? 'bg-brand-600 text-white shadow-sm ring-1 ring-brand-500/30'
+                        : 'bg-transparent text-stone-700 hover:bg-stone-100/90 hover:text-stone-950'
                     }`}
                   >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                          isActive ? 'bg-white/20 text-white' : c.iconBg
+                        }`}
+                      >
+                        <i className={c.icon}></i>
+                      </span>
+                      <span className="text-xs font-extrabold truncate">{c.label}</span>
+                    </div>
                     <span
-                      className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
+                      className={`min-w-[22px] h-[20px] px-1.5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${
                         isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                       }`}
                     >
                       {c.count}
                     </span>
-                    <span
-                      className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
-                        isActive ? 'bg-white/20 text-white border-white/25' : c.iconBg
-                      }`}
-                    >
-                      <i className={c.icon}></i>
-                    </span>
-                    <span className="text-[10.5px] font-extrabold leading-tight">{c.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 bg-white p-2 rounded-xl border border-stone-200/90 shadow-2xs w-full">
+            {/* ARAMA KUTUSU (SOL) + HIZLI AKSİYON BUTONLARI (SAĞ) */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-2.5 rounded-2xl border border-stone-200/90 shadow-2xs w-full">
+              <div className="relative flex-1 flex items-center bg-stone-50 focus-within:bg-white border border-stone-200/90 focus-within:border-brand-500 rounded-xl px-3.5 py-2 gap-2.5 transition-colors">
+                <i className="fa-solid fa-magnifying-glass text-stone-400 text-xs shrink-0"></i>
+                <input
+                  type="text"
+                  value={productSearch}
+                  onChange={(e) => {
+                    setProductSearch(e.target.value);
+                    setProductsPage(1);
+                  }}
+                  placeholder="Ürün adı, açıklama veya malzeme ara... (Örn: Maxi, Kaşar, Pepsi)"
+                  className="w-full bg-transparent text-xs sm:text-[13px] font-semibold text-stone-800 placeholder:text-stone-400 focus:outline-none"
+                />
+                {productSearch.trim() && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200/70">
+                      {filteredProducts.length} sonuç
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProductSearch('');
+                        setProductsPage(1);
+                      }}
+                      className="w-5 h-5 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-600 flex items-center justify-center text-[10px] cursor-pointer transition-colors"
+                      title="Aramayı temizle"
+                    >
+                      <i className="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                )}
+              </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -4034,7 +4086,7 @@ export default function AdminDashboardPage() {
                     }
                     setCurrentTab('options');
                   }}
-                  className={`w-full sm:w-auto justify-center border text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95 transition-all ${
+                  className={`w-full sm:w-auto justify-center border text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95 transition-all ${
                     canManageOptions
                       ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
                       : 'bg-stone-100 text-stone-400 border-stone-200 opacity-75'
@@ -4046,7 +4098,7 @@ export default function AdminDashboardPage() {
                 </button>
                 <button
                   onClick={openAddProductModal}
-                  className={`w-full sm:w-auto justify-center text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95 transition-all ${
+                  className={`w-full sm:w-auto justify-center text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95 transition-all shadow-xs ${
                     canAddProduct
                       ? 'bg-brand-600 hover:bg-brand-700 text-white'
                       : 'bg-stone-200 text-stone-500 opacity-80'
