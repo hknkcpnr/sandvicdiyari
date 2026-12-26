@@ -91,7 +91,14 @@ export default function CustomerStorefront({
   initialAuthTab = null
 }) {
   const dispatch = useDispatch();
-  const { activePage } = useSelector((state) => state.ui);
+  const {
+    activePage,
+    isOptionsModalOpen,
+    isAuthModalOpen,
+    isProfileModalOpen,
+    isCheckoutModalOpen,
+    isTrackOrderModalOpen
+  } = useSelector((state) => state.ui);
   const activeCategory = useSelector((state) => state.product?.category || 'all');
   const { currentUser } = useSelector((state) => state.auth);
   const [routeSynced, setRouteSynced] = useState(false);
@@ -451,13 +458,13 @@ export default function CustomerStorefront({
       {/* Global Footer */}
       <Footer />
 
-      {/* Interactive Global Modals */}
-      <OptionsModal />
+      {/* Interactive Global Modals (Yalnızca açıldıklarında yüklenir — ilk açılış hızını artırır) */}
+      {isOptionsModalOpen && <OptionsModal />}
       <CartDrawer />
-      <AuthModal />
-      <ProfileModal />
-      <CheckoutModal />
-      <TrackOrderModal />
+      {isAuthModalOpen && <AuthModal />}
+      {isProfileModalOpen && <ProfileModal />}
+      {isCheckoutModalOpen && <CheckoutModal />}
+      {isTrackOrderModalOpen && <TrackOrderModal />}
       <MessageModal />
       <LiveOrderTracker />
       <FloatingCartBar />
