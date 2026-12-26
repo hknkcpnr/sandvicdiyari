@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 
 const ACK_STORAGE_KEY = 'sd_panel_acked_alert_ids_v1';
+const DISMISSED_STORAGE_KEY = 'sd_panel_dismissed_alert_ids_v1';
 
 function loadAckedIds() {
   if (typeof window === 'undefined') return new Set();
@@ -22,6 +23,24 @@ function saveAckedIds(set) {
   } catch {}
 }
 
+function loadDismissedIds() {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = localStorage.getItem(DISMISSED_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDismissedIds(set) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify(Array.from(set).slice(-200)));
+  } catch {}
+}
+
 export default function AdminNotificationBell({
   products = [],
   orderPause = { paused: false },
@@ -38,6 +57,7 @@ export default function AdminNotificationBell({
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState(null);
   const [ackedIds, setAckedIds] = useState(() => loadAckedIds());
+  const [dismissedIds, setDismissedIds] = useState(() => loadDismissedIds());
 
   // Tarayıcı çevrimiçi/çevrimdışı takibi
   useEffect(() => {
@@ -112,7 +132,7 @@ export default function AdminNotificationBell({
   }, [checkSystemHealth]);
 
   // Tüm stok ve sistem bildirimlerini derle
-  const alerts = useMemo(() => {
+  const rawAlerts = useMemo(() => {
     const list = [];
 
     // 1. Çevrimdışı uyarısı (Kritik)
@@ -276,6 +296,13 @@ export default function AdminNotificationBell({
     onRefreshInventory,
   ]);
 
+  const alerts = useMemo(
+    () => rawAlerts.filter((a) => !dismissedIds.has(a.id)),
+    [rawAlerts, dismissedIds]
+  );
+
+  const dismissedActiveCount = rawAlerts.length - alerts.length;
+
   const unreadAlerts = useMemo(
     () => alerts.filter((a) => !ackedIds.has(a.id)),
     [alerts, ackedIds]
@@ -307,6 +334,33 @@ export default function AdminNotificationBell({
     alerts.forEach((a) => next.add(a.id));
     setAckedIds(next);
     saveAckedIds(next);
+  };
+
+  const handleDismissOne = (id) => {
+    const next = new Set(dismissedIds);
+    next.add(id);
+    setDismissedIds(next);
+    saveDismissedIds(next);
+  };
+
+  const handleClearVisible = () => {
+    if (visibleAlerts.length === 0) return;
+    const nextDismissed = new Set(dismissedIds);
+    const nextAcked = new Set(ackedIds);
+    visibleAlerts.forEach((a) => {
+      nextDismissed.add(a.id);
+      nextAcked.add(a.id);
+    });
+    setDismissedIds(nextDismissed);
+    saveDismissedIds(nextDismissed);
+    setAckedIds(nextAcked);
+    saveAckedIds(nextAcked);
+  };
+
+  const handleRestoreDismissed = () => {
+    const empty = new Set();
+    setDismissedIds(empty);
+    saveDismissedIds(empty);
   };
 
   const badgeCount = unreadAlerts.length;
@@ -488,15 +542,26 @@ export default function AdminNotificationBell({
                           <p className="text-xs font-extrabold text-stone-900 leading-snug">
                             {alert.title}
                           </p>
-                          <span
-                            className={`text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase shrink-0 ${
-                              isCrit
-                                ? 'bg-rose-100 text-rose-700'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {isCrit ? 'Kritik' : 'Uyarı'}
-                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span
+                              className={`text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase ${
+                                isCrit
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {isCrit ? 'Kritik' : 'Uyarı'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDismissOne(alert.id)}
+                              className="w-5 h-5 rounded-md text-stone-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                              title="Bu bildirimi sil"
+                              aria-label="Bu bildirimi sil"
+                            >
+                              <i className="fa-solid fa-xmark text-[10px]"></i>
+                            </button>
+                          </div>
                         </div>
                         <p className="text-[11px] text-stone-600 leading-relaxed">
                           {alert.detail}
@@ -518,33 +583,60 @@ export default function AdminNotificationBell({
               )}
             </div>
 
-            {/* Alt Özet Çubuğu */}
-            <div className="px-3.5 py-2 bg-stone-50 border-t border-stone-200 flex items-center justify-between text-[10px] text-stone-500">
-              <span className="inline-flex items-center gap-1.5 font-semibold">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    isOnline && dbHealth.ok ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'
-                  }`}
-                ></span>
-                <span>
-                  {!isOnline
-                    ? 'Çevrimdışı'
-                    : !dbHealth.ok
-                    ? 'DB Bağlantı Hatası'
-                    : diskInfo
-                    ? `Sistem Normal • Disk %${diskInfo.usedPercent}`
-                    : 'Sistem Normal'}
+            {/* Alt Özet Çubuğu & Temizle Butonu */}
+            <div className="px-3.5 py-2.5 bg-stone-50 border-t border-stone-200 flex items-center justify-between gap-2 text-[10px] text-stone-500">
+              <div className="flex flex-col min-w-0">
+                <span className="inline-flex items-center gap-1.5 font-semibold truncate">
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      isOnline && dbHealth.ok ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'
+                    }`}
+                  ></span>
+                  <span className="truncate">
+                    {!isOnline
+                      ? 'Çevrimdışı'
+                      : !dbHealth.ok
+                      ? 'DB Bağlantı Hatası'
+                      : diskInfo
+                      ? `Sistem Normal • Disk %${diskInfo.usedPercent}`
+                      : 'Sistem Normal'}
+                  </span>
                 </span>
-              </span>
-              {lastCheckedAt && (
-                <span>
-                  Son kontrol:{' '}
-                  {lastCheckedAt.toLocaleTimeString('tr-TR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              )}
+                {lastCheckedAt && (
+                  <span className="text-[9.5px] text-stone-400 pl-3.5">
+                    Son kontrol:{' '}
+                    {lastCheckedAt.toLocaleTimeString('tr-TR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {dismissedActiveCount > 0 && visibleAlerts.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={handleRestoreDismissed}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-100 text-[10.5px] font-bold transition-colors cursor-pointer"
+                    title="Temizlenen aktif uyarıları tekrar göster"
+                  >
+                    <i className="fa-solid fa-rotate-left text-[9.5px]"></i>
+                    <span>Geri Al ({dismissedActiveCount})</span>
+                  </button>
+                )}
+                {visibleAlerts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearVisible}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                    title="Listelenen bildirimleri temizle"
+                  >
+                    <i className="fa-solid fa-trash-can text-[10px]"></i>
+                    <span>Temizle</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </>
