@@ -22,7 +22,6 @@ function getOrderStepIndex(status) {
 
 export default function FloatingTrackOrderButton() {
   const { isCartOpen, isTrackOrderModalOpen } = useSelector((state) => state.ui || {});
-  const [hovered, setHovered] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   const [orderNo, setOrderNo] = useState('');
@@ -69,9 +68,12 @@ export default function FloatingTrackOrderButton() {
     return undefined;
   }, [isOpen, foundOrder]);
 
-  if (isCartOpen || isTrackOrderModalOpen) return null;
-
-  const isExpandedLabel = hovered || isOpen;
+  // Sepet veya mobil takip modalı açıldığında açılır paneli kapat (buton navbar'da sabit kalsın)
+  useEffect(() => {
+    if (isCartOpen || isTrackOrderModalOpen) {
+      setIsOpen(false);
+    }
+  }, [isCartOpen, isTrackOrderModalOpen]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -132,52 +134,51 @@ export default function FloatingTrackOrderButton() {
   };
 
   return (
-    <div ref={containerRef} className="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 z-30">
+    <div ref={containerRef} className="hidden md:block relative shrink-0">
       <button
         type="button"
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') setHovered(true);
-        }}
-        onPointerLeave={(e) => {
-          if (e.pointerType === 'mouse') setHovered(false);
-        }}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`group flex items-center rounded-l-2xl border border-r-0 backdrop-blur-md transition-all duration-300 cursor-pointer active:scale-95 ${
+        className={`group relative flex items-center gap-1.5 h-10 sm:h-11 px-2.5 rounded-2xl border transition-all duration-300 cursor-pointer active:scale-95 ${
           isOpen
-            ? 'bg-amber-50 border-amber-400 shadow-[0_10px_30px_rgba(245,158,11,0.25)] ring-2 ring-amber-400/25'
-            : 'bg-white/95 hover:bg-amber-50/95 border-amber-300/90 shadow-[0_8px_28px_rgba(15,23,42,0.16)]'
+            ? 'bg-amber-50 border-amber-400 shadow-md shadow-amber-500/20 ring-2 ring-amber-400/25'
+            : 'bg-amber-50/70 hover:bg-amber-50 border-amber-200/90 hover:border-amber-300 shadow-2xs hover:shadow-md hover:shadow-amber-500/15 hover:-translate-y-0.5'
         }`}
-        title="Sipariş Takibi"
-        aria-label="Sipariş Takibi"
+        title="Canlı Sipariş Takibi"
+        aria-label="Canlı Sipariş Takibi"
         aria-expanded={isOpen}
       >
-        <span className="w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
-          <span className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm flex items-center justify-center">
-            <i className="fa-solid fa-location-dot text-sm sm:text-base"></i>
-          </span>
+        {/* Canlı radar halkalı konum ikonu */}
+        <span className="relative w-7 h-7 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm flex items-center justify-center shrink-0">
+          {!isOpen && (
+            <span
+              className="pointer-events-none absolute inset-0 rounded-xl bg-amber-400/55 animate-ping"
+              style={{ animationDuration: '2.4s' }}
+              aria-hidden="true"
+            />
+          )}
+          <i className="fa-solid fa-location-dot text-xs relative z-10 transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5"></i>
         </span>
 
-        <span
-          className={`overflow-hidden flex items-center transition-all duration-300 ease-out ${
-            isExpandedLabel ? 'max-w-[175px] opacity-100 pr-3.5' : 'max-w-0 opacity-0 pr-0'
+        {/* Açılır yön oku */}
+        <i
+          className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-300 ${
+            isOpen ? 'rotate-180 text-amber-700' : 'text-amber-600/80 group-hover:text-amber-700'
           }`}
-        >
-          <span className="text-xs sm:text-[13px] font-extrabold text-stone-900 whitespace-nowrap tracking-tight">
+        ></i>
+
+        {/* Hover ipucu etiketi (panel kapalıyken aşağıdan zarifçe belirir, layout kaydırmaz) */}
+        {!isOpen && (
+          <span className="pointer-events-none absolute right-0 top-[calc(100%+8px)] px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[10.5px] font-bold whitespace-nowrap shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 z-40">
             Sipariş Takibi
           </span>
-          <i
-            className={`fa-solid fa-chevron-down text-[10px] text-amber-600 ml-1.5 shrink-0 transition-transform duration-200 ${
-              isOpen ? 'rotate-180' : ''
-            }`}
-          ></i>
-        </span>
+        )}
       </button>
 
       {/* MASAÜSTÜ AŞAĞI AÇILIR SİPARİŞ TAKİP PANELİ (DROPDOWN) */}
       {isOpen && (
         <div
           style={{ backgroundColor: '#ffffff' }}
-          className="absolute right-3 top-[calc(100%+12px)] w-[370px] lg:w-[400px] max-h-[calc(100vh-104px)] overflow-y-auto no-scrollbar bg-white rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.22)] ring-1 ring-stone-900/5 border border-stone-200 z-50 animate-dropdown"
+          className="absolute right-0 mt-2.5 w-[370px] lg:w-[400px] max-h-[calc(100vh-104px)] overflow-y-auto no-scrollbar bg-white rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.22)] ring-1 ring-stone-900/5 border border-stone-200 z-50 animate-dropdown origin-top-right"
         >
           {/* Üst Başlık */}
           <div className="px-4 py-3.5 bg-gradient-to-br from-amber-50 via-white to-orange-50/70 border-b border-stone-100 flex items-center justify-between gap-2.5">
