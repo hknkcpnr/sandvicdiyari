@@ -34,11 +34,6 @@ export const uiSlice = createSlice({
       state.isMobileMenuOpen = false;
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        if (action.payload === 'home' && window.location.pathname !== '/') {
-          try {
-            window.history.replaceState(null, '', '/');
-          } catch {}
-        }
       }
     },
     toggleMobileMenu: (state) => {

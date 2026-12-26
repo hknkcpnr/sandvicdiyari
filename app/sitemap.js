@@ -39,6 +39,18 @@ export default async function sitemap() {
       priority: 0.8,
     },
     {
+      url: `${origin}/hikayemiz`,
+      lastModified: now,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
+      url: `${origin}/iletisim`,
+      lastModified: now,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
       url: `${origin}/kvkk`,
       lastModified: now,
       changeFrequency: 'monthly',

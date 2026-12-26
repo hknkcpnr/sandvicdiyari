@@ -8,6 +8,7 @@ import { login, logout } from '@/store/slices/authSlice';
 import {
   setActivePage,
   openAuthModal,
+  closeAuthModal,
   showMessageModal,
   closeProfileModal,
   closeCheckoutModal,
@@ -51,8 +52,11 @@ const DraggableContactButton = dynamic(() => import('@/components/DraggableConta
 const VALID_CUSTOMER_PAGES = ['home', 'menu', 'kampanyalar', 'hikaye', 'iletisim'];
 const VALID_MENU_CATEGORIES = ['all', 'menu', 'sandwich', 'snack', 'drink'];
 
-// Sayfa durumu -> SEO uyumlu adres
-function buildStorefrontUrl(page, category) {
+// Sayfa ve modal durumu -> SEO uyumlu temiz adres
+function buildStorefrontUrl(page, category, isAuthModalOpen = false, authModalTab = 'login') {
+  if (isAuthModalOpen) {
+    return authModalTab === 'register' ? '/kayit' : '/giris';
+  }
   if (page === 'menu') {
     if (category === 'menu') return '/menuler';
     if (category && category !== 'all' && VALID_MENU_CATEGORIES.includes(category)) {
@@ -61,11 +65,12 @@ function buildStorefrontUrl(page, category) {
     return '/menu';
   }
   if (page === 'kampanyalar') return '/kampanyalar';
-  if (page === 'hikaye' || page === 'iletisim') return `/?sayfa=${page}`;
+  if (page === 'hikaye') return '/hikayemiz';
+  if (page === 'iletisim') return '/iletisim';
   return '/';
 }
 
-// Adres -> sayfa durumu (geri / ileri tuşları için)
+// Adres -> sayfa / modal durumu (geri / ileri tuşları için)
 function parseStorefrontUrl(pathname, search) {
   const path = String(pathname || '/').replace(/\/+$/, '') || '/';
   let params;
@@ -74,15 +79,23 @@ function parseStorefrontUrl(pathname, search) {
   } catch {
     params = new URLSearchParams();
   }
-  if (path === '/menuler') return { page: 'menu', category: 'menu' };
+  if (path === '/giris') return { page: null, category: null, authTab: 'login' };
+  if (path === '/kayit') return { page: null, category: null, authTab: 'register' };
+  if (path === '/menuler') return { page: 'menu', category: 'menu', authTab: null };
   if (path === '/menu') {
     const qCat = (params.get('kategori') || '').toLowerCase();
-    return { page: 'menu', category: VALID_MENU_CATEGORIES.includes(qCat) ? qCat : 'all' };
+    return {
+      page: 'menu',
+      category: VALID_MENU_CATEGORIES.includes(qCat) ? qCat : 'all',
+      authTab: null
+    };
   }
-  if (path === '/kampanyalar') return { page: 'kampanyalar', category: null };
+  if (path === '/kampanyalar') return { page: 'kampanyalar', category: null, authTab: null };
+  if (path === '/hikayemiz') return { page: 'hikaye', category: null, authTab: null };
+  if (path === '/iletisim') return { page: 'iletisim', category: null, authTab: null };
   const qPage = (params.get('sayfa') || '').toLowerCase();
-  if (VALID_CUSTOMER_PAGES.includes(qPage)) return { page: qPage, category: null };
-  return { page: 'home', category: null };
+  if (VALID_CUSTOMER_PAGES.includes(qPage)) return { page: qPage, category: null, authTab: null };
+  return { page: 'home', category: null, authTab: null };
 }
 
 export default function CustomerStorefront({
@@ -95,6 +108,7 @@ export default function CustomerStorefront({
     activePage,
     isOptionsModalOpen,
     isAuthModalOpen,
+    authModalTab,
     isProfileModalOpen,
     isCheckoutModalOpen,
     isTrackOrderModalOpen
@@ -144,14 +158,17 @@ export default function CustomerStorefront({
     setRouteSynced(true);
   }, [initialPage, initialCategory, initialAuthTab, dispatch]);
 
-  // Site içinde gezinirken adres çubuğunu sayfayla eşleştir (/menu, /menuler, /kampanyalar ...)
+  // Site içinde gezinirken adres çubuğunu aktif sayfa/modal ile eşleştir (/menu, /menuler, /kampanyalar, /hikayemiz, /iletisim, /giris, /kayit)
   useEffect(() => {
     if (!routeSynced || typeof window === 'undefined') return;
-    const targetUrl = buildStorefrontUrl(activePage, activeCategory);
+    const targetUrl = buildStorefrontUrl(activePage, activeCategory, isAuthModalOpen, authModalTab);
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (currentUrl !== targetUrl) {
       try {
-        if (firstUrlSyncRef.current) {
+        const isSwitchingAuthTabs =
+          (currentUrl === '/giris' || currentUrl === '/kayit') &&
+          (targetUrl === '/giris' || targetUrl === '/kayit');
+        if (firstUrlSyncRef.current || isSwitchingAuthTabs) {
           window.history.replaceState(window.history.state, '', targetUrl);
         } else {
           window.history.pushState(window.history.state, '', targetUrl);
@@ -159,15 +176,23 @@ export default function CustomerStorefront({
       } catch {}
     }
     firstUrlSyncRef.current = false;
-  }, [routeSynced, activePage, activeCategory]);
+  }, [routeSynced, activePage, activeCategory, isAuthModalOpen, authModalTab]);
 
-  // Tarayıcının geri / ileri tuşlarıyla doğru sayfaya dön
+  // Tarayıcının geri / ileri tuşlarıyla doğru sayfaya veya giriş/kayıt penceresine dön
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const handlePopState = () => {
-      const { page, category } = parseStorefrontUrl(window.location.pathname, window.location.search);
+      const { page, category, authTab } = parseStorefrontUrl(
+        window.location.pathname,
+        window.location.search
+      );
+      if (authTab) {
+        dispatch(openAuthModal(authTab));
+        return;
+      }
+      dispatch(closeAuthModal());
       if (category) dispatch(setCategory(category));
-      dispatch(setActivePage(page));
+      if (page) dispatch(setActivePage(page));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
