@@ -378,13 +378,13 @@ export default function CustomerNotificationBell() {
   return (
     <>
       <div className="relative" ref={dropdownRef}>
-        {/* ZİL BUTONU (Mobilde Zarif & Minimal, Masaüstünde Ferah) */}
+        {/* ZİL BUTONU (Kompakt & Zarif) */}
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label="Bildirimler"
           title="Bildirimler ve Duyurular"
-          className={`relative w-10 h-10 sm:w-auto sm:h-auto sm:p-3 rounded-xl sm:rounded-2xl transition-all border cursor-pointer flex items-center justify-center ${
+          className={`relative w-9 h-9 rounded-xl transition-all border cursor-pointer flex items-center justify-center ${
             isOpen
               ? 'bg-brand-500 text-white border-brand-600 shadow-md ring-2 ring-brand-500/20'
               : unreadCount > 0
@@ -393,13 +393,13 @@ export default function CustomerNotificationBell() {
           }`}
         >
           <i
-            className={`fa-solid fa-bell text-base sm:text-lg transition-transform ${
+            className={`fa-solid fa-bell text-sm transition-transform ${
               unreadCount > 0 && !isOpen ? 'animate-bounce' : ''
             }`}
           ></i>
 
           {unreadCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] sm:min-w-[20px] h-[18px] sm:h-5 px-1 bg-rose-600 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-md ring-2 ring-white">
+            <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[9.5px] font-black rounded-full flex items-center justify-center shadow-md ring-2 ring-white">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}

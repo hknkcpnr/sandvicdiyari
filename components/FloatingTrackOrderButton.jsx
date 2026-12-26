@@ -138,7 +138,7 @@ export default function FloatingTrackOrderButton() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`group relative flex items-center gap-1.5 h-10 sm:h-11 px-2.5 rounded-2xl border transition-all duration-300 cursor-pointer active:scale-95 ${
+        className={`group relative flex items-center gap-1 h-9 px-2 rounded-xl border transition-all duration-300 cursor-pointer active:scale-95 ${
           isOpen
             ? 'bg-amber-50 border-amber-400 shadow-md shadow-amber-500/20 ring-2 ring-amber-400/25'
             : 'bg-amber-50/70 hover:bg-amber-50 border-amber-200/90 hover:border-amber-300 shadow-2xs hover:shadow-md hover:shadow-amber-500/15 hover:-translate-y-0.5'
@@ -148,20 +148,20 @@ export default function FloatingTrackOrderButton() {
         aria-expanded={isOpen}
       >
         {/* Canlı radar halkalı konum ikonu */}
-        <span className="relative w-7 h-7 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm flex items-center justify-center shrink-0">
+        <span className="relative w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-xs flex items-center justify-center shrink-0">
           {!isOpen && (
             <span
-              className="pointer-events-none absolute inset-0 rounded-xl bg-amber-400/55 animate-ping"
+              className="pointer-events-none absolute inset-0 rounded-lg bg-amber-400/55 animate-ping"
               style={{ animationDuration: '2.4s' }}
               aria-hidden="true"
             />
           )}
-          <i className="fa-solid fa-location-dot text-xs relative z-10 transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5"></i>
+          <i className="fa-solid fa-location-dot text-[11px] relative z-10 transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5"></i>
         </span>
 
         {/* Açılır yön oku */}
         <i
-          className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-300 ${
+          className={`fa-solid fa-chevron-down text-[9px] transition-transform duration-300 ${
             isOpen ? 'rotate-180 text-amber-700' : 'text-amber-600/80 group-hover:text-amber-700'
           }`}
         ></i>

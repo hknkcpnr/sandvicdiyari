@@ -153,23 +153,23 @@ export default function Navbar() {
           </div>
 
           {/* Sağ Bölüm (Bildirimler, Sepet, Kullanıcı ve Masaüstü Canlı Takip) */}
-          <div className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Müşteri Bildirim Merkezi Zili */}
             <CustomerNotificationBell />
 
-            {/* Sepet Butonu (Mobilde İri Dokunma Alanı, Masaüstünde Fiyat Detaylı) */}
+            {/* Sepet Butonu (Kompakt & Dengeli) */}
             <button
               onClick={() => dispatch(toggleCart())}
-              className="relative bg-brand-50 hover:bg-brand-100 text-brand-900 min-w-[40px] h-10 px-2.5 sm:h-auto sm:p-3 rounded-xl sm:rounded-2xl transition-all border border-brand-200 flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer shrink-0"
+              className="relative bg-brand-50 hover:bg-brand-100 text-brand-900 min-w-[36px] h-9 px-2.5 sm:px-3 rounded-xl transition-all border border-brand-200 flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
             >
-              <i className="fa-solid fa-bag-shopping text-base sm:text-lg"></i>
-              <span id="cart-total-header" className="hidden sm:inline font-bold text-sm">
+              <i className="fa-solid fa-bag-shopping text-sm"></i>
+              <span id="cart-total-header" className="hidden sm:inline font-bold text-xs">
                 ₺{Number(grandTotal || 0).toFixed(2)}
               </span>
               {totalCount > 0 && (
                 <span
                   id="cart-badge"
-                  className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-[10px] sm:text-[11px] font-bold w-[18px] h-[18px] sm:w-5 sm:h-5 rounded-full flex items-center justify-center shadow-md ring-2 ring-white"
+                  className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-[9.5px] font-bold w-[17px] h-[17px] rounded-full flex items-center justify-center shadow-md ring-2 ring-white"
                 >
                   {totalCount}
                 </span>
@@ -183,31 +183,31 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={() => setIsUserDropdownOpen((prev) => !prev)}
-                    className={`flex items-center gap-2.5 px-3.5 py-2 rounded-2xl font-semibold text-sm transition-all border cursor-pointer ${
+                    className={`flex items-center gap-2 h-9 px-2.5 rounded-xl font-semibold text-xs transition-all border cursor-pointer ${
                       isUserDropdownOpen
                         ? 'bg-brand-500 text-white border-brand-600 shadow-md ring-2 ring-brand-500/20'
                         : 'bg-stone-50 hover:bg-brand-50 text-stone-800 hover:text-brand-900 border-stone-200/90 hover:border-brand-200 shadow-2xs'
                     }`}
                   >
                     <div className="relative">
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shadow-xs ${
+                      <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black shadow-xs ${
                         isUserDropdownOpen ? 'bg-white text-brand-600' : 'bg-gradient-to-tr from-brand-600 to-amber-500 text-white'
                       }`}>
                         {initials}
                       </div>
-                      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                      <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-white"></span>
                     </div>
 
                     <div className="text-left hidden lg:block leading-tight">
-                      <div className="text-xs font-bold truncate max-w-[120px]">
+                      <div className="text-[11px] font-bold truncate max-w-[110px]">
                         {currentUser.name}
                       </div>
-                      <div className={`text-[10px] font-semibold ${isUserDropdownOpen ? 'text-brand-100' : isGuestUser ? 'text-amber-600' : 'text-stone-400'}`}>
+                      <div className={`text-[9.5px] font-semibold ${isUserDropdownOpen ? 'text-brand-100' : isGuestUser ? 'text-amber-600' : 'text-stone-400'}`}>
                         {isAdminUser ? 'Yönetici' : isGuestUser ? 'Misafir Kişisi' : 'Üye Müşteri'}
                       </div>
                     </div>
 
-                    <i className={`fa-solid fa-chevron-down text-[11px] transition-transform duration-250 ease-out ${
+                    <i className={`fa-solid fa-chevron-down text-[9.5px] transition-transform duration-250 ease-out ${
                       isUserDropdownOpen ? 'rotate-180 text-white' : 'text-stone-400'
                     }`}></i>
                   </button>
@@ -321,9 +321,9 @@ export default function Navbar() {
               ) : (
                 <button
                   onClick={() => dispatch(openAuthModal('login'))}
-                  className="flex items-center gap-2 bg-gradient-to-r from-stone-900 to-stone-800 hover:from-stone-800 hover:to-brand-600 text-white px-4 py-2.5 rounded-2xl font-bold text-xs tracking-wide shadow-xs hover:shadow-md transition-all cursor-pointer group"
+                  className="flex items-center gap-1.5 h-9 bg-gradient-to-r from-stone-900 to-stone-800 hover:from-stone-800 hover:to-brand-600 text-white px-3.5 rounded-xl font-bold text-[11.5px] tracking-wide shadow-xs hover:shadow-md transition-all cursor-pointer group"
                 >
-                  <i className="fa-solid fa-user-lock group-hover:scale-110 transition-transform"></i>
+                  <i className="fa-solid fa-user-lock text-xs group-hover:scale-110 transition-transform"></i>
                   <span>Giriş / Üye Ol</span>
                 </button>
               )}
