@@ -108,12 +108,12 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16 sm:h-20 gap-2 lg:gap-4">
+      <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-10">
+        <div className="flex justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] items-center h-16 sm:h-20 gap-2 lg:gap-6">
           {/* Logo (Mobilde Net & Okunaklı, Masaüstünde Ferah) */}
           <button
             onClick={() => dispatch(setActivePage('home'))}
-            className="flex items-center gap-2 sm:gap-3 group shrink-0 text-left cursor-pointer"
+            className="flex items-center gap-2 sm:gap-3 group shrink-0 text-left cursor-pointer lg:justify-self-start"
           >
             <img
               src="/logo.png?v=2"
@@ -130,8 +130,8 @@ export default function Navbar() {
             </div>
           </button>
 
-          {/* Orta Menü Linkleri (Desktop - Asla iki satıra bölünmez, esnek boşluklu) */}
-          <div className="hidden md:flex items-center gap-3 lg:gap-5 xl:gap-7 font-medium text-xs lg:text-sm text-stone-600 shrink-0">
+          {/* Orta Menü Linkleri (Desktop - Matematiksel olarak tam ortalı, iki satıra bölünmez) */}
+          <div className="hidden md:flex items-center justify-center gap-4 lg:gap-6 xl:gap-8 font-medium text-xs lg:text-sm text-stone-600 shrink-0 lg:justify-self-center">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -153,7 +153,7 @@ export default function Navbar() {
           </div>
 
           {/* Sağ Bölüm (Bildirimler, Sepet, Kullanıcı ve Masaüstü Canlı Takip) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:justify-self-end">
             {/* Müşteri Bildirim Merkezi Zili */}
             <CustomerNotificationBell />
 
