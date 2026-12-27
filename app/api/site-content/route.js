@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, DEFAULT_SITE_CONTENT } from '@/lib/db';
+import { sanitizeSafeImageUrl } from '@/lib/siteContentDefaults';
 import { rawPrisma } from '@/lib/prisma';
 import { checkRateLimit, requireAnyAdminPermission } from '@/lib/security/auth';
 import { handleApiError } from '@/lib/security/errors';
@@ -21,6 +22,47 @@ function sanitizeSiteContent(content) {
   }
   if (clone.hero && typeof clone.hero.titleSecondary === 'string') {
     clone.hero.titleSecondary = clone.hero.titleSecondary.replace(/sandwich/gi, 'Sandviç');
+  }
+  // Tüm görsel alanlarını sunucu tarafında güvenli URL filtresinden geçir (XSS / javascript: / data: engeli)
+  if (clone.hero && typeof clone.hero === 'object') {
+    clone.hero.image = sanitizeSafeImageUrl(clone.hero.image, DEFAULT_SITE_CONTENT.hero.image);
+  }
+  if (clone.featuresSection && typeof clone.featuresSection === 'object' && clone.featuresSection.bgImage) {
+    clone.featuresSection.bgImage = sanitizeSafeImageUrl(
+      clone.featuresSection.bgImage,
+      DEFAULT_SITE_CONTENT.featuresSection.bgImage
+    );
+  }
+  if (clone.reviewsSection && typeof clone.reviewsSection === 'object') {
+    if (clone.reviewsSection.bgImage) {
+      clone.reviewsSection.bgImage = sanitizeSafeImageUrl(clone.reviewsSection.bgImage, '');
+    }
+    clone.reviewsSection.showcaseImage = sanitizeSafeImageUrl(
+      clone.reviewsSection.showcaseImage,
+      DEFAULT_SITE_CONTENT.reviewsSection.showcaseImage
+    );
+    clone.reviewsSection.footerReviewImage = sanitizeSafeImageUrl(
+      clone.reviewsSection.footerReviewImage,
+      DEFAULT_SITE_CONTENT.reviewsSection.footerReviewImage
+    );
+  }
+  if (clone.contactBar && typeof clone.contactBar === 'object') {
+    clone.contactBar.cardImage = sanitizeSafeImageUrl(
+      clone.contactBar.cardImage,
+      DEFAULT_SITE_CONTENT.contactBar.cardImage
+    );
+    clone.contactBar.bgImage = sanitizeSafeImageUrl(
+      clone.contactBar.bgImage,
+      DEFAULT_SITE_CONTENT.contactBar.bgImage
+    );
+  }
+  if (clone.storySection && Array.isArray(clone.storySection.images)) {
+    clone.storySection.images = clone.storySection.images
+      .filter((img) => img && typeof img === 'object')
+      .map((img) => ({
+        ...img,
+        url: sanitizeSafeImageUrl(img.url, '/images/kasap_kofte_ekmek.jpg')
+      }));
   }
   return clone;
 }
@@ -67,7 +109,23 @@ export async function GET(request) {
         success: true,
         cached,
         data: {
-          contactBar: fullContent?.contactBar || DEFAULT_SITE_CONTENT.contactBar
+          contactBar: {
+            ...DEFAULT_SITE_CONTENT.contactBar,
+            ...(fullContent?.contactBar || {})
+          }
+        }
+      });
+    }
+
+    if (section === 'reviewsSection') {
+      return NextResponse.json({
+        success: true,
+        cached,
+        data: {
+          reviewsSection: {
+            ...DEFAULT_SITE_CONTENT.reviewsSection,
+            ...(fullContent?.reviewsSection || {})
+          }
         }
       });
     }

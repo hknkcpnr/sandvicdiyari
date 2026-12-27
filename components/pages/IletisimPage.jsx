@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { showMessageModal } from '@/store/slices/uiSlice';
 import useRestaurantStatus from '@/lib/useRestaurantStatus';
-import { DEFAULT_SITE_CONTENT } from '@/lib/siteContentDefaults';
+import { DEFAULT_SITE_CONTENT, sanitizeSafeImageUrl } from '@/lib/siteContentDefaults';
 import {
   getBrowserCache,
   isBrowserCacheStale,
@@ -326,9 +326,16 @@ export default function IletisimPage({ previewContact = null, previewCardsOnly =
         {/* Arka Plan Görseli */}
         <div className="absolute inset-0 z-0">
           <img
-            src="https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&q=80&w=1600"
+            src={sanitizeSafeImageUrl(
+              effectiveContact.bgImage,
+              DEFAULT_SITE_CONTENT.contactBar.bgImage
+            )}
             alt="İletişim Arka Plan"
             className="w-full h-full object-cover opacity-80"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = DEFAULT_SITE_CONTENT.contactBar.bgImage;
+            }}
           />
           <div className="absolute inset-0 bg-stone-950/85"></div>
         </div>
@@ -351,9 +358,16 @@ export default function IletisimPage({ previewContact = null, previewCardsOnly =
             {/* Görsel Kartı (Sol) */}
             <div className="lg:col-span-5 relative h-72 lg:h-auto min-h-[320px] rounded-3xl overflow-hidden shadow-2xl border border-stone-800">
               <img
-                src="/images/kasap_kofte_ekmek.jpg"
+                src={sanitizeSafeImageUrl(
+                  effectiveContact.cardImage,
+                  DEFAULT_SITE_CONTENT.contactBar.cardImage
+                )}
                 alt="Sandviç Diyarı Lezzetleri"
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = DEFAULT_SITE_CONTENT.contactBar.cardImage;
+                }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/35 to-transparent flex items-end p-8">
                 <div className="space-y-2">

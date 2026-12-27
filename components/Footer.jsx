@@ -1,9 +1,16 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { showMessageModal, openTrackOrderModal } from '@/store/slices/uiSlice';
 import useRestaurantStatus from '@/lib/useRestaurantStatus';
+import { DEFAULT_SITE_CONTENT, sanitizeSafeImageUrl } from '@/lib/siteContentDefaults';
+import {
+  getBrowserCache,
+  isBrowserCacheStale,
+  fetchWithBrowserCache,
+  CACHE_TTL_LONG
+} from '@/lib/browserDataCache';
 
 export default function Footer() {
   const dispatch = useDispatch();
@@ -15,8 +22,40 @@ export default function Footer() {
   const [website, setWebsite] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [legalDocModal, setLegalDocModal] = useState(null); // 'kvkk' | 'privacy' | 'terms' | null
+  const [footerReviewImage, setFooterReviewImage] = useState(
+    DEFAULT_SITE_CONTENT.reviewsSection.footerReviewImage
+  );
   const isSubmittingRef = useRef(false);
   const restaurantStatus = useRestaurantStatus();
+
+  useEffect(() => {
+    const loadReviewImage = (force = false) => {
+      const cached = getBrowserCache('site_content_reviewsSection');
+      if (!force && cached?.data?.footerReviewImage) {
+        setFooterReviewImage(cached.data.footerReviewImage);
+        if (!isBrowserCacheStale('site_content_reviewsSection', CACHE_TTL_LONG)) return;
+      }
+      fetchWithBrowserCache('site_content_reviewsSection', '/api/site-content?section=reviewsSection', {
+        force: force === true,
+        maxAgeMs: CACHE_TTL_LONG,
+        persist: true,
+        extract: (res) => res.data?.reviewsSection
+      })
+        .then((res) => {
+          if (res.ok && res.data?.footerReviewImage) {
+            setFooterReviewImage(res.data.footerReviewImage);
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadReviewImage(false);
+    const handleStorage = (e) => {
+      if (e.key === 'sandwich_site_content_updated') loadReviewImage(true);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
@@ -99,9 +138,16 @@ export default function Footer() {
             {/* Sol Taraf: İştah Açıcı Görsel ve Bilgi */}
             <div className="lg:col-span-5 relative h-72 lg:h-full min-h-[300px] rounded-2xl overflow-hidden shadow-xl border border-stone-700">
               <img
-                src="/images/kasap_kofte_ekmek.jpg"
+                src={sanitizeSafeImageUrl(
+                  footerReviewImage,
+                  DEFAULT_SITE_CONTENT.reviewsSection.footerReviewImage
+                )}
                 alt="Lezzetli Sandviç"
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = DEFAULT_SITE_CONTENT.reviewsSection.footerReviewImage;
+                }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-stone-900/90 via-stone-900/30 to-transparent flex items-end p-8">
                 <div className="space-y-1">

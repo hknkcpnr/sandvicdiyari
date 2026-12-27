@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { showMessageModal } from '@/store/slices/uiSlice';
-import { DEFAULT_SITE_CONTENT } from '@/lib/siteContentDefaults';
+import { DEFAULT_SITE_CONTENT, sanitizeSafeImageUrl } from '@/lib/siteContentDefaults';
 import {
   getBrowserCache,
   setBrowserCache,
@@ -134,6 +134,10 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
   const heroFileInputRef = useRef(null);
   const featuresFileInputRef = useRef(null);
   const storyFileInputRef = useRef(null);
+  const reviewsShowcaseFileInputRef = useRef(null);
+  const footerReviewFileInputRef = useRef(null);
+  const contactCardFileInputRef = useRef(null);
+  const contactBgFileInputRef = useRef(null);
 
   // Veriyi API'den hafif modda çek (galeri görselleri sadece Hikayemiz sekmesinde yüklenir)
   const fetchContent = async (force = false, { silent = false } = {}) => {
@@ -317,6 +321,26 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
           updateField((prev) => ({
             ...prev,
             featuresSection: { ...prev.featuresSection, bgImage: uploadedUrl },
+          }));
+        } else if (targetField === 'reviewsShowcaseImage') {
+          updateField((prev) => ({
+            ...prev,
+            reviewsSection: { ...prev.reviewsSection, showcaseImage: uploadedUrl },
+          }));
+        } else if (targetField === 'footerReviewImage') {
+          updateField((prev) => ({
+            ...prev,
+            reviewsSection: { ...prev.reviewsSection, footerReviewImage: uploadedUrl },
+          }));
+        } else if (targetField === 'contactCardImage') {
+          updateField((prev) => ({
+            ...prev,
+            contactBar: { ...prev.contactBar, cardImage: uploadedUrl },
+          }));
+        } else if (targetField === 'contactBgImage') {
+          updateField((prev) => ({
+            ...prev,
+            contactBar: { ...prev.contactBar, bgImage: uploadedUrl },
           }));
         } else if (targetField === 'storySlideNew') {
           setStoryImagesLoaded(true);
@@ -1262,6 +1286,167 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
                 </div>
               </div>
 
+              {/* Görsel Yönetimi: Lezzet Severler Ne Diyor? & Sandviç Diyarını Değerlendirin */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                {/* 1. Lezzet Severler Ne Diyor? Vitrin Görseli */}
+                <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-extrabold text-stone-900">
+                        &quot;Lezzet Severler Ne Diyor?&quot; Görseli
+                      </p>
+                      <p className="text-[10.5px] text-stone-500">
+                        Yorumlar vitrininin sağındaki büyük fotoğraf
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateField((prev) => ({
+                          ...prev,
+                          reviewsSection: {
+                            ...prev.reviewsSection,
+                            showcaseImage: DEFAULT_SITE_CONTENT.reviewsSection.showcaseImage,
+                          },
+                        }))
+                      }
+                      className="text-[10px] font-bold text-stone-500 hover:text-stone-900 underline cursor-pointer shrink-0"
+                    >
+                      Varsayılan
+                    </button>
+                  </div>
+
+                  <div className="w-full h-36 rounded-xl overflow-hidden bg-stone-900 border border-stone-200 relative">
+                    <img
+                      src={sanitizeSafeImageUrl(
+                        reviews.showcaseImage,
+                        DEFAULT_SITE_CONTENT.reviewsSection.showcaseImage
+                      )}
+                      alt="Lezzet Severler Vitrin Önizleme"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={reviewsShowcaseFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleFileUpload(e, 'reviewsShowcaseImage')}
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingTarget === 'reviewsShowcaseImage'}
+                      onClick={() => reviewsShowcaseFileInputRef.current?.click()}
+                      className="bg-stone-900 hover:bg-stone-800 text-white px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 shrink-0"
+                    >
+                      <i
+                        className={`fa-solid ${
+                          uploadingTarget === 'reviewsShowcaseImage'
+                            ? 'fa-spinner fa-spin'
+                            : 'fa-cloud-arrow-up'
+                        }`}
+                      ></i>
+                      <span>
+                        {uploadingTarget === 'reviewsShowcaseImage' ? 'Yükleniyor...' : 'Bilgisayardan Yükle'}
+                      </span>
+                    </button>
+                    <input
+                      type="text"
+                      value={reviews.showcaseImage || ''}
+                      onChange={(e) =>
+                        updateField((prev) => ({
+                          ...prev,
+                          reviewsSection: { ...prev.reviewsSection, showcaseImage: e.target.value },
+                        }))
+                      }
+                      placeholder="/images/... veya https://..."
+                      className="flex-1 min-w-0 text-[11px] bg-white border border-stone-300 rounded-xl px-2.5 py-2 font-mono text-stone-700"
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Sandviç Diyarı'nı Değerlendirin Görseli (Footer) */}
+                <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-extrabold text-stone-900">
+                        &quot;Sandviç Diyarı&apos;nı Değerlendirin&quot; Görseli
+                      </p>
+                      <p className="text-[10.5px] text-stone-500">
+                        Sayfa altındaki değerlendirme formunun yanındaki fotoğraf
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateField((prev) => ({
+                          ...prev,
+                          reviewsSection: {
+                            ...prev.reviewsSection,
+                            footerReviewImage: DEFAULT_SITE_CONTENT.reviewsSection.footerReviewImage,
+                          },
+                        }))
+                      }
+                      className="text-[10px] font-bold text-stone-500 hover:text-stone-900 underline cursor-pointer shrink-0"
+                    >
+                      Varsayılan
+                    </button>
+                  </div>
+
+                  <div className="w-full h-36 rounded-xl overflow-hidden bg-stone-900 border border-stone-200 relative">
+                    <img
+                      src={sanitizeSafeImageUrl(
+                        reviews.footerReviewImage,
+                        DEFAULT_SITE_CONTENT.reviewsSection.footerReviewImage
+                      )}
+                      alt="Değerlendirme Kartı Önizleme"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={footerReviewFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleFileUpload(e, 'footerReviewImage')}
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingTarget === 'footerReviewImage'}
+                      onClick={() => footerReviewFileInputRef.current?.click()}
+                      className="bg-stone-900 hover:bg-stone-800 text-white px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 shrink-0"
+                    >
+                      <i
+                        className={`fa-solid ${
+                          uploadingTarget === 'footerReviewImage'
+                            ? 'fa-spinner fa-spin'
+                            : 'fa-cloud-arrow-up'
+                        }`}
+                      ></i>
+                      <span>
+                        {uploadingTarget === 'footerReviewImage' ? 'Yükleniyor...' : 'Bilgisayardan Yükle'}
+                      </span>
+                    </button>
+                    <input
+                      type="text"
+                      value={reviews.footerReviewImage || ''}
+                      onChange={(e) =>
+                        updateField((prev) => ({
+                          ...prev,
+                          reviewsSection: { ...prev.reviewsSection, footerReviewImage: e.target.value },
+                        }))
+                      }
+                      placeholder="/images/... veya https://..."
+                      className="flex-1 min-w-0 text-[11px] bg-white border border-stone-300 rounded-xl px-2.5 py-2 font-mono text-stone-700"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label className="text-xs font-bold text-stone-700 block mb-1">Soluk Arka Plan Fotoğrafı (URL)</label>
                 <input
@@ -1622,6 +1807,179 @@ export default function SiteContentEditorTab({ initialSubTab = 'hero', onSubTabC
                     placeholder="Hergün 10:00 - 03:00 Gece Servisi"
                     className="w-full text-xs bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-stone-900 focus:bg-white"
                   />
+                </div>
+              </div>
+
+              {/* İletişim Sayfası Görselleri */}
+              <div className="pt-2 border-t border-stone-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-stone-900 flex items-center gap-2">
+                    <i className="fa-solid fa-image text-brand-600"></i>
+                    <span>İletişim Sayfası Görselleri</span>
+                  </span>
+                  <span className="text-[10.5px] text-stone-400">
+                    Bilgisayardan yükleyin veya güvenli HTTPS/yerel yol girin
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* 1. İletişim Formu Yanı Vitrin Görseli */}
+                  <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-extrabold text-stone-900">
+                          İletişim Formu Yanı Görseli
+                        </p>
+                        <p className="text-[10.5px] text-stone-500">
+                          Şikayet &amp; öneri formunun solundaki fotoğraf
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateField((prev) => ({
+                            ...prev,
+                            contactBar: {
+                              ...prev.contactBar,
+                              cardImage: DEFAULT_SITE_CONTENT.contactBar.cardImage,
+                            },
+                          }))
+                        }
+                        className="text-[10px] font-bold text-stone-500 hover:text-stone-900 underline cursor-pointer shrink-0"
+                      >
+                        Varsayılan
+                      </button>
+                    </div>
+
+                    <div className="w-full h-36 rounded-xl overflow-hidden bg-stone-900 border border-stone-200 relative">
+                      <img
+                        src={sanitizeSafeImageUrl(
+                          contact.cardImage,
+                          DEFAULT_SITE_CONTENT.contactBar.cardImage
+                        )}
+                        alt="İletişim Kart Görseli Önizleme"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={contactCardFileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e, 'contactCardImage')}
+                      />
+                      <button
+                        type="button"
+                        disabled={uploadingTarget === 'contactCardImage'}
+                        onClick={() => contactCardFileInputRef.current?.click()}
+                        className="bg-stone-900 hover:bg-stone-800 text-white px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 shrink-0"
+                      >
+                        <i
+                          className={`fa-solid ${
+                            uploadingTarget === 'contactCardImage'
+                              ? 'fa-spinner fa-spin'
+                              : 'fa-cloud-arrow-up'
+                          }`}
+                        ></i>
+                        <span>
+                          {uploadingTarget === 'contactCardImage' ? 'Yükleniyor...' : 'Bilgisayardan Yükle'}
+                        </span>
+                      </button>
+                      <input
+                        type="text"
+                        value={contact.cardImage || ''}
+                        onChange={(e) =>
+                          updateField((prev) => ({
+                            ...prev,
+                            contactBar: { ...prev.contactBar, cardImage: e.target.value },
+                          }))
+                        }
+                        placeholder="/images/... veya https://..."
+                        className="flex-1 min-w-0 text-[11px] bg-white border border-stone-300 rounded-xl px-2.5 py-2 font-mono text-stone-700"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 2. İletişim Sayfası Arka Plan Görseli */}
+                  <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-extrabold text-stone-900">
+                          İletişim Arka Plan Görseli
+                        </p>
+                        <p className="text-[10.5px] text-stone-500">
+                          İletişim sayfasının koyu arka plan fotoğrafı
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateField((prev) => ({
+                            ...prev,
+                            contactBar: {
+                              ...prev.contactBar,
+                              bgImage: DEFAULT_SITE_CONTENT.contactBar.bgImage,
+                            },
+                          }))
+                        }
+                        className="text-[10px] font-bold text-stone-500 hover:text-stone-900 underline cursor-pointer shrink-0"
+                      >
+                        Varsayılan
+                      </button>
+                    </div>
+
+                    <div className="w-full h-36 rounded-xl overflow-hidden bg-stone-900 border border-stone-200 relative">
+                      <img
+                        src={sanitizeSafeImageUrl(
+                          contact.bgImage,
+                          DEFAULT_SITE_CONTENT.contactBar.bgImage
+                        )}
+                        alt="İletişim Arka Plan Önizleme"
+                        className="w-full h-full object-cover opacity-80"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={contactBgFileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e, 'contactBgImage')}
+                      />
+                      <button
+                        type="button"
+                        disabled={uploadingTarget === 'contactBgImage'}
+                        onClick={() => contactBgFileInputRef.current?.click()}
+                        className="bg-stone-900 hover:bg-stone-800 text-white px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 shrink-0"
+                      >
+                        <i
+                          className={`fa-solid ${
+                            uploadingTarget === 'contactBgImage'
+                              ? 'fa-spinner fa-spin'
+                              : 'fa-cloud-arrow-up'
+                          }`}
+                        ></i>
+                        <span>
+                          {uploadingTarget === 'contactBgImage' ? 'Yükleniyor...' : 'Bilgisayardan Yükle'}
+                        </span>
+                      </button>
+                      <input
+                        type="text"
+                        value={contact.bgImage || ''}
+                        onChange={(e) =>
+                          updateField((prev) => ({
+                            ...prev,
+                            contactBar: { ...prev.contactBar, bgImage: e.target.value },
+                          }))
+                        }
+                        placeholder="/images/... veya https://..."
+                        className="flex-1 min-w-0 text-[11px] bg-white border border-stone-300 rounded-xl px-2.5 py-2 font-mono text-stone-700"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

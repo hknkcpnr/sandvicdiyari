@@ -9,7 +9,7 @@ import {
   setReviews
 } from '@/store/slices/uiSlice';
 import ProductCard from '@/components/ProductCard';
-import { DEFAULT_SITE_CONTENT } from '@/lib/siteContentDefaults';
+import { DEFAULT_SITE_CONTENT, sanitizeSafeImageUrl } from '@/lib/siteContentDefaults';
 import useRestaurantStatus from '@/lib/useRestaurantStatus';
 import {
   getBrowserCache,
@@ -911,7 +911,10 @@ export default function HomePage({
                 <div className="lg:col-span-5 flex">
                   <div className="relative w-full rounded-3xl overflow-hidden border border-amber-200/80 shadow-xl bg-stone-900 min-h-[320px] lg:min-h-full group">
                     <img
-                      src="/images/reviews_showcase.jpg"
+                      src={sanitizeSafeImageUrl(
+                        reviewsSection.showcaseImage,
+                        DEFAULT_SITE_CONTENT.reviewsSection.showcaseImage
+                      )}
                       alt="Sandviç Diyarı Gurme Lezzetler"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                       onError={(e) => {
