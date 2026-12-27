@@ -1114,13 +1114,13 @@ export default function OptionsModal() {
       onClick={(e) => {
         if (e.target === e.currentTarget) dispatch(closeOptionsModal());
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 lg:p-4 bg-stone-950/70 backdrop-blur-xs overflow-hidden animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end lg:items-center justify-center p-0 sm:p-3 lg:p-4 bg-stone-950/70 backdrop-blur-xs overflow-hidden animate-in fade-in duration-200"
     >
-      <div className="bg-[#FAF9F7] rounded-3xl sm:rounded-[28px] max-w-[720px] lg:max-w-[1060px] xl:max-w-[1140px] w-full shadow-2xl flex flex-col lg:flex-row max-h-[96dvh] lg:max-h-[92dvh] overflow-hidden border border-stone-200/80 relative">
+      <div className="bg-[#FAF9F7] rounded-t-[28px] sm:rounded-[28px] max-w-[720px] lg:max-w-[1060px] xl:max-w-[1140px] w-full shadow-2xl flex flex-col lg:flex-row h-[90dvh] sm:h-auto max-h-[94dvh] lg:max-h-[92dvh] overflow-hidden border-t sm:border border-stone-200/80 relative">
         {/* ================================================================= */}
-        {/* SOL VİTRİN PANELİ                                                 */}
+        {/* SOL VİTRİN PANELİ (Mobilde Kompakt Banner, Masaüstünde Tam Vitrin) */}
         {/* ================================================================= */}
-        <div className="shrink-0 lg:w-[330px] xl:w-[360px] bg-stone-950 relative overflow-hidden flex flex-col justify-between text-left min-h-[165px] sm:min-h-[195px] lg:min-h-0">
+        <div className="shrink-0 lg:w-[330px] xl:w-[360px] bg-stone-950 relative overflow-hidden flex flex-col justify-between text-left h-[155px] sm:h-[180px] lg:h-auto lg:min-h-0">
           <img
             id="opt-modal-img"
             src={selectedProductForOptions.image}
@@ -1132,12 +1132,15 @@ export default function OptionsModal() {
             }}
           />
 
-          <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/55 to-black/25 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/95 via-stone-950/45 to-black/30 pointer-events-none" />
+
+          {/* Mobil Tutamaç Çizgisi */}
+          <div className="lg:hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 w-10 h-1 rounded-full bg-white/45 pointer-events-none" />
 
           {/* Üst Rozetler */}
-          <div className="relative z-10 flex items-center justify-between gap-2 p-4 sm:p-5">
-            <span className="inline-flex items-center gap-1.5 bg-stone-900/75 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1.5 rounded-full border border-white/15 shadow-sm">
-              <i className="fa-regular fa-clock text-amber-400 text-[11px]"></i>
+          <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-4 pb-2 lg:p-5">
+            <span className="inline-flex items-center gap-1.5 bg-stone-950/65 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 lg:px-3 lg:py-1.5 rounded-full border border-white/15 shadow-sm">
+              <i className="fa-regular fa-clock text-amber-400 text-[10px] lg:text-[11px]"></i>
               <span>{prepBadgeText}</span>
             </span>
 
@@ -1145,16 +1148,40 @@ export default function OptionsModal() {
               <button
                 type="button"
                 onClick={() => dispatch(closeOptionsModal())}
-                className="lg:hidden w-8 h-8 rounded-xl bg-black/55 backdrop-blur-md hover:bg-black/75 text-white border border-white/20 flex items-center justify-center shadow-md cursor-pointer transition-colors"
+                className="lg:hidden w-8 h-8 rounded-full bg-black/55 backdrop-blur-md hover:bg-black/75 text-white border border-white/20 flex items-center justify-center shadow-md cursor-pointer transition-colors"
                 title="Kapat"
+                aria-label="Kapat"
               >
                 <i className="fa-solid fa-xmark text-sm"></i>
               </button>
             </div>
           </div>
 
-          {/* Alt Ürün Özeti ve Başlangıç Fiyatı Kartı */}
-          <div className="relative z-10 p-4 sm:p-5 pt-6 space-y-3 mt-auto">
+          {/* MOBİL KOMPAKT ALT ÖZET (Tek satırda ürün + fiyat, ferah boşluk) */}
+          <div className="lg:hidden relative z-10 px-4 pb-3.5 mt-auto flex items-end justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <h4 className="font-black text-lg text-white leading-tight tracking-tight drop-shadow-sm truncate">
+                {selectedProductForOptions.name}
+              </h4>
+              {(selectedProductForOptions.description || selectedProductForOptions.desc) && (
+                <p className="text-stone-200/85 text-[11.5px] leading-snug line-clamp-1">
+                  {selectedProductForOptions.description || selectedProductForOptions.desc}
+                </p>
+              )}
+            </div>
+
+            <div className="shrink-0 text-right bg-black/45 backdrop-blur-md border border-white/15 rounded-2xl px-3 py-1.5">
+              <span className="block text-[9.5px] font-bold text-stone-300 leading-none">
+                {portionBadgeLabel}
+              </span>
+              <span className="block text-base font-black text-[#FBBF24] leading-tight tracking-tight mt-0.5">
+                ₺{formatTrPrice(selectedProductForOptions.price)}
+              </span>
+            </div>
+          </div>
+
+          {/* MASAÜSTÜ ALT ÜRÜN ÖZETİ VE BAŞLANGIÇ FİYATI KARTI (AYNEN KORUNDU) */}
+          <div className="hidden lg:block relative z-10 p-5 pt-6 space-y-3 mt-auto">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white bg-emerald-600/85 backdrop-blur-md px-3 py-1 rounded-full shadow-xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-200"></span>
@@ -1163,13 +1190,13 @@ export default function OptionsModal() {
 
               <h4
                 id="opt-modal-title"
-                className="font-black text-xl sm:text-2xl lg:text-[26px] text-white leading-tight tracking-tight drop-shadow-sm"
+                className="font-black text-[26px] text-white leading-tight tracking-tight drop-shadow-sm"
               >
                 {selectedProductForOptions.name}
               </h4>
 
               {(selectedProductForOptions.description || selectedProductForOptions.desc) && (
-                <p className="text-stone-200/90 text-xs leading-relaxed line-clamp-2 lg:line-clamp-3">
+                <p className="text-stone-200/90 text-xs leading-relaxed line-clamp-3">
                   {selectedProductForOptions.description || selectedProductForOptions.desc}
                 </p>
               )}
@@ -1199,14 +1226,14 @@ export default function OptionsModal() {
         {/* SAĞ SİPARİŞ DÜZENLEME PANELİ                                      */}
         {/* ================================================================= */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#FAF9F7]">
-          {/* Üst Başlık */}
-          <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-stone-200/70 bg-white shrink-0 gap-3">
+          {/* Üst Başlık (Masaüstünde görünür; mobilde gereksiz yer kaplamaz) */}
+          <div className="hidden lg:flex items-center justify-between px-6 py-3.5 border-b border-stone-200/70 bg-white shrink-0 gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-sm shadow-sm shadow-amber-500/25 shrink-0">
                 <i className="fa-solid fa-utensils"></i>
               </span>
               <div className="min-w-0">
-                <h5 className="text-base sm:text-[17px] font-black text-stone-900 leading-tight truncate">
+                <h5 className="text-[17px] font-black text-stone-900 leading-tight truncate">
                   Siparişi Düzenle
                 </h5>
                 <p className="text-xs text-stone-500 font-medium truncate">
@@ -1218,17 +1245,40 @@ export default function OptionsModal() {
             <button
               type="button"
               onClick={() => dispatch(closeOptionsModal())}
-              className="hidden lg:flex w-9 h-9 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 text-stone-500 hover:text-stone-900 items-center justify-center shrink-0 cursor-pointer transition-colors"
+              className="flex w-9 h-9 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 text-stone-500 hover:text-stone-900 items-center justify-center shrink-0 cursor-pointer transition-colors"
               title="Kapat"
             >
               <i className="fa-solid fa-xmark text-sm"></i>
             </button>
           </div>
 
-          {/* MOBİL ADIM ÇUBUĞU (SADECE MOBİLDE GÖRÜNÜR: İÇERİK → SOSLAR → İÇECEK → EKSTRALAR) */}
+          {/* MOBİL ADIM ÇUBUĞU (FERAH, İLERLEME ÇİZGİLİ PROFESYONEL SEKMELER) */}
           {mobileSteps.length > 1 && (
-            <div className="lg:hidden shrink-0 px-3.5 py-2.5 bg-white border-b border-stone-200/70">
-              <div className="flex items-center gap-1.5">
+            <div className="lg:hidden shrink-0 bg-white border-b border-stone-200/80 px-4 pt-3 pb-2.5 space-y-2.5">
+              {/* Üst Adım Bilgisi + İlerleme Barı */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                  <span className="w-5 h-5 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center text-[10px]">
+                    <i className={mobileSteps[safeMobileStepIndex]?.icon || 'fa-solid fa-utensils'}></i>
+                  </span>
+                  <span>{mobileSteps[safeMobileStepIndex]?.label}</span>
+                </span>
+                <span className="text-[11px] font-bold text-stone-400">
+                  Adım {safeMobileStepIndex + 1} / {mobileSteps.length}
+                </span>
+              </div>
+
+              <div className="w-full h-1 bg-stone-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-300"
+                  style={{
+                    width: `${((safeMobileStepIndex + 1) / mobileSteps.length) * 100}%`,
+                  }}
+                />
+              </div>
+
+              {/* Tıklanabilir Temiz Sekme Çubuğu */}
+              <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${mobileSteps.length}, minmax(0, 1fr))` }}>
                 {mobileSteps.map((step, idx) => {
                   const isCurrent = idx === safeMobileStepIndex;
                   const isCompleted = idx < safeMobileStepIndex;
@@ -1237,25 +1287,17 @@ export default function OptionsModal() {
                       key={step.id}
                       type="button"
                       onClick={() => goToMobileStep(idx)}
-                      className={`flex-1 min-w-0 py-1.5 px-1.5 rounded-xl border text-[11px] font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                      className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer ${
                         isCurrent
-                          ? 'bg-amber-500 border-amber-500 text-white shadow-xs'
+                          ? 'bg-stone-900 text-white shadow-sm'
                           : isCompleted
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                          : 'bg-stone-50 border-stone-200/80 text-stone-500'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                          : 'bg-stone-100/80 text-stone-500 hover:text-stone-800'
                       }`}
                     >
-                      <span
-                        className={`w-4 h-4 rounded-full text-[9.5px] font-black flex items-center justify-center shrink-0 ${
-                          isCurrent
-                            ? 'bg-white/25 text-white'
-                            : isCompleted
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-stone-200/80 text-stone-600'
-                        }`}
-                      >
-                        {isCompleted ? <i className="fa-solid fa-check text-[8px]" /> : idx + 1}
-                      </span>
+                      {isCompleted && (
+                        <i className="fa-solid fa-check text-[9px] text-emerald-600 shrink-0" />
+                      )}
                       <span className="truncate">{step.label}</span>
                     </button>
                   );
@@ -1267,7 +1309,7 @@ export default function OptionsModal() {
           {/* Orta Sadeleştirilmiş İçerik */}
           <div
             ref={bodyScrollRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-3.5 sm:p-5 text-left touch-pan-y space-y-3.5"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar p-4 sm:p-5 text-left touch-pan-y space-y-4"
           >
             {/* ÇOKLU MENÜ SEÇİCİ (2, 3, 4 KİŞİLİK MENÜLERDE HER ÜRÜNÜ AYRI DÜZENLEME) */}
             {isMultiMenu && (
@@ -1741,7 +1783,7 @@ export default function OptionsModal() {
           {/* SABİT ALT BAR: MOBİL ADIM GEÇİŞİ / MASAÜSTÜ SEPETE EKLE        */}
           {/* =============================================================== */}
           {/* MOBİL ALT BAR (ARA ADIMLARDA GERİ + DEVAM ET; SON ADIMDA SEPETE EKLE) */}
-          <div className="flex lg:hidden shrink-0 px-3.5 py-3 bg-white border-t border-stone-200/80 z-10 items-center justify-between gap-2.5">
+          <div className="flex lg:hidden shrink-0 px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-stone-200/80 shadow-[0_-6px_24px_rgba(15,23,42,0.06)] z-10 items-center justify-between gap-2.5">
             {!isFirstMobileStep && (
               <button
                 type="button"
