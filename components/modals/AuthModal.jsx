@@ -1403,6 +1403,19 @@ export default function AuthModal() {
                       </div>
                     )}
 
+                    {/* Belirgin Spam / Gereksiz Klasörü Uyarısı */}
+                    <div className="bg-amber-50 border border-amber-300/90 text-amber-950 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2.5 shadow-2xs">
+                      <i className="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
+                      <div className="leading-snug">
+                        <strong className="block font-extrabold text-amber-950">
+                          Önemli: Spam / Gereksiz Klasörünü Kontrol Edin!
+                        </strong>
+                        <span className="text-[11px] text-amber-900">
+                          Onay kodu gelen kutunuzda görünmüyorsa lütfen <strong>Spam (Gereksiz / Önemsiz)</strong> klasörünüzü mutlaka kontrol ediniz.
+                        </span>
+                      </div>
+                    </div>
+
                     <form onSubmit={handleVerifyEmailCode} className="space-y-3">
                       <div>
                         <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide mb-1.5 text-center">
@@ -1784,6 +1797,19 @@ export default function AuthModal() {
                         </div>
                       )}
 
+                      {/* Belirgin Spam / Gereksiz Klasörü Uyarısı */}
+                      <div className="bg-amber-50 border border-amber-300/90 text-amber-950 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2.5 shadow-2xs">
+                        <i className="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
+                        <div className="leading-snug">
+                          <strong className="block font-extrabold text-amber-950">
+                            Önemli: Spam / Gereksiz Klasörünü Kontrol Edin!
+                          </strong>
+                          <span className="text-[11px] text-amber-900">
+                            Onay kodu gelen kutunuzda görünmüyorsa lütfen <strong>Spam (Gereksiz / Önemsiz)</strong> klasörünüzü mutlaka kontrol ediniz.
+                          </span>
+                        </div>
+                      </div>
+
                       <form onSubmit={handleGuestVerifyCode} className="space-y-3">
                         <div>
                           <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide mb-1.5 text-center">
@@ -1941,12 +1967,20 @@ export default function AuthModal() {
                       ) : (
                         /* Step 2: Code verification & new password */
                         <form onSubmit={handleConfirmPasswordReset} className="space-y-3.5">
-                          <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900">
-                            <p className="font-bold">
-                              {forgotResult?.name ? `Sn. ${forgotResult.name},` : 'Değerli Müşterimiz,'}
-                            </p>
-                            <p className="text-[11px] text-amber-800 mt-0.5">
-                              Lütfen <strong>{forgotInput}</strong> adresinize gönderilen 6 haneli kodu ve kullanmak istediğiniz yeni şifrenizi giriniz.
+                          <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900 space-y-1.5">
+                            <div>
+                              <p className="font-bold">
+                                {forgotResult?.name ? `Sn. ${forgotResult.name},` : 'Değerli Müşterimiz,'}
+                              </p>
+                              <p className="text-[11px] text-amber-800 mt-0.5">
+                                Lütfen <strong>{forgotInput}</strong> adresinize gönderilen 6 haneli kodu ve kullanmak istediğiniz yeni şifrenizi giriniz.
+                              </p>
+                            </div>
+                            <p className="text-[11px] font-bold text-amber-950 bg-amber-100/80 border border-amber-300/70 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">
+                              <i className="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i>
+                              <span>
+                                E-posta gelen kutunuzda görünmüyorsa lütfen <strong>Spam (Gereksiz / Önemsiz)</strong> klasörünüzü mutlaka kontrol ediniz.
+                              </span>
                             </p>
                           </div>
 
