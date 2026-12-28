@@ -91,6 +91,7 @@ export default function AuthModal() {
   const [regPhone, setRegPhone] = useState('');
   const [regNeighborhood, setRegNeighborhood] = useState(DEFAULT_NEIGHBORHOOD_NAME);
   const [regAddress, setRegAddress] = useState('');
+  const [regBlock, setRegBlock] = useState('');
   const [regFloor, setRegFloor] = useState('');
   const [regDoorNo, setRegDoorNo] = useState('');
   const [regCoords, setRegCoords] = useState(null);
@@ -147,6 +148,7 @@ export default function AuthModal() {
       setRegPassConfirm('');
       setShowRegPass(false);
       setRegMobileStep(1);
+      setRegBlock('');
       setRegFloor('');
       setRegDoorNo('');
       setRegCoords(null);
@@ -836,7 +838,8 @@ export default function AuthModal() {
     }
 
     const formattedPhone = formatTurkishPhoneInput(regPhone);
-    const floorDoorLabel = `Kat: ${regFloor.trim()}, Kapı/Daire: ${regDoorNo.trim()}`;
+    const regBlockPrefix = regBlock.trim() ? `Blok: ${regBlock.trim()}, ` : '';
+    const floorDoorLabel = `${regBlockPrefix}Kat: ${regFloor.trim()}, Kapı/Daire: ${regDoorNo.trim()}`;
     const addressWithFloorDoor = `${regAddress.trim()} (${floorDoorLabel})`;
     const fullRegAddress =
       regNeighborhood && regNeighborhood !== 'Diğer / Açık Adres'
@@ -904,6 +907,7 @@ export default function AuthModal() {
       setRegEmailStatus({ state: 'idle', message: '', suggestion: '' });
       setRegPhone('');
       setRegAddress('');
+      setRegBlock('');
       setRegFloor('');
       setRegDoorNo('');
       setRegCoords(null);
@@ -2405,10 +2409,10 @@ export default function AuthModal() {
 
                     {/* Satır 4, 5, 6, 7: Adres, Mesafe, Doğrulama & KVKK (Mobil: Adım 2 | Masaüstü: Her Zaman Görünür) */}
                     <div className={`${regMobileStep === 2 ? 'space-y-2.5' : 'hidden sm:block sm:space-y-2.5'}`}>
-                    {/* Satır 4: Açık Adres (GPS Destekli) + Manuel Kat & Kapı/Daire No */}
+                    {/* Satır 4: Açık Adres (GPS Destekli) + Manuel Blok, Kat & Kapı/Daire No */}
                     <div className="space-y-1.5">
                       <div className="grid grid-cols-12 gap-2 items-end">
-                        <div className="col-span-12 sm:col-span-6">
+                        <div className="col-span-12">
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <label className="block text-[11px] font-bold text-stone-700">
                               Açık Adres (Sokak, Bina) *
@@ -2462,7 +2466,21 @@ export default function AuthModal() {
                           />
                         </div>
 
-                        <div className="col-span-6 sm:col-span-3">
+                        <div className="col-span-4">
+                          <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                            Blok
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={20}
+                            value={regBlock}
+                            onChange={(e) => setRegBlock(e.target.value)}
+                            className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-amber-500 text-stone-800 shadow-2xs"
+                            placeholder="Örn: A Blok"
+                          />
+                        </div>
+
+                        <div className="col-span-4">
                           <label className="block text-[11px] font-bold text-stone-700 mb-1">
                             Kat *
                           </label>
@@ -2477,9 +2495,9 @@ export default function AuthModal() {
                           />
                         </div>
 
-                        <div className="col-span-6 sm:col-span-3">
+                        <div className="col-span-4">
                           <label className="block text-[11px] font-bold text-stone-700 mb-1">
-                            Kapı / Daire No *
+                            Kapı / Daire *
                           </label>
                           <input
                             type="text"

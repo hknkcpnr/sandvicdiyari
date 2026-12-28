@@ -41,14 +41,17 @@ function parseStoredCustomerAddress(rawAddress = '', customRegions = []) {
     text = bracketMatch[2].trim();
   }
 
+  let block = '';
   let floor = '';
   let doorNo = '';
   const floorDoorMatch = text.match(
-    /\s*\(Kat:\s*([^,)]+?)\s*,\s*(?:Kapı\/Daire|Kapı|Daire):\s*([^)]+?)\)\s*$/i
+    /\s*\((?:Blok:\s*([^,)]+?)\s*,\s*)?Kat:\s*([^,)]+?)\s*,\s*(?:Kapı\/Daire|Kapı|Daire):\s*([^)]+?)\)\s*$/i
   );
   if (floorDoorMatch) {
-    const rawFloor = floorDoorMatch[1].trim();
-    const rawDoor = floorDoorMatch[2].trim();
+    const rawBlock = (floorDoorMatch[1] || '').trim();
+    const rawFloor = (floorDoorMatch[2] || '').trim();
+    const rawDoor = (floorDoorMatch[3] || '').trim();
+    block = rawBlock === '-' ? '' : rawBlock;
     floor = rawFloor === '-' ? '' : rawFloor;
     doorNo = rawDoor === '-' ? '' : rawDoor;
     text = text.slice(0, floorDoorMatch.index).trim();
@@ -57,19 +60,22 @@ function parseStoredCustomerAddress(rawAddress = '', customRegions = []) {
   return {
     neighborhood,
     openAddress: text,
+    block,
     floor,
     doorNo
   };
 }
 
-function buildComposedAddress({ neighborhood, openAddress, floor, doorNo }) {
+function buildComposedAddress({ neighborhood, openAddress, block, floor, doorNo }) {
   const cleanNh = neighborhood || DEFAULT_NEIGHBORHOOD_NAME;
   const cleanOpen = String(openAddress || '').trim();
+  const cleanBlock = String(block || '').trim();
   const cleanFloor = String(floor || '').trim();
   const cleanDoor = String(doorNo || '').trim();
   const base = cleanOpen ? `[${cleanNh}] ${cleanOpen}` : `[${cleanNh}]`;
-  if (!cleanFloor && !cleanDoor) return base;
-  return `${base} (Kat: ${cleanFloor || '-'}, Kapı/Daire: ${cleanDoor || '-'})`;
+  if (!cleanBlock && !cleanFloor && !cleanDoor) return base;
+  const blockPart = cleanBlock ? `Blok: ${cleanBlock}, ` : '';
+  return `${base} (${blockPart}Kat: ${cleanFloor || '-'}, Kapı/Daire: ${cleanDoor || '-'})`;
 }
 
 export default function ProfileModal() {
@@ -93,6 +99,7 @@ export default function ProfileModal() {
   });
   const [profNeighborhood, setProfNeighborhood] = useState(DEFAULT_NEIGHBORHOOD_NAME);
   const [profOpenAddress, setProfOpenAddress] = useState('');
+  const [profBlock, setProfBlock] = useState('');
   const [profFloor, setProfFloor] = useState('');
   const [profDoorNo, setProfDoorNo] = useState('');
   const [profileCoords, setProfileCoords] = useState(null);
@@ -123,6 +130,7 @@ export default function ProfileModal() {
     );
     setProfNeighborhood(parsed.neighborhood);
     setProfOpenAddress(parsed.openAddress);
+    setProfBlock(parsed.block || '');
     setProfFloor(parsed.floor);
     setProfDoorNo(parsed.doorNo);
     setProfileCoords(null);
@@ -226,10 +234,11 @@ export default function ProfileModal() {
       buildComposedAddress({
         neighborhood: profNeighborhood,
         openAddress: profOpenAddress,
+        block: profBlock,
         floor: profFloor,
         doorNo: profDoorNo
       }),
-    [profNeighborhood, profOpenAddress, profFloor, profDoorNo]
+    [profNeighborhood, profOpenAddress, profBlock, profFloor, profDoorNo]
   );
 
   if (!isProfileModalOpen || !currentUser) return null;
@@ -867,7 +876,25 @@ export default function ProfileModal() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Blok
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={20}
+                          disabled={isGuestAccount}
+                          value={profBlock}
+                          onChange={(e) => {
+                            setProfBlock(e.target.value);
+                            setProfileError('');
+                            setProfileSuccess('');
+                          }}
+                          placeholder="Örn: A Blok"
+                          className="w-full bg-stone-50 focus:bg-white disabled:opacity-60 border border-stone-200 focus:border-amber-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-stone-900 focus:outline-none"
+                        />
+                      </div>
                       <div>
                         <label className="block text-[11px] font-bold text-stone-700 mb-1">
                           Kat
@@ -883,12 +910,12 @@ export default function ProfileModal() {
                             setProfileSuccess('');
                           }}
                           placeholder="Örn: 3"
-                          className="w-full bg-stone-50 focus:bg-white disabled:opacity-60 border border-stone-200 focus:border-amber-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-stone-900 focus:outline-none"
+                          className="w-full bg-stone-50 focus:bg-white disabled:opacity-60 border border-stone-200 focus:border-amber-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-stone-900 focus:outline-none"
                         />
                       </div>
                       <div>
                         <label className="block text-[11px] font-bold text-stone-700 mb-1">
-                          Kapı / Daire No
+                          Kapı / Daire
                         </label>
                         <input
                           type="text"
@@ -901,7 +928,7 @@ export default function ProfileModal() {
                             setProfileSuccess('');
                           }}
                           placeholder="Örn: 19"
-                          className="w-full bg-stone-50 focus:bg-white disabled:opacity-60 border border-stone-200 focus:border-amber-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-stone-900 focus:outline-none"
+                          className="w-full bg-stone-50 focus:bg-white disabled:opacity-60 border border-stone-200 focus:border-amber-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-stone-900 focus:outline-none"
                         />
                       </div>
                     </div>

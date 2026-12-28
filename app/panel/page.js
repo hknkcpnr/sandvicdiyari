@@ -3719,11 +3719,11 @@ export default function AdminDashboardPage() {
                                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-stone-600 hover:text-blue-700 text-[11px] font-medium min-w-0 max-w-full"
+                                  className="inline-flex items-start gap-1 text-stone-600 hover:text-blue-700 text-[11px] font-medium min-w-0 max-w-full leading-snug"
                                   title={`Haritada Aç: ${order.address}`}
                                 >
-                                  <i className="fa-solid fa-location-dot text-blue-500 text-[10px] shrink-0"></i>
-                                  <span className="truncate max-w-[240px] sm:max-w-md">{order.address}</span>
+                                  <i className="fa-solid fa-location-dot text-blue-500 text-[10px] mt-0.5 shrink-0"></i>
+                                  <span className="break-words">{order.address}</span>
                                 </a>
                               )}
 
@@ -3847,8 +3847,8 @@ export default function AdminDashboardPage() {
                               ))}
                             </div>
 
-                            {/* Onay Türü & Gerçek Müşteri Notu */}
-                            <div className="flex flex-wrap items-center gap-2">
+                            {/* Onay Türü (E-Posta / WhatsApp / Telefon) & Gerçek Müşteri Notu — Alta Doğru Sıralı */}
+                            <div className="flex flex-col items-start gap-1.5 pt-0.5">
                               <span
                                 className={`inline-flex items-center gap-1.5 border rounded-xl px-2.5 py-1 text-[11px] font-bold ${approvalInfo.approvalClass}`}
                                 title="Sipariş Onay Türü"
@@ -3858,9 +3858,9 @@ export default function AdminDashboardPage() {
                               </span>
 
                               {cleanCustomerNote && (
-                                <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-1 text-xs text-amber-900 font-semibold max-w-full">
-                                  <i className="fa-solid fa-comment-dots text-amber-600 text-[11px] shrink-0"></i>
-                                  <span className="truncate">{cleanCustomerNote}</span>
+                                <div className="inline-flex items-start gap-2 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-1 text-xs text-amber-900 font-semibold max-w-full">
+                                  <i className="fa-solid fa-comment-dots text-amber-600 text-[11px] mt-0.5 shrink-0"></i>
+                                  <span className="break-words">{cleanCustomerNote}</span>
                                 </div>
                               )}
                             </div>

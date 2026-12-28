@@ -26,6 +26,7 @@ export default function CheckoutModal() {
   const [phone, setPhone] = useState('');
   const [neighborhood, setNeighborhood] = useState(DEFAULT_NEIGHBORHOOD_NAME);
   const [address, setAddress] = useState('');
+  const [block, setBlock] = useState('');
   const [floor, setFloor] = useState('');
   const [doorNo, setDoorNo] = useState('');
   const [notes, setNotes] = useState('');
@@ -82,14 +83,17 @@ export default function CheckoutModal() {
       text = bracketMatch[2].trim();
     }
 
+    let parsedBlock = '';
     let parsedFloor = '';
     let parsedDoor = '';
     const floorDoorMatch = text.match(
-      /\s*\(Kat:\s*([^,)]+?)\s*,\s*(?:Kapı\/Daire|Kapı|Daire):\s*([^)]+?)\)\s*$/i
+      /\s*\((?:Blok:\s*([^,)]+?)\s*,\s*)?Kat:\s*([^,)]+?)\s*,\s*(?:Kapı\/Daire|Kapı|Daire):\s*([^)]+?)\)\s*$/i
     );
     if (floorDoorMatch) {
-      const rawFloor = floorDoorMatch[1].trim();
-      const rawDoor = floorDoorMatch[2].trim();
+      const rawBlock = (floorDoorMatch[1] || '').trim();
+      const rawFloor = (floorDoorMatch[2] || '').trim();
+      const rawDoor = (floorDoorMatch[3] || '').trim();
+      parsedBlock = rawBlock === '-' ? '' : rawBlock;
       parsedFloor = rawFloor === '-' ? '' : rawFloor;
       parsedDoor = rawDoor === '-' ? '' : rawDoor;
       text = text.slice(0, floorDoorMatch.index).trim();
@@ -98,6 +102,7 @@ export default function CheckoutModal() {
     return {
       neighborhood: parsedNeighborhood,
       street: text,
+      block: parsedBlock,
       floor: parsedFloor,
       doorNo: parsedDoor
     };
@@ -111,6 +116,7 @@ export default function CheckoutModal() {
       setPhone(formatTurkishPhoneInput(currentUser.phone || ''));
       setNeighborhood(parsed.neighborhood);
       setAddress(parsed.street);
+      setBlock(parsed.block);
       setFloor(parsed.floor);
       setDoorNo(parsed.doorNo);
       setSavedMemberAddress(hasSaved ? parsed : null);
@@ -121,6 +127,7 @@ export default function CheckoutModal() {
       setPhone('');
       setNeighborhood(DEFAULT_NEIGHBORHOOD_NAME);
       setAddress('');
+      setBlock('');
       setFloor('');
       setDoorNo('');
       setSavedMemberAddress(null);
@@ -139,6 +146,7 @@ export default function CheckoutModal() {
   const handleSwitchToDifferentAddress = () => {
     setUseDifferentAddress(true);
     setAddress('');
+    setBlock('');
     setFloor('');
     setDoorNo('');
     setCustomerCoords(null);
@@ -153,6 +161,7 @@ export default function CheckoutModal() {
     setPhone(formatTurkishPhoneInput(currentUser?.phone || ''));
     setNeighborhood(savedMemberAddress.neighborhood);
     setAddress(savedMemberAddress.street);
+    setBlock(savedMemberAddress.block || '');
     setFloor(savedMemberAddress.floor);
     setDoorNo(savedMemberAddress.doorNo);
     setCustomerCoords(null);
@@ -523,9 +532,10 @@ export default function CheckoutModal() {
     setErrorMsg('');
 
     try {
+      const blockPart = block.trim() ? `Blok: ${block.trim()}, ` : '';
       const floorDoorSuffix =
-        floor.trim() || doorNo.trim()
-          ? ` (Kat: ${floor.trim() || '-'}, Kapı/Daire: ${doorNo.trim() || '-'})`
+        block.trim() || floor.trim() || doorNo.trim()
+          ? ` (${blockPart}Kat: ${floor.trim() || '-'}, Kapı/Daire: ${doorNo.trim() || '-'})`
           : '';
       const fullAddress = `[${neighborhood}] ${address.trim()}${floorDoorSuffix}`;
       const isGuestMode = Boolean(currentUser?.isGuest);
@@ -814,9 +824,9 @@ export default function CheckoutModal() {
                       </div>
                       <p className="text-xs sm:text-sm font-bold text-stone-800 mt-1 leading-snug break-words">
                         {address}
-                        {(floor.trim() || doorNo.trim()) && (
+                        {(block.trim() || floor.trim() || doorNo.trim()) && (
                           <span className="text-stone-500 font-semibold">
-                            {' '}• Kat: {floor.trim() || '-'}, Daire: {doorNo.trim() || '-'}
+                            {' '}• {block.trim() ? `Blok: ${block.trim()}, ` : ''}Kat: {floor.trim() || '-'}, Daire: {doorNo.trim() || '-'}
                           </span>
                         )}
                       </p>
@@ -1018,7 +1028,7 @@ export default function CheckoutModal() {
 
               <div className="space-y-2">
                 <div className="grid grid-cols-12 gap-2.5 items-end">
-                  <div className="col-span-12 sm:col-span-6">
+                  <div className="col-span-12">
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <label className="block text-[11px] font-bold text-stone-700 uppercase tracking-wide">
                         Açık Adres (Sokak, Cadde, Bina No) <span className="text-rose-500">*</span>
@@ -1058,7 +1068,22 @@ export default function CheckoutModal() {
                     />
                   </div>
 
-                  <div className="col-span-6 sm:col-span-3">
+                  <div className="col-span-4">
+                    <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
+                      Blok
+                    </label>
+                    <input
+                      type="text"
+                      id="order-block"
+                      maxLength={20}
+                      value={block}
+                      onChange={(e) => setBlock(e.target.value)}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                      placeholder="Örn: A Blok"
+                    />
+                  </div>
+
+                  <div className="col-span-4">
                     <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
                       Kat <span className="text-rose-500">*</span>
                     </label>
@@ -1069,14 +1094,14 @@ export default function CheckoutModal() {
                       maxLength={20}
                       value={floor}
                       onChange={(e) => setFloor(e.target.value)}
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
                       placeholder="Örn: 3 / Zemin"
                     />
                   </div>
 
-                  <div className="col-span-6 sm:col-span-3">
+                  <div className="col-span-4">
                     <label className="block text-[11px] font-bold text-stone-700 uppercase mb-1 tracking-wide">
-                      Kapı / Daire No <span className="text-rose-500">*</span>
+                      Kapı / Daire <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1085,7 +1110,7 @@ export default function CheckoutModal() {
                       maxLength={20}
                       value={doorNo}
                       onChange={(e) => setDoorNo(e.target.value)}
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
+                      className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-brand-500 font-medium text-stone-800"
                       placeholder="Örn: Daire 7"
                     />
                   </div>
