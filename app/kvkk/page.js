@@ -1,15 +1,28 @@
 import Link from 'next/link';
+import { getServerSiteSettings } from '@/lib/seoServer';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'KVKK Aydınlatma Metni, Gizlilik ve Sipariş Koşulları | Sandviç Diyarı',
+  title: 'KVKK, Ön Bilgilendirme, Mesafeli Satış ve Çerez Politikası | Sandviç Diyarı',
   description:
-    'Sandviç Diyarı Torbalı 6698 sayılı KVKK Aydınlatma Metni, Gizlilik ve Çerez Politikası, Mesafeli Satış ve İptal-İade Koşulları.',
+    'Sandviç Diyarı Torbalı 6698 sayılı KVKK Aydınlatma Metni, Ön Bilgilendirme Formu, Mesafeli Satış Sözleşmesi, Çerez Politikası, İptal-İade Koşulları ve 6563 sayılı ETK İşletme Künyesi.',
   alternates: {
     canonical: '/kvkk',
   },
 };
 
-export default function KvkkPage() {
+export default async function KvkkPage() {
+  const settings = await getServerSiteSettings();
+  const businessTitle = settings.legalBusinessTitle || settings.storeName || 'Sandviç Diyarı';
+  const storeAddress =
+    settings.storeAddress || 'Torbalı Mahallesi Hüseyin Kurtuldu Sokak No:32, Torbalı / İZMİR';
+  const storePhone = settings.storePhone || '0 232 856 81 21 / 0 552 104 55 35';
+  const taxOffice = settings.legalTaxOffice || 'Torbalı Vergi Dairesi';
+  const taxNumber = settings.legalTaxNumber || '';
+  const mersisNumber = settings.legalMersisNumber || '';
+  const legalEmail = settings.legalEmail || 'aykuttkanal@gmail.com';
+
   return (
     <main className="min-h-screen bg-[#faf9f7] text-stone-800 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -22,24 +35,36 @@ export default function KvkkPage() {
             <i className="fa-solid fa-arrow-left text-xs"></i>
             <span>Ana Sayfaya Dön</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
             <a
               href="#kvkk"
               className="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100 transition-colors"
             >
-              KVKK Aydınlatma
+              KVKK
             </a>
             <a
-              href="#gizlilik"
+              href="#on-bilgilendirme"
               className="px-3 py-1.5 rounded-lg bg-white text-stone-700 border border-stone-200 hover:bg-stone-100 transition-colors"
             >
-              Gizlilik &amp; Çerez
+              Ön Bilgilendirme
             </a>
             <a
               href="#mesafeli-satis"
               className="px-3 py-1.5 rounded-lg bg-white text-stone-700 border border-stone-200 hover:bg-stone-100 transition-colors"
             >
-              Sipariş &amp; İptal Koşulları
+              Mesafeli Satış &amp; İptal
+            </a>
+            <a
+              href="#gizlilik"
+              className="px-3 py-1.5 rounded-lg bg-white text-stone-700 border border-stone-200 hover:bg-stone-100 transition-colors"
+            >
+              Çerez Politikası
+            </a>
+            <a
+              href="#kunye"
+              className="px-3 py-1.5 rounded-lg bg-white text-stone-700 border border-stone-200 hover:bg-stone-100 transition-colors"
+            >
+              İşletme Künyesi
             </a>
           </div>
         </div>
@@ -52,17 +77,18 @@ export default function KvkkPage() {
             </div>
             <div>
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">
-                Sandviç Diyarı Torbalı • Yasal Bilgilendirme
+                {businessTitle} • Yasal Bilgilendirme Merkezi
               </p>
               <h1 className="text-2xl sm:text-3xl font-black text-stone-900 leading-tight">
-                KVKK, Gizlilik ve Sipariş Koşulları
+                KVKK, Ön Bilgilendirme ve Mesafeli Satış Koşulları
               </h1>
             </div>
           </div>
           <p className="text-sm text-stone-600 leading-relaxed">
-            Müşterilerimizin kişisel verilerinin güvenliği ve şeffaf sipariş deneyimi önceliğimizdir.
-            Bu sayfada 6698 sayılı Kişisel Verilerin Korunması Kanunu (&ldquo;KVKK&rdquo;) aydınlatma metnimizi,
-            gizlilik/çerez politikamızı ve sipariş-iptal koşullarımızı inceleyebilirsiniz.
+            6698 sayılı Kişisel Verilerin Korunması Kanunu (&ldquo;KVKK&rdquo;), 6502 sayılı Tüketicinin
+            Korunması Hakkında Kanun ve 6563 sayılı Elektronik Ticaretin Düzenlenmesi Hakkında Kanun
+            kapsamındaki tüm aydınlatma metinlerimizi, sözleşmelerimizi ve işletme künye bilgilerimizi
+            bu sayfada şeffaf biçimde inceleyebilirsiniz.
           </p>
         </header>
 
@@ -79,15 +105,15 @@ export default function KvkkPage() {
           </h2>
           <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
             <p>
-              <strong>Veri Sorumlusu:</strong> 6698 sayılı Kişisel Verilerin Korunması Kanunu uyarınca
-              kişisel verileriniz, veri sorumlusu sıfatıyla <strong>Sandviç Diyarı</strong> (Torbalı
-              Mahallesi Hüseyin Kurtuldu Sokak No:32, Torbalı / İZMİR) tarafından aşağıda açıklanan
-              kapsamda işlenmektedir.
+              <strong>Veri Sorumlusu:</strong> 6698 sayılı KVKK uyarınca kişisel verileriniz, veri
+              sorumlusu sıfatıyla <strong>{businessTitle}</strong> ({storeAddress}) tarafından
+              aşağıda açıklanan kapsamda işlenmektedir.
             </p>
             <p>
               <strong>İşlenen Kişisel Veriler ve Amaçları:</strong> Siparişlerinizin hazırlanması,
-              teslimat bölgesinin doğrulanması, kapınıza ulaştırılması ve gerekli hallerde e-posta veya
-              WhatsApp/telefon üzerinden onay ve bilgilendirme yapılması amacıyla yalnızca{' '}
+              teslimat bölgesinin doğrulanması, kapınıza ulaştırılması, yasal fatura/fiş düzenlenmesi
+              ve gerekli hallerde e-posta veya WhatsApp/telefon üzerinden onay ve bilgilendirme
+              yapılması amacıyla yalnızca{' '}
               <em>
                 Ad-Soyad, Telefon Numarası, E-posta Adresi, Teslimat Adresi (ve isteğe bağlı konum
                 doğrulama bilgisi) ile Sipariş İçeriğiniz
@@ -100,31 +126,114 @@ export default function KvkkPage() {
               fiziksel POS cihazı aracılığıyla tahsil edilir.
             </p>
             <p>
-              <strong>Verilerin Aktarımı ve Saklanması:</strong> Kişisel verileriniz, siparişin
-              hazırlanması ve teslimatı dışında üçüncü kişilerle veya reklam/pazarlama firmalarıyla
-              paylaşılmaz. Veriler SSL/TLS şifrelemesi, tek yönlü parola özetleme (Scrypt + Salt) ve
-              yetkilendirme kontrolleriyle korunan sunucularda muhafaza edilir.
+              <strong>Verilerin Aktarımı ve Saklanması:</strong> Kişisel verileriniz, yalnızca
+              siparişin hazırlanması ve kurye teslimatı amacıyla ve kanunen yetkili kamu kurumlarının
+              talebi halinde aktarılabilir; izinsiz reklam veya pazarlama firmalarıyla paylaşılmaz.
+              Veriler SSL/TLS şifrelemesi, tek yönlü parola özetleme (Scrypt + Salt) ve yetkilendirme
+              kontrolleriyle korunan sunucularda muhafaza edilir.
             </p>
             <p>
               <strong>KVKK Madde 11 Kapsamındaki Haklarınız:</strong> Kanunun 11. maddesi uyarınca
               kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini veya
               silinmesini isteme haklarına sahipsiniz. Taleplerinizi{' '}
-              <strong>0 552 104 55 35</strong> numaralı hattımızdan veya şube adresimizden bize
-              iletebilirsiniz.
+              <strong>{legalEmail}</strong> e-posta adresimizden veya <strong>{storePhone}</strong>{' '}
+              hatlarımızdan bize iletebilirsiniz.
             </p>
           </div>
         </section>
 
-        {/* 2. Gizlilik ve Çerez Politikası */}
+        {/* 2. Ön Bilgilendirme Formu */}
+        <section
+          id="on-bilgilendirme"
+          className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4 scroll-mt-6"
+        >
+          <h2 className="text-xl font-extrabold text-stone-900 flex items-center gap-2">
+            <span className="w-7 h-7 rounded-lg bg-sky-600 text-white text-xs font-black flex items-center justify-center">
+              2
+            </span>
+            <span>Ön Bilgilendirme Formu (6502 Sayılı Kanun)</span>
+          </h2>
+          <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
+            <p>
+              <strong>Satıcı Bilgileri:</strong> {businessTitle} &bull; {storeAddress} &bull; Tel:{' '}
+              {storePhone} &bull; E-Posta: {legalEmail}
+              {taxNumber ? ` • ${taxOffice} / VKN: ${taxNumber}` : ''}
+            </p>
+            <p>
+              <strong>Sözleşme Konusu Ürünler ve Fiyatlandırma:</strong> Sitede yer alan tüm sandviç,
+              menü, atıştırmalık ve içecek fiyatları Türk Lirası (₺) cinsinden olup{' '}
+              <strong>tüm vergiler (KDV) dahildir</strong>. Sipariş edilen ürünlerin adet, içerik ve
+              toplam tutarı onay öncesi sepet ve sipariş özetinde açıkça gösterilir.
+            </p>
+            <p>
+              <strong>Teslimat Ücreti ve Süresi:</strong> Paket servis kapsamındaki bölgelerimiz için{' '}
+              <strong>teslimat ücretsizdir</strong>. Siparişler çalışma saatleri içinde (10:00 &ndash;
+              03:00) ortalama <strong>25 &ndash; 45 dakika</strong> içerisinde teslimat adresine
+              ulaştırılır.
+            </p>
+            <p>
+              <strong>Ödeme Yöntemi:</strong> Ödemeler teslimat sırasında alıcının seçimine göre{' '}
+              <strong>Kapıda Nakit</strong> veya <strong>Kapıda Kredi/Banka Kartı (POS)</strong> ile
+              yapılır.
+            </p>
+          </div>
+        </section>
+
+        {/* 3. Mesafeli Satış Sözleşmesi & İptal / İade Koşulları */}
+        <section
+          id="mesafeli-satis"
+          className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4 scroll-mt-6"
+        >
+          <h2 className="text-xl font-extrabold text-stone-900 flex items-center gap-2">
+            <span className="w-7 h-7 rounded-lg bg-amber-600 text-white text-xs font-black flex items-center justify-center">
+              3
+            </span>
+            <span>Mesafeli Satış Sözleşmesi ve İptal / İade Koşulları</span>
+          </h2>
+          <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
+            <p>
+              <strong>Sözleşmenin Kurulması:</strong> Alıcı, internet sitesi üzerinden sepetini
+              oluşturup Ön Bilgilendirme Formu ile işbu Mesafeli Satış Sözleşmesi&apos;ni elektronik
+              ortamda onayladığında satış sözleşmesi kurulmuş sayılır (ödemenin kapıda yapılması bu
+              niteliği değiştirmez).
+            </p>
+            <p>
+              <strong>Teslimat Saatleri ve Bölgeleri:</strong> Paket servisimiz İzmir Torbalı
+              bölgelerine her gün <strong>10:00 &ndash; 03:00</strong> saatleri arasında hizmet
+              vermektedir. Uzak bölgeler için geçerli minimum sepet tutarları sipariş aşamasında şeffaf
+              biçimde gösterilir.
+            </p>
+            <p>
+              <strong>Sipariş İptali ve Değişiklik:</strong> Siparişiniz mutfakta hazırlanmaya
+              başlamadan önce telefon veya WhatsApp hattımız üzerinden ücretsiz olarak iptal
+              edilebilir veya değiştirilebilir.
+            </p>
+            <p>
+              <strong>14 Günlük Cayma Hakkı İstisnası (Taze Gıda Ürünleri):</strong> 6502 sayılı
+              Tüketicinin Korunması Hakkında Kanun ve <em>Mesafeli Sözleşmeler Yönetmeliği Madde 15/ç</em>{' '}
+              uyarınca, çabuk bozulabilen veya son kullanma tarihi geçebilecek nitelikteki{' '}
+              <strong>taze hazırlanan gıda/yemek siparişlerinde 14 günlük cayma hakkı uygulanmaz</strong>.
+              Hazırlığa alınmış veya teslim edilmiş taze gıda ürünlerinde keyfi iade yapılamaz.
+            </p>
+            <p>
+              <strong>Kusurlu, Eksik veya Yanlış Ürün Telafisi:</strong> Teslimat anında eksik, yanlış
+              veya hasarlı ürün tespit edilmesi halinde alıcı aynı gün iletişim hatlarımızdan bildirimde
+              bulunabilir; mağduriyet en hızlı şekilde yeni ürün gönderimi veya ücret iadesiyle
+              giderilir. Uyuşmazlıklarda Torbalı / İzmir Tüketici Hakem Heyetleri yetkilidir.
+            </p>
+          </div>
+        </section>
+
+        {/* 4. Gizlilik ve Çerez Politikası */}
         <section
           id="gizlilik"
           className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4 scroll-mt-6"
         >
           <h2 className="text-xl font-extrabold text-stone-900 flex items-center gap-2">
             <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center">
-              2
+              4
             </span>
-            <span>Gizlilik, Veri Güvenliği ve Çerez Politikası</span>
+            <span>Gizlilik, Veri Güvenliği ve Çerez (Cookie) Politikası</span>
           </h2>
           <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
             <p>
@@ -148,49 +257,16 @@ export default function KvkkPage() {
           </div>
         </section>
 
-        {/* 3. Sipariş, Teslimat ve İptal Koşulları */}
+        {/* 5. 6563 Sayılı ETK İşletme Künyesi & Ticari İleti */}
         <section
-          id="mesafeli-satis"
-          className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4 scroll-mt-6"
-        >
-          <h2 className="text-xl font-extrabold text-stone-900 flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-amber-600 text-white text-xs font-black flex items-center justify-center">
-              3
-            </span>
-            <span>Sipariş, Teslimat ve İptal / İade Koşulları</span>
-          </h2>
-          <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
-            <p>
-              <strong>Teslimat Saatleri ve Bölgeleri:</strong> Paket servisimiz İzmir Torbalı
-              bölgelerine her gün <strong>10:00 &ndash; 03:00</strong> saatleri arasında hizmet
-              vermektedir. Uzak bölgeler için geçerli minimum sepet tutarları sipariş aşamasında şeffaf
-              biçimde gösterilir.
-            </p>
-            <p>
-              <strong>Sipariş İptali ve Değişiklik:</strong> Siparişiniz mutfakta hazırlanmaya
-              başlamadan önce telefon/WhatsApp hattımızdan ücretsiz olarak iptal edilebilir veya
-              güncellenebilir.
-            </p>
-            <p>
-              <strong>Gıda Ürünlerinde Cayma Hakkı ve Telafi:</strong> 6502 sayılı Tüketicinin
-              Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği uyarınca çabuk bozulabilen
-              taze hazırlanan gıda ürünlerinde hazırlık sonrası cayma hakkı bulunmamaktadır. Ancak
-              eksik, yanlış veya hasarlı teslim edilen her siparişte hızlı telafi veya ücret iadesi
-              sağlanır.
-            </p>
-          </div>
-        </section>
-
-        {/* 4. Ticari Elektronik İleti & Veri Sorumlusu İletişim */}
-        <section
-          id="ticari-ileti"
+          id="kunye"
           className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4 scroll-mt-6"
         >
           <h2 className="text-xl font-extrabold text-stone-900 flex items-center gap-2">
             <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-black flex items-center justify-center">
-              4
+              5
             </span>
-            <span>Ticari Elektronik İleti (6563 Sayılı ETK) ve Başvuru Kanalları</span>
+            <span>İşletme Künye Bilgileri (6563 Sayılı ETK) ve Ticari İleti</span>
           </h2>
           <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
             <p>
@@ -200,22 +276,30 @@ export default function KvkkPage() {
               SMS/e-posta gönderimi yapılmaz.
             </p>
             <div className="rounded-2xl bg-stone-50 border border-stone-200/80 p-4 text-xs sm:text-sm space-y-1.5">
-              <p className="font-extrabold text-stone-900">Veri Sorumlusu &amp; İletişim Künyesi</p>
-              <p><strong>İşletme:</strong> Sandviç Diyarı (Torbalı / İzmir)</p>
-              <p><strong>Adres:</strong> Torbalı Mahallesi Hüseyin Kurtuldu Sokak No:32, Torbalı / İZMİR</p>
-              <p><strong>Telefon:</strong> 0 232 856 81 21 &bull; Alo Paket: 0 552 104 55 35</p>
-              <p><strong>Web:</strong> https://sandvicdiyarı.com.tr</p>
+              <p className="font-extrabold text-stone-900">Resmi İşletme &amp; Veri Sorumlusu Künyesi</p>
+              <p><strong>İşletme Unvanı:</strong> {businessTitle}</p>
+              <p><strong>Açık İş Yeri Adresi:</strong> {storeAddress}</p>
+              <p>
+                <strong>Vergi Dairesi{taxNumber ? ' / Vergi No' : ''}:</strong> {taxOffice}
+                {taxNumber ? ` — ${taxNumber}` : ''}
+              </p>
+              {mersisNumber && (
+                <p><strong>MERSİS No:</strong> {mersisNumber}</p>
+              )}
+              <p><strong>Telefon:</strong> {storePhone}</p>
+              <p><strong>E-Posta:</strong> {legalEmail}</p>
+              <p><strong>Web Sitesi:</strong> https://sandvicdiyarı.com.tr</p>
             </div>
           </div>
         </section>
 
         {/* Alt İletişim */}
-        <footer className="text-center text-xs text-stone-500 pt-2 pb-6 space-y-2">
+        <footer className="text-center text-xs text-stone-500 pt-2 pb-6 space-y-1.5">
           <p className="font-semibold text-stone-700">
-            Sandviç Diyarı &bull; Torbalı Mahallesi Hüseyin Kurtuldu Sokak No:32, Torbalı / İZMİR
+            {businessTitle} &bull; {storeAddress}
           </p>
           <p>
-            Sabit Hat: 0 232 856 81 21 &bull; Alo Paket: 0 552 104 55 35
+            Tel: {storePhone} &bull; E-Posta: {legalEmail}
           </p>
         </footer>
       </div>

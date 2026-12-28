@@ -37,8 +37,19 @@ export default function CheckoutModal() {
   const restaurantStatus = getRestaurantStatus();
   const [orderPause, setOrderPause] = useState({ paused: false });
   const [whatsappApprovalPhone, setWhatsappApprovalPhone] = useState('0552 104 55 35');
+  const [acceptedContracts, setAcceptedContracts] = useState(false);
+  const [contractPreviewTab, setContractPreviewTab] = useState(null); // 'preinfo' | 'distance' | null
+  const [legalSellerInfo, setLegalSellerInfo] = useState({
+    businessTitle: 'Sandviç Diyarı',
+    address: 'Torbalı Mah. Hüseyin Kurtuldu Sok. No:32 Torbalı/İZMİR',
+    phone: '0232 856 81 21 / 0552 104 55 35',
+    taxOffice: 'Torbalı Vergi Dairesi',
+    taxNumber: '',
+    mersisNumber: '',
+    email: 'aykuttkanal@gmail.com'
+  });
 
-  // Yönetici sipariş alımını geçici durdurduysa ve dinamik WhatsApp onay numarasını çek
+  // Yönetici sipariş alımını geçici durdurduysa ve dinamik WhatsApp / yasal künye bilgilerini çek
   useEffect(() => {
     if (!isCheckoutModalOpen) return;
     let cancelled = false;
@@ -51,6 +62,15 @@ export default function CheckoutModal() {
             if (j.data.whatsappApprovalPhone) {
               setWhatsappApprovalPhone(j.data.whatsappApprovalPhone);
             }
+            setLegalSellerInfo((prev) => ({
+              businessTitle: j.data.legalBusinessTitle || j.data.storeName || prev.businessTitle,
+              address: j.data.storeAddress || prev.address,
+              phone: j.data.storePhone || prev.phone,
+              taxOffice: j.data.legalTaxOffice || prev.taxOffice,
+              taxNumber: j.data.legalTaxNumber || '',
+              mersisNumber: j.data.legalMersisNumber || '',
+              email: j.data.legalEmail || prev.email
+            }));
           }
         })
         .catch(() => { });
@@ -142,6 +162,8 @@ export default function CheckoutModal() {
     setCustomerCoords(null);
     setGpsError('');
     setConfirmationMethod('whatsapp');
+    setAcceptedContracts(false);
+    setContractPreviewTab(null);
   }, [currentUser, isCheckoutModalOpen]);
 
   const isRegisteredMember = Boolean(currentUser && !currentUser.isGuest);
@@ -528,6 +550,13 @@ export default function CheckoutModal() {
     if (isOutOfRange) {
       setErrorMsg(
         `Adresiniz dükkanımıza yaklaşık ${deliveryQuote.distanceKm} km uzaklıkta. Paket servis yalnızca ${deliveryQuote.maxKm} km'ye kadar yapılmaktadır.`
+      );
+      return;
+    }
+
+    if (!acceptedContracts) {
+      setErrorMsg(
+        'Siparişi onaylamadan önce Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi onay kutucuğunu işaretlemeniz gerekmektedir.'
       );
       return;
     }
@@ -1199,30 +1228,57 @@ export default function CheckoutModal() {
             </div>
           </div>
 
-          <p className="text-[11px] text-stone-500 flex items-start gap-1.5 px-1 leading-relaxed">
-            <i className="fa-solid fa-shield-halved text-emerald-600 mt-0.5 shrink-0"></i>
-            <span>
-              Siparişi onaylayarak{' '}
-              <a
-                href="/kvkk"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-stone-700 underline underline-offset-2 hover:text-brand-600"
-              >
-                6698 sayılı KVKK Aydınlatma Metni
-              </a>{' '}
-              ve{' '}
-              <a
-                href="/kvkk#mesafeli-satis"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-stone-700 underline underline-offset-2 hover:text-brand-600"
-              >
-                Sipariş &amp; İptal Koşulları
-              </a>{' '}
-              kapsamında iletişim ve adres bilgilerinizin yalnızca sipariş teslimatı amacıyla işlenmesini kabul etmiş olursunuz.
-            </span>
-          </p>
+          {/* Zorunlu Ön Bilgilendirme Formu & Mesafeli Satış Sözleşmesi Onayı + KVKK Linki */}
+          <div className="rounded-2xl bg-stone-50 border border-stone-200/90 p-3 space-y-2">
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={acceptedContracts}
+                onChange={(e) => {
+                  setAcceptedContracts(e.target.checked);
+                  if (e.target.checked && errorMsg.includes('Mesafeli Satış Sözleşmesi')) {
+                    setErrorMsg('');
+                  }
+                }}
+                className="mt-0.5 w-4 h-4 rounded border-stone-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0"
+              />
+              <span className="text-[11.5px] text-stone-700 leading-relaxed">
+                <button
+                  type="button"
+                  onClick={() => setContractPreviewTab('preinfo')}
+                  className="font-extrabold text-brand-700 underline underline-offset-2 hover:text-brand-800 cursor-pointer"
+                >
+                  Ön Bilgilendirme Formu
+                </button>{' '}
+                ve{' '}
+                <button
+                  type="button"
+                  onClick={() => setContractPreviewTab('distance')}
+                  className="font-extrabold text-brand-700 underline underline-offset-2 hover:text-brand-800 cursor-pointer"
+                >
+                  Mesafeli Satış Sözleşmesi
+                </button>
+                &apos;ni (taze hazırlanan gıda ürünlerinde 14 günlük cayma hakkı istisnası dahil) okudum, onaylıyorum.{' '}
+                <span className="text-rose-500 font-bold">*</span>
+              </span>
+            </label>
+
+            <p className="text-[10.5px] text-stone-500 flex items-center gap-1.5 pl-6">
+              <i className="fa-solid fa-shield-halved text-emerald-600 shrink-0"></i>
+              <span>
+                Kişisel verileriniz{' '}
+                <a
+                  href="/kvkk"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-stone-700 underline underline-offset-2 hover:text-brand-600"
+                >
+                  6698 sayılı KVKK Aydınlatma Metni
+                </a>{' '}
+                kapsamında yalnızca sipariş teslimatı için işlenir.
+              </span>
+            </p>
+          </div>
 
           {isBelowMinOrder && !isOutOfRange && (
             <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
@@ -1243,7 +1299,7 @@ export default function CheckoutModal() {
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || orderPause.paused || isOutOfRange || isBelowMinOrder}
+              disabled={isSubmitting || orderPause.paused || isOutOfRange || isBelowMinOrder || !acceptedContracts}
               className="bg-brand-500 hover:bg-brand-600 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-brand-500/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
@@ -1267,7 +1323,7 @@ export default function CheckoutModal() {
             {restaurantStatus.isOpen && (
               <button
                 type="button"
-                disabled={isSubmitting || orderPause.paused || isOutOfRange || isBelowMinOrder}
+                disabled={isSubmitting || orderPause.paused || isOutOfRange || isBelowMinOrder || !acceptedContracts}
                 onClick={(e) => handleSubmitOrder(e, true)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 active:scale-98"
               >
@@ -1277,6 +1333,155 @@ export default function CheckoutModal() {
             )}
           </div>
         </form>
+
+        {/* ÖN BİLGİLENDİRME FORMU & MESAFELİ SATIŞ SÖZLEŞMESİ AÇILIR PENCERESİ */}
+        {contractPreviewTab && (
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setContractPreviewTab(null);
+            }}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-stone-950/75 backdrop-blur-xs"
+          >
+            <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[86vh] shadow-2xl border border-stone-200 flex flex-col overflow-hidden">
+              <div className="px-5 py-3.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <i className="fa-solid fa-file-contract text-brand-600"></i>
+                  <h4 className="text-sm sm:text-base font-extrabold text-stone-900">
+                    {contractPreviewTab === 'preinfo'
+                      ? 'Ön Bilgilendirme Formu'
+                      : 'Mesafeli Satış Sözleşmesi'}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setContractPreviewTab(null)}
+                  className="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-700 flex items-center justify-center cursor-pointer"
+                >
+                  <i className="fa-solid fa-xmark text-sm"></i>
+                </button>
+              </div>
+
+              <div className="flex gap-1.5 px-5 py-2.5 bg-white border-b border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setContractPreviewTab('preinfo')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    contractPreviewTab === 'preinfo'
+                      ? 'bg-brand-500 text-white'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  }`}
+                >
+                  Ön Bilgilendirme Formu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContractPreviewTab('distance')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    contractPreviewTab === 'distance'
+                      ? 'bg-brand-500 text-white'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  }`}
+                >
+                  Mesafeli Satış Sözleşmesi
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto text-xs sm:text-[13px] text-stone-600 space-y-3 leading-relaxed">
+                {contractPreviewTab === 'preinfo' ? (
+                  <>
+                    <div className="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-1">
+                      <p className="font-extrabold text-stone-900">1. Satıcı Bilgileri</p>
+                      <p><strong>Unvan:</strong> {legalSellerInfo.businessTitle}</p>
+                      <p><strong>Adres:</strong> {legalSellerInfo.address}</p>
+                      <p><strong>Telefon:</strong> {legalSellerInfo.phone}</p>
+                      <p><strong>E-Posta:</strong> {legalSellerInfo.email}</p>
+                      {legalSellerInfo.taxNumber && (
+                        <p><strong>Vergi Dairesi / No:</strong> {legalSellerInfo.taxOffice} — {legalSellerInfo.taxNumber}</p>
+                      )}
+                      {legalSellerInfo.mersisNumber && (
+                        <p><strong>MERSİS No:</strong> {legalSellerInfo.mersisNumber}</p>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-1.5">
+                      <p className="font-extrabold text-stone-900">2. Sipariş Özeti (KDV Dahil)</p>
+                      <ul className="space-y-1">
+                        {items.map((it, idx) => (
+                          <li key={idx} className="flex justify-between gap-2">
+                            <span>{it.quantity}x {it.name}</span>
+                            <strong className="text-stone-900">₺{(Number(it.price) * (it.quantity || 1)).toFixed(2)}</strong>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="pt-1.5 border-t border-stone-200 space-y-0.5">
+                        {discountAmount > 0 && (
+                          <p className="flex justify-between text-emerald-700 font-semibold">
+                            <span>İndirim:</span>
+                            <span>-₺{Number(discountAmount).toFixed(2)}</span>
+                          </p>
+                        )}
+                        <p className="flex justify-between">
+                          <span>Teslimat Ücreti:</span>
+                          <strong className="text-emerald-700">Ücretsiz</strong>
+                        </p>
+                        <p className="flex justify-between text-stone-900 font-black">
+                          <span>Vergiler Dahil Toplam Tutar:</span>
+                          <span>₺{totalWithDelivery.toFixed(2)}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <p>
+                      <strong>3. Ödeme ve Teslimat:</strong> Seçilen ödeme yöntemi <strong>{paymentMethod}</strong> olup tahsilat teslimat anında kapıda gerçekleştirilir. Teslimat bölgesi <strong>{neighborhood}</strong> için tahmini teslimat süresi <strong>{selectedNh.estimate}</strong>&apos;dır.
+                    </p>
+                    <p>
+                      <strong>4. Cayma Hakkı İstisnası:</strong> Mesafeli Sözleşmeler Yönetmeliği m.15/ç uyarınca çabuk bozulabilen taze gıda ürünlerinde hazırlığa başlandıktan sonra 14 günlük cayma hakkı uygulanmaz.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>MADDE 1 — TARAFLAR:</strong> İşbu sözleşme, satıcı <strong>{legalSellerInfo.businessTitle}</strong> ({legalSellerInfo.address}) ile alıcı <strong>{name.trim() || 'Müşteri'}</strong> ({neighborhood}{address.trim() ? ` — ${address.trim()}` : ''}) arasında elektronik ortamda kurulmuştur.
+                    </p>
+                    <p>
+                      <strong>MADDE 2 — KONU:</strong> Alıcının internet sitesinden sipariş ettiği, vergiler dahil toplam <strong>₺{totalWithDelivery.toFixed(2)}</strong> tutarındaki taze gıda ürünlerinin hazırlanarak belirtilen adrese ücretsiz paket servisle teslim edilmesi ve ödemenin kapıda (<strong>{paymentMethod}</strong>) tahsil edilmesine ilişkin tarafların hak ve yükümlülüklerini düzenler.
+                    </p>
+                    <p>
+                      <strong>MADDE 3 — TESLİMAT VE İPTAL:</strong> Sipariş, çalışma saatleri (10:00 &ndash; 03:00) içinde ortalama {selectedNh.estimate} sürede alıcının adresine teslim edilir. Mutfakta hazırlığa başlanmadan önce telefon veya WhatsApp hattından ücretsiz iptal yapılabilir.
+                    </p>
+                    <p>
+                      <strong>MADDE 4 — CAYMA HAKKI İSTİSNASI (TAZE GIDA):</strong> 6502 sayılı Kanun ve Mesafeli Sözleşmeler Yönetmeliği&apos;nin 15/ç maddesi gereği çabuk bozulabilen veya son kullanma tarihi geçebilecek nitelikteki <strong>taze hazırlanan yiyecek/içecek siparişlerinde 14 günlük cayma hakkı kullanılamaz</strong>.
+                    </p>
+                    <p>
+                      <strong>MADDE 5 — KUSURLU / EKSİK ÜRÜN VE YETKİLİ MERCİ:</strong> Eksik, yanlış veya kusurlu teslim edilen ürünlerde alıcı aynı gün iletişime geçerek ücretsiz değişim veya ücret iadesi talep edebilir. Uyuşmazlıklarda Torbalı / İzmir Tüketici Hakem Heyetleri yetkilidir.
+                    </p>
+                  </>
+                )}
+              </div>
+
+              <div className="px-5 py-3 bg-stone-50 border-t border-stone-200 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setContractPreviewTab(null)}
+                  className="px-4 py-2 rounded-xl bg-stone-200/80 hover:bg-stone-300 text-stone-700 font-bold text-xs cursor-pointer"
+                >
+                  Kapat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAcceptedContracts(true);
+                    setContractPreviewTab(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs cursor-pointer flex items-center gap-1.5"
+                >
+                  <i className="fa-solid fa-check"></i>
+                  <span>Okudum, Onaylıyorum</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

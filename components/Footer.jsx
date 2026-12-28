@@ -25,8 +25,39 @@ export default function Footer() {
   const [footerReviewImage, setFooterReviewImage] = useState(
     DEFAULT_SITE_CONTENT.reviewsSection.footerReviewImage
   );
+  const [legalInfo, setLegalInfo] = useState({
+    businessTitle: 'Sandviç Diyarı',
+    taxOffice: 'Torbalı Vergi Dairesi',
+    taxNumber: '',
+    mersisNumber: '',
+    email: 'aykuttkanal@gmail.com',
+    address: 'Torbalı Mahallesi Hüseyin Kurtuldu Sokak No:32, Torbalı / İZMİR',
+    phone: '0 232 856 81 21 / 0 552 104 55 35'
+  });
   const isSubmittingRef = useRef(false);
   const restaurantStatus = useRestaurantStatus();
+
+  useEffect(() => {
+    fetchWithBrowserCache('admin_public_legal_info', '/api/admin/settings', {
+      maxAgeMs: CACHE_TTL_LONG,
+      persist: true,
+      extract: (res) => res.data
+    })
+      .then((res) => {
+        if (res.ok && res.data) {
+          setLegalInfo((prev) => ({
+            businessTitle: res.data.legalBusinessTitle || res.data.storeName || prev.businessTitle,
+            taxOffice: res.data.legalTaxOffice || prev.taxOffice,
+            taxNumber: res.data.legalTaxNumber || '',
+            mersisNumber: res.data.legalMersisNumber || '',
+            email: res.data.legalEmail || prev.email,
+            address: res.data.storeAddress || prev.address,
+            phone: res.data.storePhone || prev.phone
+          }));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const loadReviewImage = (force = false) => {
@@ -342,34 +373,71 @@ export default function Footer() {
               Sandviç <span className="text-brand-500">Diyarı</span>
             </span>
           </div>
-          <p>&copy; 2026 Sandviç Diyarı - Torbalı / İzmir. Tüm Hakları Saklıdır.</p>
-          <div className="flex flex-wrap items-center justify-center gap-4 text-stone-400 text-xs">
-            <span>Ev ve işyerlerine sıcak & hızlı paket servis.</span>
+          <p>&copy; 2026 {legalInfo.businessTitle} - Torbalı / İzmir. Tüm Hakları Saklıdır.</p>
+          {/* 6563 Sayılı ETK İşletme Künye Özeti */}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-stone-400 text-[11px] max-w-3xl">
+            <span>
+              <strong className="text-stone-300">Unvan:</strong> {legalInfo.businessTitle}
+            </span>
+            {legalInfo.taxNumber && (
+              <>
+                <span className="text-stone-700">&bull;</span>
+                <span>
+                  <strong className="text-stone-300">{legalInfo.taxOffice}:</strong> {legalInfo.taxNumber}
+                </span>
+              </>
+            )}
+            {legalInfo.mersisNumber && (
+              <>
+                <span className="text-stone-700">&bull;</span>
+                <span>
+                  <strong className="text-stone-300">MERSİS:</strong> {legalInfo.mersisNumber}
+                </span>
+              </>
+            )}
+            <span className="text-stone-700">&bull;</span>
+            <a
+              href={`mailto:${legalInfo.email}`}
+              className="hover:text-brand-400 transition-colors"
+            >
+              <strong className="text-stone-300">E-Posta:</strong> {legalInfo.email}
+            </a>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-[11px] font-medium text-stone-400">
-            <button
-              type="button"
-              onClick={() => setLegalDocModal('kvkk')}
-              className="hover:text-brand-400 underline underline-offset-4 transition-colors cursor-pointer"
+            <a
+              href="/kvkk"
+              className="hover:text-brand-400 underline underline-offset-4 transition-colors"
             >
               KVKK Aydınlatma Metni
-            </button>
+            </a>
             <span className="text-stone-700">&bull;</span>
-            <button
-              type="button"
-              onClick={() => setLegalDocModal('privacy')}
-              className="hover:text-brand-400 underline underline-offset-4 transition-colors cursor-pointer"
+            <a
+              href="/kvkk#on-bilgilendirme"
+              className="hover:text-brand-400 underline underline-offset-4 transition-colors"
             >
-              Gizlilik ve Güvenlik Politikası
-            </button>
+              Ön Bilgilendirme Formu
+            </a>
             <span className="text-stone-700">&bull;</span>
-            <button
-              type="button"
-              onClick={() => setLegalDocModal('terms')}
-              className="hover:text-brand-400 underline underline-offset-4 transition-colors cursor-pointer"
+            <a
+              href="/kvkk#mesafeli-satis"
+              className="hover:text-brand-400 underline underline-offset-4 transition-colors"
             >
-              Sipariş ve İptal Koşulları
-            </button>
+              Mesafeli Satış &amp; İptal Koşulları
+            </a>
+            <span className="text-stone-700">&bull;</span>
+            <a
+              href="/kvkk#gizlilik"
+              className="hover:text-brand-400 underline underline-offset-4 transition-colors"
+            >
+              Çerez Politikası
+            </a>
+            <span className="text-stone-700">&bull;</span>
+            <a
+              href="/kvkk#kunye"
+              className="hover:text-brand-400 underline underline-offset-4 transition-colors"
+            >
+              İşletme Künyesi
+            </a>
             {!currentUser && (
               <>
                 <span className="text-stone-700">&bull;</span>

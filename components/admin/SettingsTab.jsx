@@ -47,6 +47,11 @@ export const DEFAULT_ADMIN_SETTINGS = {
   storeAddress: 'Torbalı Mah. Hüseyin Kurtuldu Sok. No:32 Torbalı/İZMİR',
   storePhone: '0232 856 81 21 / 0552 104 55 35',
   whatsappApprovalPhone: '0552 104 55 35',
+  legalBusinessTitle: 'Sandviç Diyarı',
+  legalTaxOffice: 'Torbalı Vergi Dairesi',
+  legalTaxNumber: '',
+  legalMersisNumber: '',
+  legalEmail: 'aykuttkanal@gmail.com',
   receiptFooter: 'Bizi Tercih Ettiğiniz İçin Teşekkür Ederiz! Afiyet Olsun - sandwichdiyari.com',
   showPricesOnReceipt: true,
   showPhoneOnReceipt: true,
@@ -142,6 +147,7 @@ export default function SettingsTab({
   const [custNotifSettings, setCustNotifSettings] = useState(DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS);
   const [isSavingCustNotif, setIsSavingCustNotif] = useState(false);
   const [isSavingWhatsappPhone, setIsSavingWhatsappPhone] = useState(false);
+  const [isSavingLegalInfo, setIsSavingLegalInfo] = useState(false);
 
   // Yeni Canlı Duyuru / Kampanya Bildirimi Formu
   const [bcastTitle, setBcastTitle] = useState('');
@@ -280,6 +286,11 @@ export default function SettingsTab({
             ...(j.data.storeAddress ? { storeAddress: j.data.storeAddress } : {}),
             ...(j.data.storePhone ? { storePhone: j.data.storePhone } : {}),
             ...(j.data.whatsappApprovalPhone ? { whatsappApprovalPhone: j.data.whatsappApprovalPhone } : {}),
+            ...(j.data.legalBusinessTitle ? { legalBusinessTitle: j.data.legalBusinessTitle } : {}),
+            ...(typeof j.data.legalTaxOffice === 'string' ? { legalTaxOffice: j.data.legalTaxOffice } : {}),
+            ...(typeof j.data.legalTaxNumber === 'string' ? { legalTaxNumber: j.data.legalTaxNumber } : {}),
+            ...(typeof j.data.legalMersisNumber === 'string' ? { legalMersisNumber: j.data.legalMersisNumber } : {}),
+            ...(j.data.legalEmail ? { legalEmail: j.data.legalEmail } : {}),
             ...(j.data.receiptFooter ? { receiptFooter: j.data.receiptFooter } : {})
           };
           setSettings((prev) => ({ ...prev, ...serverPatch }));
@@ -2652,6 +2663,125 @@ export default function SettingsTab({
                   onChange={(e) => handleChange('receiptFooter', e.target.value)}
                   className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg p-2 font-medium text-stone-900 focus:outline-none focus:border-stone-400 resize-none"
                 ></textarea>
+              </div>
+            </div>
+
+            {/* Yasal İşletme Künyesi (6563 Sayılı ETK & Mesafeli Satış) */}
+            <div className="pt-3 border-t border-stone-200/80 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
+                    <i className="fa-solid fa-scale-balanced text-indigo-600"></i>
+                    <span>Yasal İşletme Künyesi (6563 ETK)</span>
+                  </h4>
+                  <p className="text-[10.5px] text-stone-500">
+                    Footer, /kvkk ve Mesafeli Satış Sözleşmesi&apos;nde otomatik gösterilir.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSavingLegalInfo}
+                  onClick={async () => {
+                    setIsSavingLegalInfo(true);
+                    try {
+                      const payload = {
+                        storeName: settings.storeName,
+                        storeAddress: settings.storeAddress,
+                        storePhone: settings.storePhone,
+                        legalBusinessTitle: settings.legalBusinessTitle || settings.storeName || 'Sandviç Diyarı',
+                        legalTaxOffice: settings.legalTaxOffice || '',
+                        legalTaxNumber: settings.legalTaxNumber || '',
+                        legalMersisNumber: settings.legalMersisNumber || '',
+                        legalEmail: settings.legalEmail || ''
+                      };
+                      const res = await fetch('/api/admin/settings', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                      });
+                      const json = await res.json().catch(() => ({}));
+                      if (!res.ok || !json.success) {
+                        throw new Error(json.error || 'Yasal künye bilgileri kaydedilemedi.');
+                      }
+                      if (showToast) {
+                        showToast('Yasal işletme künyesi güncellendi! ⚖️', 'success');
+                      }
+                    } catch (err) {
+                      if (showToast) {
+                        showToast(err.message || 'Kaydedilemedi.', 'error');
+                      } else {
+                        alert(err.message || 'Kaydedilemedi.');
+                      }
+                    } finally {
+                      setIsSavingLegalInfo(false);
+                    }
+                  }}
+                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+                >
+                  <i className={`fa-solid ${isSavingLegalInfo ? 'fa-spinner fa-spin' : 'fa-check'}`}></i>
+                  <span>{isSavingLegalInfo ? 'Kaydediliyor...' : 'Künyeyi Kaydet'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">
+                    Resmi İşletme Unvanı (veya Şahıs Ad-Soyad)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.legalBusinessTitle || ''}
+                    onChange={(e) => handleChange('legalBusinessTitle', e.target.value)}
+                    placeholder="Örn: Sandviç Diyarı Gıda Tic. Ltd. Şti. veya Ad Soyad"
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-medium text-stone-900 focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">Vergi Dairesi</label>
+                  <input
+                    type="text"
+                    value={settings.legalTaxOffice || ''}
+                    onChange={(e) => handleChange('legalTaxOffice', e.target.value)}
+                    placeholder="Örn: Torbalı Vergi Dairesi"
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-medium text-stone-900 focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">Vergi Numarası / TCKN</label>
+                  <input
+                    type="text"
+                    value={settings.legalTaxNumber || ''}
+                    onChange={(e) => handleChange('legalTaxNumber', e.target.value)}
+                    placeholder="10 veya 11 haneli numara"
+                    maxLength={20}
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-mono font-semibold text-stone-900 focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">MERSİS No (Opsiyonel)</label>
+                  <input
+                    type="text"
+                    value={settings.legalMersisNumber || ''}
+                    onChange={(e) => handleChange('legalMersisNumber', e.target.value)}
+                    placeholder="Varsa 16 haneli MERSİS no"
+                    maxLength={24}
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-mono font-medium text-stone-900 focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-stone-700 block">Resmi E-Posta Adresi</label>
+                  <input
+                    type="email"
+                    value={settings.legalEmail || ''}
+                    onChange={(e) => handleChange('legalEmail', e.target.value)}
+                    placeholder="info@sandvicdiyari.com.tr"
+                    className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-medium text-stone-900 focus:outline-none focus:border-indigo-400"
+                  />
+                </div>
               </div>
             </div>
 

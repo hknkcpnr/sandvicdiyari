@@ -25,6 +25,11 @@ const DEFAULT_SETTINGS = {
   storeAddress: 'Torbalı Mah. Hüseyin Kurtuldu Sok. No:32 Torbalı/İZMİR',
   storePhone: '0232 856 81 21 / 0552 104 55 35',
   whatsappApprovalPhone: '0552 104 55 35',
+  legalBusinessTitle: 'Sandviç Diyarı',
+  legalTaxOffice: 'Torbalı Vergi Dairesi',
+  legalTaxNumber: '',
+  legalMersisNumber: '',
+  legalEmail: 'aykuttkanal@gmail.com',
   receiptFooter: 'Bizi Tercih Ettiğiniz İçin Teşekkür Ederiz! Afiyet Olsun - sandwichdiyari.com',
   showPricesOnReceipt: true,
   showPhoneOnReceipt: true,
@@ -72,8 +77,14 @@ async function getAdminSettings(forceFresh = false) {
 const PUBLIC_SETTING_KEYS = new Set([
   'courierModuleEnabled',
   'storeName',
+  'storeAddress',
   'storePhone',
   'whatsappApprovalPhone',
+  'legalBusinessTitle',
+  'legalTaxOffice',
+  'legalTaxNumber',
+  'legalMersisNumber',
+  'legalEmail',
   'ordersPaused',
   'ordersPausedUntil',
   'ordersPausedReason',
@@ -121,6 +132,11 @@ const ALLOWED_SETTING_KEYS = new Set([
   'storeAddress',
   'storePhone',
   'whatsappApprovalPhone',
+  'legalBusinessTitle',
+  'legalTaxOffice',
+  'legalTaxNumber',
+  'legalMersisNumber',
+  'legalEmail',
   'receiptFooter',
   'showPricesOnReceipt',
   'showPhoneOnReceipt',
@@ -217,6 +233,37 @@ export async function POST(request) {
         throw new ValidationError('WhatsApp onay telefonu en az 10 haneli geçerli bir telefon numarası olmalıdır.');
       }
       updated.whatsappApprovalPhone = cleanedWa || DEFAULT_SETTINGS.whatsappApprovalPhone;
+    }
+
+    // Yasal işletme künyesi alanlarını doğrula / temizle (6563 ETK)
+    if (typeof incoming.legalBusinessTitle !== 'undefined') {
+      updated.legalBusinessTitle = incoming.legalBusinessTitle
+        ? sanitizeText(incoming.legalBusinessTitle, 140, 'legalBusinessTitle', '/api/admin/settings')
+        : DEFAULT_SETTINGS.legalBusinessTitle;
+    }
+    if (typeof incoming.legalTaxOffice !== 'undefined') {
+      updated.legalTaxOffice = incoming.legalTaxOffice
+        ? sanitizeText(incoming.legalTaxOffice, 80, 'legalTaxOffice', '/api/admin/settings')
+        : '';
+    }
+    if (typeof incoming.legalTaxNumber !== 'undefined') {
+      updated.legalTaxNumber = String(incoming.legalTaxNumber || '')
+        .replace(/[^\d\s-]/g, '')
+        .trim()
+        .slice(0, 20);
+    }
+    if (typeof incoming.legalMersisNumber !== 'undefined') {
+      updated.legalMersisNumber = String(incoming.legalMersisNumber || '')
+        .replace(/[^\d\s-]/g, '')
+        .trim()
+        .slice(0, 24);
+    }
+    if (typeof incoming.legalEmail !== 'undefined') {
+      const cleanLegalEmail = String(incoming.legalEmail || '').trim().slice(0, 120);
+      if (cleanLegalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanLegalEmail)) {
+        throw new ValidationError('Yasal künye e-posta adresi geçersiz.');
+      }
+      updated.legalEmail = cleanLegalEmail || DEFAULT_SETTINGS.legalEmail;
     }
 
     // Fiş yazı tipi ve boyutunu doğrula
