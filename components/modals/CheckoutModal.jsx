@@ -10,7 +10,7 @@ import {
   getRestaurantStatus,
   findNeighborhoodByName
 } from '@/lib/openingHours';
-import { formatTurkishPhoneInput, isValidTurkishPhone } from '@/lib/phoneUtils';
+import { formatTurkishPhoneInput, isValidTurkishPhone, toWhatsAppPhone } from '@/lib/phoneUtils';
 import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
 import useDeliveryQuote from '@/lib/useDeliveryQuote';
 import useDeliveryRegions from '@/lib/useDeliveryRegions';
@@ -36,8 +36,9 @@ export default function CheckoutModal() {
   const [errorMsg, setErrorMsg] = useState('');
   const restaurantStatus = getRestaurantStatus();
   const [orderPause, setOrderPause] = useState({ paused: false });
+  const [whatsappApprovalPhone, setWhatsappApprovalPhone] = useState('0552 104 55 35');
 
-  // Yönetici sipariş alımını geçici durdurduysa checkout ekranında göster
+  // Yönetici sipariş alımını geçici durdurduysa ve dinamik WhatsApp onay numarasını çek
   useEffect(() => {
     if (!isCheckoutModalOpen) return;
     let cancelled = false;
@@ -45,7 +46,12 @@ export default function CheckoutModal() {
       fetch('/api/admin/settings', { cache: 'no-store' })
         .then((r) => r.json())
         .then((j) => {
-          if (!cancelled && j?.data) setOrderPause(getOrderPauseState(j.data));
+          if (!cancelled && j?.data) {
+            setOrderPause(getOrderPauseState(j.data));
+            if (j.data.whatsappApprovalPhone) {
+              setWhatsappApprovalPhone(j.data.whatsappApprovalPhone);
+            }
+          }
         })
         .catch(() => { });
     };
@@ -648,7 +654,8 @@ export default function CheckoutModal() {
           `💰 *Toplam:* ₺${finalOrderTotal.toFixed(2)}\n` +
           `🛵 *Paket Servis:* Ücretsiz`
         );
-        window.open(`https://wa.me/905521045535?text=${waMsg}`, '_blank');
+        const waTargetPhone = toWhatsAppPhone(whatsappApprovalPhone) || '905521045535';
+        window.open(`https://wa.me/${waTargetPhone}?text=${waMsg}`, '_blank');
       }
 
       dispatch(closeCheckoutModal());

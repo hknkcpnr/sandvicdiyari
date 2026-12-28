@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   storeName: 'Sandviç Diyarı',
   storeAddress: 'Torbalı Mah. Hüseyin Kurtuldu Sok. No:32 Torbalı/İZMİR',
   storePhone: '0232 856 81 21 / 0552 104 55 35',
+  whatsappApprovalPhone: '0552 104 55 35',
   receiptFooter: 'Bizi Tercih Ettiğiniz İçin Teşekkür Ederiz! Afiyet Olsun - sandwichdiyari.com',
   showPricesOnReceipt: true,
   showPhoneOnReceipt: true,
@@ -72,6 +73,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   'courierModuleEnabled',
   'storeName',
   'storePhone',
+  'whatsappApprovalPhone',
   'ordersPaused',
   'ordersPausedUntil',
   'ordersPausedReason',
@@ -118,6 +120,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   'storeName',
   'storeAddress',
   'storePhone',
+  'whatsappApprovalPhone',
   'receiptFooter',
   'showPricesOnReceipt',
   'showPhoneOnReceipt',
@@ -201,6 +204,19 @@ export async function POST(request) {
       updated.ordersPausedReason = incoming.ordersPausedReason
         ? sanitizeText(incoming.ordersPausedReason, 160, 'ordersPausedReason', '/api/admin/settings')
         : '';
+    }
+
+    // WhatsApp onay telefonunu doğrula / temizle
+    if (typeof incoming.whatsappApprovalPhone !== 'undefined') {
+      const cleanedWa = String(incoming.whatsappApprovalPhone || '')
+        .replace(/[^\d\s+()-]/g, '')
+        .trim()
+        .slice(0, 24);
+      const digitCount = cleanedWa.replace(/\D/g, '').length;
+      if (cleanedWa && digitCount < 10) {
+        throw new ValidationError('WhatsApp onay telefonu en az 10 haneli geçerli bir telefon numarası olmalıdır.');
+      }
+      updated.whatsappApprovalPhone = cleanedWa || DEFAULT_SETTINGS.whatsappApprovalPhone;
     }
 
     // Fiş yazı tipi ve boyutunu doğrula

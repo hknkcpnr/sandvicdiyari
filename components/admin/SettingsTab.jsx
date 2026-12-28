@@ -46,6 +46,7 @@ export const DEFAULT_ADMIN_SETTINGS = {
   storeName: 'Sandviç Diyarı',
   storeAddress: 'Torbalı Mah. Hüseyin Kurtuldu Sok. No:32 Torbalı/İZMİR',
   storePhone: '0232 856 81 21 / 0552 104 55 35',
+  whatsappApprovalPhone: '0552 104 55 35',
   receiptFooter: 'Bizi Tercih Ettiğiniz İçin Teşekkür Ederiz! Afiyet Olsun - sandwichdiyari.com',
   showPricesOnReceipt: true,
   showPhoneOnReceipt: true,
@@ -140,6 +141,7 @@ export default function SettingsTab({
   // Müşteri Sayfası Bildirim Merkezi Ayarları (Supabase Senkron)
   const [custNotifSettings, setCustNotifSettings] = useState(DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS);
   const [isSavingCustNotif, setIsSavingCustNotif] = useState(false);
+  const [isSavingWhatsappPhone, setIsSavingWhatsappPhone] = useState(false);
 
   // Yeni Canlı Duyuru / Kampanya Bildirimi Formu
   const [bcastTitle, setBcastTitle] = useState('');
@@ -277,6 +279,7 @@ export default function SettingsTab({
             ...(j.data.storeName ? { storeName: j.data.storeName } : {}),
             ...(j.data.storeAddress ? { storeAddress: j.data.storeAddress } : {}),
             ...(j.data.storePhone ? { storePhone: j.data.storePhone } : {}),
+            ...(j.data.whatsappApprovalPhone ? { whatsappApprovalPhone: j.data.whatsappApprovalPhone } : {}),
             ...(j.data.receiptFooter ? { receiptFooter: j.data.receiptFooter } : {})
           };
           setSettings((prev) => ({ ...prev, ...serverPatch }));
@@ -1609,6 +1612,89 @@ export default function SettingsTab({
                 </button>
               </div>
             )}
+          </div>
+
+          {/* WHATSAPP ONAY TELEFONU KARTI (Üye Kayıt & Misafir Sipariş Onay Hattı) */}
+          <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-emerald-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base shrink-0 mt-0.5">
+                <i className="fa-brands fa-whatsapp"></i>
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-extrabold text-stone-900">
+                  WhatsApp Onay Telefonu
+                </h3>
+                <p className="text-[11px] text-stone-500 leading-snug">
+                  Müşterilerin üye kaydı ve misafir siparişlerindeki WhatsApp onay mesajları bu numaraya yönlendirilir.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="relative">
+                <i className="fa-solid fa-phone absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600 text-[11px]"></i>
+                <input
+                  type="tel"
+                  value={settings.whatsappApprovalPhone || ''}
+                  onChange={(e) => handleChange('whatsappApprovalPhone', e.target.value)}
+                  placeholder="0552 104 55 35"
+                  maxLength={20}
+                  className="w-44 sm:w-48 bg-stone-50 focus:bg-white border border-stone-300 focus:border-emerald-500 rounded-xl pl-8 pr-3 py-2 text-xs font-extrabold text-stone-900 focus:outline-none transition-colors"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={isSavingWhatsappPhone}
+                onClick={async () => {
+                  const val = String(settings.whatsappApprovalPhone || '').trim();
+                  if (val.replace(/\D/g, '').length < 10) {
+                    if (showToast) {
+                      showToast('Lütfen en az 10 haneli geçerli bir telefon numarası girin.', 'error');
+                    } else {
+                      alert('Lütfen en az 10 haneli geçerli bir telefon numarası girin.');
+                    }
+                    return;
+                  }
+                  setIsSavingWhatsappPhone(true);
+                  try {
+                    const res = await fetch('/api/admin/settings', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ whatsappApprovalPhone: val })
+                    });
+                    const json = await res.json().catch(() => ({}));
+                    if (!res.ok || !json.success) {
+                      throw new Error(json.error || 'WhatsApp onay telefonu kaydedilemedi.');
+                    }
+                    const savedPhone = json.data?.whatsappApprovalPhone || val;
+                    setSettings((prev) => ({ ...prev, whatsappApprovalPhone: savedPhone }));
+                    try {
+                      const raw = localStorage.getItem('sandwich_admin_settings');
+                      const parsed = raw ? JSON.parse(raw) : {};
+                      localStorage.setItem(
+                        'sandwich_admin_settings',
+                        JSON.stringify({ ...parsed, whatsappApprovalPhone: savedPhone })
+                      );
+                    } catch {}
+                    if (showToast) {
+                      showToast(`WhatsApp onay telefonu güncellendi: ${savedPhone}`, 'success');
+                    }
+                  } catch (err) {
+                    if (showToast) {
+                      showToast(err.message || 'Kaydedilemedi.', 'error');
+                    } else {
+                      alert(err.message || 'Kaydedilemedi.');
+                    }
+                  } finally {
+                    setIsSavingWhatsappPhone(false);
+                  }
+                }}
+                className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0"
+              >
+                <i className={`fa-solid ${isSavingWhatsappPhone ? 'fa-spinner fa-spin' : 'fa-check'}`}></i>
+                <span>{isSavingWhatsappPhone ? 'Kaydediliyor...' : 'Kaydet'}</span>
+              </button>
+            </div>
           </div>
 
           {/* GÖRÜNÜM 1: SİPARİŞ & PANEL SES AYARLARI (MİNİMAL TEK KART) */}

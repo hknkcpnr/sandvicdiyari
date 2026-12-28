@@ -78,6 +78,24 @@ export default function AuthModal() {
 
   // Kayıt Ol Formu
   const [regName, setRegName] = useState('');
+  const [whatsappApprovalPhone, setWhatsappApprovalPhone] = useState('0552 104 55 35');
+
+  // Dinamik WhatsApp onay telefonunu sistem ayarlarından çek
+  useEffect(() => {
+    if (!isAuthModalOpen) return;
+    let cancelled = false;
+    fetch('/api/admin/settings', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled && j?.success && j?.data?.whatsappApprovalPhone) {
+          setWhatsappApprovalPhone(j.data.whatsappApprovalPhone);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthModalOpen]);
   const [regEmail, setRegEmail] = useState('');
   const { regions: activeRegions } = useDeliveryRegions({
     enabled: Boolean(isAuthModalOpen),
@@ -1140,8 +1158,9 @@ export default function AuthModal() {
 
   const isRegister = authModalTab === 'register';
 
-  // WhatsApp Mesaj Metni ve Bağlantısı (0553 855 76 12)
-  const waHotline = '905538557612';
+  // WhatsApp Mesaj Metni ve Bağlantısı (Sistem Ayarları -> Bildirim Ayarlarından dinamik)
+  const displayWaPhone = whatsappApprovalPhone || '0552 104 55 35';
+  const waHotline = toWhatsAppPhone(displayWaPhone) || '905521045535';
   const waApprovalMessage = pendingUser
     ? `Merhaba Sandviç Diyarı, restoranınızın web sitesine kayıt olmak istiyorum.\n\n👤 Adım: ${pendingUser.name || ''}\n📧 E-Posta: ${pendingUser.email || ''}\n📱 Telefonum: ${pendingUser.phone || ''}`
     : 'Merhaba Sandviç Diyarı, restoranınızın web sitesine kayıt olmak istiyorum.';
@@ -1525,7 +1544,7 @@ export default function AuthModal() {
                         {whatsappRequestSent || !pendingToken
                           ? (
                             <>
-                              Butona tıkladığınızda <strong>0553 855 76 12</strong> restoran hattımıza hazır onay mesajınız açılır.
+                              Butona tıkladığınızda <strong>{displayWaPhone}</strong> restoran hattımıza hazır onay mesajınız açılır.
                             </>
                           )
                           : 'Butona tıkladığınızda onay talebiniz yöneticiye iletilir ve WhatsApp mesajı açılır. Onay tamamlanmadan hesabınız sisteme kaydedilmez.'}
