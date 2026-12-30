@@ -7,9 +7,9 @@ import { clearCart } from '@/store/slices/cartSlice';
 import { addOrderToUser, login } from '@/store/slices/authSlice';
 import {
   DEFAULT_NEIGHBORHOOD_NAME,
-  getRestaurantStatus,
   findNeighborhoodByName
 } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 import { formatTurkishPhoneInput, isValidTurkishPhone, toWhatsAppPhone } from '@/lib/phoneUtils';
 import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
 import useDeliveryQuote from '@/lib/useDeliveryQuote';
@@ -34,7 +34,7 @@ export default function CheckoutModal() {
   const [confirmationMethod, setConfirmationMethod] = useState('whatsapp');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const restaurantStatus = getRestaurantStatus();
+  const restaurantStatus = useRestaurantStatus();
   const [orderPause, setOrderPause] = useState({ paused: false });
   const [whatsappApprovalPhone, setWhatsappApprovalPhone] = useState('0552 104 55 35');
   const [acceptedContracts, setAcceptedContracts] = useState(false);
@@ -504,6 +504,13 @@ export default function CheckoutModal() {
     if (e && e.preventDefault) e.preventDefault();
     if (items.length === 0) return;
 
+    if (!restaurantStatus.isOpen) {
+      setErrorMsg(
+        "Restoranımız şu an kapalıdır (Çalışma saatleri: 10:00 – 03:00). Çalışma saatleri dışında sipariş kabul edilmemektedir."
+      );
+      return;
+    }
+
     if (orderPause.paused) {
       setErrorMsg(formatOrderPauseMessage(orderPause));
       return;
@@ -745,9 +752,9 @@ export default function CheckoutModal() {
           </div>
 
           {!restaurantStatus.isOpen ? (
-            <div className="hidden sm:inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-full text-xs font-bold shrink-0">
-              <i className="fa-solid fa-clock text-amber-700"></i>
-              <span>10:00 Açılış Siparişi</span>
+            <div className="hidden sm:inline-flex items-center gap-1.5 bg-rose-100 text-rose-900 border border-rose-300 px-3 py-1.5 rounded-full text-xs font-bold shrink-0">
+              <i className="fa-solid fa-moon text-rose-700"></i>
+              <span>Kapalıyız (10:00 &ndash; 03:00)</span>
             </div>
           ) : (
             <div className="hidden sm:inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-bold shrink-0">
@@ -1280,6 +1287,15 @@ export default function CheckoutModal() {
             </p>
           </div>
 
+          {!restaurantStatus.isOpen && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-900 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-start gap-2">
+              <i className="fa-solid fa-moon text-rose-600 mt-0.5 shrink-0"></i>
+              <span>
+                Restoranımız şu an kapalıdır (Çalışma saatleri: <strong>10:00 &ndash; 03:00</strong>). Çalışma saatleri dışında sipariş kabul edilmemektedir.
+              </span>
+            </div>
+          )}
+
           {isBelowMinOrder && !isOutOfRange && (
             <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
               <i className="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
@@ -1299,8 +1315,8 @@ export default function CheckoutModal() {
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || orderPause.paused || isOutOfRange || isBelowMinOrder || !acceptedContracts}
-              className="bg-brand-500 hover:bg-brand-600 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-brand-500/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              disabled={isSubmitting || !restaurantStatus.isOpen || orderPause.paused || isOutOfRange || isBelowMinOrder || !acceptedContracts}
+              className="bg-brand-500 hover:bg-brand-600 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-brand-500/20 text-xs sm:text-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <>
@@ -1309,13 +1325,13 @@ export default function CheckoutModal() {
                 </>
               ) : (
                 <>
-                  <i className="fa-solid fa-check"></i>
+                  <i className={`fa-solid ${!restaurantStatus.isOpen ? 'fa-moon' : 'fa-check'}`}></i>
                   <span>
-                    {isBelowMinOrder
-                      ? `Min. ₺${effectiveMinOrder.toFixed(0)} Şartı Gerekli`
-                      : restaurantStatus.isOpen
-                        ? 'Siparişi Onayla'
-                        : 'Sabah 10:00 İçin Siparişi Onayla'}
+                    {!restaurantStatus.isOpen
+                      ? 'Çalışma Saatleri Dışındayız'
+                      : isBelowMinOrder
+                        ? `Min. ₺${effectiveMinOrder.toFixed(0)} Şartı Gerekli`
+                        : 'Siparişi Onayla'}
                   </span>
                 </>
               )}

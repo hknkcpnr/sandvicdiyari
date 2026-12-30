@@ -5,11 +5,11 @@ import { useSelector, useDispatch } from 'react-redux';
 import { toggleCart, openCheckoutModal } from '@/store/slices/uiSlice';
 import { changeQuantity, removeItem, addToCart } from '@/store/slices/cartSlice';
 import {
-  getRestaurantStatus,
   extractBracketNeighborhood,
   findNeighborhoodByName,
   getEffectiveRegionMinAmount
 } from '@/lib/openingHours';
+import useRestaurantStatus from '@/lib/useRestaurantStatus';
 import { resolveSauceImage, resolveExtraImage } from '@/lib/productOptionsDefaults';
 import { DEFAULT_DELIVERY_SETTINGS, normalizeDeliverySettings } from '@/lib/deliveryPricing';
 
@@ -257,7 +257,7 @@ export default function CartDrawer() {
   const allProducts = useSelector((state) => state.product.items);
 
   const [deliverySettings, setDeliverySettings] = useState(DEFAULT_DELIVERY_SETTINGS);
-  const restaurantStatus = getRestaurantStatus();
+  const restaurantStatus = useRestaurantStatus();
 
   useEffect(() => {
     if (!isCartOpen) return;
@@ -590,12 +590,12 @@ export default function CartDrawer() {
           <div className="p-5 sm:p-6 bg-stone-50 border-t border-stone-200 space-y-3.5">
             {/* Kapalı Saat Uyarısı */}
             {!restaurantStatus.isOpen && items.length > 0 && (
-              <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-3 text-xs flex items-start gap-2.5">
-                <i className="fa-solid fa-moon text-amber-600 text-sm mt-0.5 shrink-0"></i>
+              <div className="bg-rose-50 border border-rose-200 text-rose-900 rounded-2xl p-3 text-xs flex items-start gap-2.5">
+                <i className="fa-solid fa-moon text-rose-600 text-sm mt-0.5 shrink-0"></i>
                 <div className="leading-snug">
-                  <span className="font-bold block">Şu An Kapalıyız (Açılış: 10:00)</span>
-                  <span className="text-[11px] text-amber-800">
-                    Siparişinizi tamamlayabilirsiniz; sabah saat 10:00'da fırından taptaze çıkarak ilk sırada teslim edilecektir.
+                  <span className="font-bold block">Şu An Kapalıyız (10:00 &ndash; 03:00)</span>
+                  <span className="text-[11px] text-rose-800">
+                    Çalışma saatlerimiz dışında sipariş kabul edilmemektedir. Sabah 10:00&apos;da tekrar hizmetinizdeyiz.
                   </span>
                 </div>
               </div>
@@ -662,39 +662,29 @@ export default function CartDrawer() {
               </div>
             </div>
 
-            {/* Hızlı Sipariş / Misafir Seçeneği Bilgilendirmesi */}
-            {items.length > 0 && !currentUser && (
-              <div className="bg-emerald-50 border border-emerald-200/90 rounded-2xl p-3 text-xs flex items-start gap-2.5">
-                <i className="fa-solid fa-bolt text-emerald-600 text-sm mt-0.5 shrink-0"></i>
-                <div className="leading-snug text-emerald-950">
-                  <span className="font-bold block">Hızlı Sipariş İmkanı</span>
-                  <span className="text-[11px] text-emerald-800">
-                    Devam ettiğinizde ister <strong>Misafir Olarak Devam Et</strong> butonuna basıp hızlıca sipariş verebilir, ister <strong>Giriş Yap</strong>abilirsiniz.
-                  </span>
-                </div>
-              </div>
-            )}
-
             <button
               onClick={() => {
+                if (!restaurantStatus.isOpen) return;
                 dispatch(openCheckoutModal());
               }}
               id="checkout-btn"
-              disabled={items.length === 0}
-              className={`w-full font-bold py-3.5 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${
-                items.length === 0
+              disabled={items.length === 0 || !restaurantStatus.isOpen}
+              className={`w-full font-bold py-3.5 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 ${
+                items.length === 0 || !restaurantStatus.isOpen
                   ? 'bg-stone-300 text-stone-500 cursor-not-allowed shadow-none'
-                  : 'bg-brand-500 hover:bg-brand-600 text-white shadow-brand-500/20'
+                  : 'bg-brand-500 hover:bg-brand-600 text-white shadow-brand-500/20 cursor-pointer active:scale-95'
               }`}
             >
               <span>
                 {items.length === 0
                   ? 'Sepetiniz Boş'
                   : !restaurantStatus.isOpen
-                  ? '10:00 İçin Siparişi Tamamla'
+                  ? 'Çalışma Saatleri Dışındayız (10:00)'
                   : 'Siparişi Tamamla'}
               </span>
-              <i className="fa-solid fa-arrow-right"></i>
+              {items.length > 0 && restaurantStatus.isOpen && (
+                <i className="fa-solid fa-arrow-right"></i>
+              )}
             </button>
           </div>
         </div>

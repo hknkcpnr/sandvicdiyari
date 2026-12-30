@@ -1,6 +1,7 @@
 import { db, DEFAULT_PRODUCT_OPTIONS } from '@/lib/db';
 import { prisma, rawPrisma } from '@/lib/prisma';
 import { getOrderPauseState, formatOrderPauseMessage } from '@/lib/orderPause';
+import { getRestaurantStatus } from '@/lib/openingHours';
 import {
   getCachedProducts,
   setCachedProducts,
@@ -156,6 +157,14 @@ export async function POST(request) {
       maxRequests: 25,
       windowMs: 60 * 1000
     });
+
+    // Çalışma saatleri (10:00 - 03:00) dışında hiçbir sipariş kabul edilmez (sunucu tarafı zorunlu kontrol)
+    const restaurantStatus = getRestaurantStatus();
+    if (!restaurantStatus.isOpen) {
+      throw new ValidationError(
+        "Restoranımız şu an kapalıdır (Çalışma saatleri: 10:00 – 03:00). Çalışma saatleri dışında sipariş kabul edilmemektedir."
+      );
+    }
 
     // Yönetici "Sipariş Alımını Durdur" dediyse yeni sipariş kabul edilmez (sunucu tarafı zorunlu kontrol)
     try {
