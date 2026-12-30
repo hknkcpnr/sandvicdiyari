@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { toggleCart, openCheckoutModal, openAuthModal, showMessageModal } from '@/store/slices/uiSlice';
-import { changeQuantity, removeItem, applyCoupon, removeCoupon, addToCart, VALID_COUPONS } from '@/store/slices/cartSlice';
+import { toggleCart, openCheckoutModal } from '@/store/slices/uiSlice';
+import { changeQuantity, removeItem, addToCart } from '@/store/slices/cartSlice';
 import {
   getRestaurantStatus,
   extractBracketNeighborhood,
@@ -252,12 +252,10 @@ const FALLBACK_CROSS_SELLS = [
 export default function CartDrawer() {
   const dispatch = useDispatch();
   const { isCartOpen } = useSelector((state) => state.ui);
-  const { items, totalCount, subtotal, discountAmount, grandTotal, coupon } = useSelector((state) => state.cart);
+  const { items, totalCount, subtotal, grandTotal } = useSelector((state) => state.cart);
   const { currentUser } = useSelector((state) => state.auth);
   const allProducts = useSelector((state) => state.product.items);
 
-  const [couponCodeInput, setCouponCodeInput] = useState('');
-  const [couponError, setCouponError] = useState('');
   const [deliverySettings, setDeliverySettings] = useState(DEFAULT_DELIVERY_SETTINGS);
   const restaurantStatus = getRestaurantStatus();
 
@@ -318,34 +316,6 @@ export default function CartDrawer() {
 
     return matched.length > 0 ? matched : FALLBACK_CROSS_SELLS;
   })();
-
-  const handleApplyCoupon = (e) => {
-    e.preventDefault();
-    setCouponError('');
-    const code = couponCodeInput.trim().toUpperCase();
-    if (!code) return;
-
-    if (!VALID_COUPONS[code]) {
-      setCouponError('Geçersiz kupon kodu! (Deneyebileceğiniz kodlar: TORBALI10, GECEIKRAMI, SANDVIC)');
-      return;
-    }
-
-    const c = VALID_COUPONS[code];
-    if (subtotal < c.minSubtotal) {
-      setCouponError(`Bu kupon için sepet tutarınız en az ₺${c.minSubtotal} olmalıdır.`);
-      return;
-    }
-
-    dispatch(applyCoupon(code));
-    setCouponCodeInput('');
-    dispatch(
-      showMessageModal({
-        title: 'Kupon Uygulandı! 🎉',
-        text: `"${code}" kuponu ile ${c.label} başarıyla uygulandı.`,
-        type: 'success',
-      })
-    );
-  };
 
   const handleQuickAdd = (item) => {
     dispatch(
@@ -612,50 +582,6 @@ export default function CartDrawer() {
                     ))}
                   </div>
                 </div>
-
-                {/* Kupon Kodu Bölümü */}
-                <div className="pt-4 border-t border-stone-100 space-y-2">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-stone-700">İndirim Kuponu</span>
-                    <span className="text-[10px] text-stone-400">Örn: TORBALI10</span>
-                  </div>
-
-                  {coupon ? (
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 text-emerald-800 font-bold">
-                        <i className="fa-solid fa-tag text-emerald-600"></i>
-                        <span>{coupon.label} (-₺{discountAmount.toFixed(2)})</span>
-                      </div>
-                      <button
-                        onClick={() => dispatch(removeCoupon())}
-                        className="text-stone-400 hover:text-rose-600 text-xs font-semibold cursor-pointer"
-                        title="Kuponu Kaldır"
-                      >
-                        Kaldır
-                      </button>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponCodeInput}
-                        onChange={(e) => setCouponCodeInput(e.target.value)}
-                        placeholder="Kupon Kodunuz"
-                        className="flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-medium uppercase text-stone-800 focus:outline-none focus:border-brand-500"
-                      />
-                      <button
-                        type="submit"
-                        className="bg-stone-900 hover:bg-black text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer"
-                      >
-                        Uygula
-                      </button>
-                    </form>
-                  )}
-
-                  {couponError && (
-                    <p className="text-[11px] text-rose-600 font-medium">{couponError}</p>
-                  )}
-                </div>
               </>
             )}
           </div>
@@ -715,13 +641,6 @@ export default function CartDrawer() {
                   ₺{subtotal.toFixed(2)}
                 </span>
               </div>
-
-              {discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-bold">
-                  <span>Kupon İndirimi</span>
-                  <span>-₺{discountAmount.toFixed(2)}</span>
-                </div>
-              )}
 
               <div className="space-y-0.5">
                 <div className="flex justify-between">

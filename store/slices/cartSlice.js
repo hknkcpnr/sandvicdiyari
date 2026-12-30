@@ -12,7 +12,7 @@ const formatOptionPrice = (value) => {
   return Number.isInteger(clean) ? clean.toFixed(0) : clean.toFixed(2);
 };
 
-const calculateTotals = (items, coupon = null) => {
+const calculateTotals = (items) => {
   const totalCount = items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
   const subtotal = roundCurrency(
     items.reduce(
@@ -21,10 +21,7 @@ const calculateTotals = (items, coupon = null) => {
     )
   );
 
-  const { coupon: activeCoupon, discountAmount } = calculateCouponDiscount(subtotal, coupon?.code);
-  const grandTotal = roundCurrency(Math.max(0, subtotal - discountAmount));
-
-  return { totalCount, subtotal, discountAmount, grandTotal, coupon: activeCoupon };
+  return { totalCount, subtotal, discountAmount: 0, grandTotal: subtotal, coupon: null };
 };
 
 const initialState = {
