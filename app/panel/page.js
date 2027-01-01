@@ -3393,9 +3393,9 @@ export default function AdminDashboardPage() {
 
         {/* TAB 1: SİPARİŞ YÖNETİMİ & OPERASYON */}
         {currentTab === 'orders' && (
-          <div className="p-2.5 sm:p-4 lg:p-5 space-y-2.5 w-full min-w-0">
-            {/* Operational Stage Tabs (Mobile Dropdown / Desktop Compact Square Tiles) */}
-            <div className="w-full">
+          <div className="p-3 sm:p-5 lg:p-6 space-y-4 w-full min-w-0">
+            {/* Üst Satır: Sol Durum Sekmeleri + Sağ 4 Kompakt Özet Kartı */}
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
               {/* MOBİL: Ekrana tam oturan Açılır Menü */}
               <div className="sm:hidden bg-white p-1.5 rounded-xl border border-stone-200/90 shadow-2xs">
                 <select
@@ -3403,24 +3403,24 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setOrderStageFilter(e.target.value)}
                   className="app-select w-full bg-stone-50 hover:bg-white border border-stone-300 hover:border-brand-500 text-stone-900 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer shadow-2xs"
                 >
-                  <option value="all">📦 Tüm Siparişler ({orders.length})</option>
-                  <option value="new">🔔 Yeni ({newOrdersCount})</option>
-                  <option value="kitchen">🍳 Hazırlanıyor ({kitchenCount})</option>
-                  {isCourierEnabled && <option value="courier">🛵 Kuryede ({courierCount})</option>}
-                  <option value="completed">✅ Teslim Edilen ({completedCount})</option>
-                  <option value="cancelled">❌ İptal Edilen ({cancelledCount})</option>
+                  <option value="all">Tüm Siparişler ({orders.length})</option>
+                  <option value="new">Yeni ({newOrdersCount})</option>
+                  <option value="kitchen">Hazırlanıyor ({kitchenCount})</option>
+                  {isCourierEnabled && <option value="courier">Kuryede ({courierCount})</option>}
+                  <option value="completed">Teslim Edilen ({completedCount})</option>
+                  <option value="cancelled">İptal Edilen ({cancelledCount})</option>
                 </select>
               </div>
 
-              {/* MASAÜSTÜ: Kompakt Kare Sekme Kartları (Sola Hizalı) */}
-              <div className="hidden sm:flex flex-wrap items-stretch justify-start gap-2">
+              {/* MASAÜSTÜ: Temiz Yatay Segmented Sekme Çubuğu */}
+              <div className="hidden sm:inline-flex flex-wrap items-center gap-1 bg-stone-100/90 border border-stone-200/80 p-1 rounded-xl self-start">
                 {[
-                  { id: 'all', label: 'Tüm Siparişler', icon: 'fa-solid fa-box-open', iconBg: 'bg-stone-100 text-stone-700 border-stone-200', count: orders.length },
-                  { id: 'new', label: 'Yeni', icon: 'fa-solid fa-bell', iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70', count: newOrdersCount, alert: newOrdersCount > 0 },
-                  { id: 'kitchen', label: 'Hazırlanıyor', icon: 'fa-solid fa-fire-burner', iconBg: 'bg-orange-50 text-orange-600 border-orange-200/70', count: kitchenCount },
-                  ...(isCourierEnabled ? [{ id: 'courier', label: 'Kuryede', icon: 'fa-solid fa-motorcycle', iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70', count: courierCount }] : []),
-                  { id: 'completed', label: 'Teslim Edilen', icon: 'fa-solid fa-circle-check', iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70', count: completedCount },
-                  { id: 'cancelled', label: 'İptal Edilen', icon: 'fa-solid fa-circle-xmark', iconBg: 'bg-rose-50 text-rose-600 border-rose-200/70', count: cancelledCount },
+                  { id: 'all', label: 'Tüm Siparişler', count: orders.length },
+                  { id: 'new', label: 'Yeni', count: newOrdersCount, alert: newOrdersCount > 0 },
+                  { id: 'kitchen', label: 'Hazırlanıyor', count: kitchenCount },
+                  ...(isCourierEnabled ? [{ id: 'courier', label: 'Kuryede', count: courierCount }] : []),
+                  { id: 'completed', label: 'Teslim Edilen', count: completedCount },
+                  { id: 'cancelled', label: 'İptal Edilen', count: cancelledCount },
                 ].map((st) => {
                   const isActive = orderStageFilter === st.id;
                   return (
@@ -3428,40 +3428,86 @@ export default function AdminDashboardPage() {
                       key={st.id}
                       type="button"
                       onClick={() => setOrderStageFilter(st.id)}
-                      className={`group relative w-[114px] min-h-[64px] px-2 py-2 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1 text-center shadow-2xs active:scale-[0.98] ${
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                         isActive
-                          ? 'bg-brand-600 border-brand-600 text-white shadow-sm ring-2 ring-brand-500/20'
-                          : 'bg-white border-stone-200/90 text-stone-700 hover:border-brand-300 hover:bg-stone-50/80 hover:text-stone-950'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-stone-600 hover:text-stone-900 hover:bg-white/80'
                       }`}
                     >
-                      <span
-                        className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9.5px] font-extrabold flex items-center justify-center ${
-                          st.alert
-                            ? 'bg-red-500 text-white animate-pulse'
-                            : isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-stone-100 text-stone-600'
-                        }`}
-                      >
-                        {st.count}
+                      {st.alert && !isActive && (
+                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                      )}
+                      <span>
+                        {st.label} ({st.count})
                       </span>
-                      <span
-                        className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-transform duration-150 group-hover:scale-105 ${
-                          isActive ? 'bg-white/20 text-white border-white/25' : st.iconBg
-                        }`}
-                      >
-                        <i className={st.icon}></i>
-                      </span>
-                      <span className="text-[10.5px] font-extrabold leading-tight">{st.label}</span>
                     </button>
                   );
                 })}
               </div>
+
+              {/* Sağ 4 Özet KPI Kartı */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOrderStageFilter('new')}
+                  className={`text-left bg-white rounded-xl border px-3.5 py-2.5 min-w-[118px] transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
+                    orderStageFilter === 'new' ? 'border-slate-400 ring-2 ring-slate-900/10' : 'border-stone-200/90'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+                    <span className={`w-2 h-2 rounded-full ${newOrdersCount > 0 ? 'bg-rose-500 animate-pulse' : 'bg-slate-400'}`}></span>
+                    <span>Yeni / Bekleyen</span>
+                  </div>
+                  <div className="text-lg font-black text-slate-900 mt-0.5 leading-tight">{newOrdersCount}</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOrderStageFilter('kitchen')}
+                  className={`text-left bg-white rounded-xl border px-3.5 py-2.5 min-w-[118px] transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
+                    orderStageFilter === 'kitchen' ? 'border-amber-400 ring-2 ring-amber-500/15' : 'border-stone-200/90'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+                    <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span>Hazırlanıyor</span>
+                  </div>
+                  <div className="text-lg font-black text-amber-600 mt-0.5 leading-tight">{kitchenCount}</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOrderStageFilter('completed')}
+                  className={`text-left bg-white rounded-xl border px-3.5 py-2.5 min-w-[118px] transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
+                    orderStageFilter === 'completed' ? 'border-emerald-400 ring-2 ring-emerald-500/15' : 'border-stone-200/90'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+                    <i className="fa-solid fa-circle-check text-emerald-500 text-[11px]"></i>
+                    <span>Teslim Edilen</span>
+                  </div>
+                  <div className="text-lg font-black text-emerald-600 mt-0.5 leading-tight">{completedCount}</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOrderStageFilter('cancelled')}
+                  className={`text-left bg-white rounded-xl border px-3.5 py-2.5 min-w-[118px] transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
+                    orderStageFilter === 'cancelled' ? 'border-rose-400 ring-2 ring-rose-500/15' : 'border-stone-200/90'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+                    <i className="fa-solid fa-circle-xmark text-rose-500 text-[11px]"></i>
+                    <span>İptal Edilen</span>
+                  </div>
+                  <div className="text-lg font-black text-rose-600 mt-0.5 leading-tight">{cancelledCount}</div>
+                </button>
+              </div>
             </div>
 
-            {/* Secondary Multi-Criteria Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-stone-200/90 shadow-2xs">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+            {/* Arama, Filtre & Dışa Aktarma Çubuğu */}
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 bg-white p-3 rounded-2xl border border-stone-200/90 shadow-2xs">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
                 {/* Search */}
                 <div className="relative w-full sm:w-64">
                   <input
@@ -3469,59 +3515,55 @@ export default function AdminDashboardPage() {
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
                     placeholder="Sipariş no, müşteri adı, telefon..."
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-stone-400 font-medium"
+                    className="w-full bg-white border border-stone-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 font-medium text-stone-800 placeholder:text-stone-400"
                   />
                   <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
                 </div>
 
-                {/* Filter dropdowns in 2 columns on mobile */}
+                {/* Filter dropdowns */}
                 <div className="grid grid-cols-2 sm:flex items-center gap-2">
-                  {/* Ödeme Yöntemi Filtresi */}
                   <select
                     value={paymentMethodFilter}
                     onChange={(e) => setPaymentMethodFilter(e.target.value)}
-                    className="app-select bg-stone-50 hover:bg-white border border-stone-200 hover:border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 font-bold focus:ring-2 focus:ring-brand-500/15 cursor-pointer shadow-2xs truncate"
+                    className="app-select bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-700 font-semibold focus:ring-2 focus:ring-slate-900/10 cursor-pointer truncate"
                   >
-                    <option value="all">💳 Tüm Yöntemler</option>
-                    <option value="Kapıda Nakit">💵 Kapıda Nakit</option>
-                    <option value="Kredi Kartı">💳 Kapıda Kart / POS</option>
+                    <option value="all">Yöntem: Tüm Yöntemler</option>
+                    <option value="Kapıda Nakit">Yöntem: Kapıda Nakit</option>
+                    <option value="Kredi Kartı">Yöntem: Kapıda Kart / POS</option>
                   </select>
 
-                  {/* Ödeme Durumu Filtresi */}
                   <select
                     value={paymentStatusFilter}
                     onChange={(e) => setPaymentStatusFilter(e.target.value)}
-                    className="app-select bg-stone-50 hover:bg-white border border-stone-200 hover:border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 font-bold focus:ring-2 focus:ring-brand-500/15 cursor-pointer shadow-2xs truncate"
+                    className="app-select bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-700 font-semibold focus:ring-2 focus:ring-slate-900/10 cursor-pointer truncate"
                   >
-                    <option value="all">⚡ Tüm Durumlar</option>
-                    <option value="Bekleniyor">⏳ Bekleniyor</option>
-                    <option value="Ödendi">✅ Ödendi</option>
-                    <option value="İade Edildi">↩️ İade</option>
+                    <option value="all">Durum: Tüm Durumlar</option>
+                    <option value="Bekleniyor">Durum: Bekleniyor</option>
+                    <option value="Ödendi">Durum: Ödendi</option>
+                    <option value="İade Edildi">Durum: İade Edildi</option>
                   </select>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-100">
-                <span className="text-[11px] text-stone-400 whitespace-nowrap">
-                  <strong>{filteredOrders.length}</strong> sipariş
+              <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-stone-100">
+                <span className="text-xs text-stone-500 font-medium whitespace-nowrap">
+                  <strong className="text-stone-800">{filteredOrders.length}</strong> sipariş listeleniyor
                 </span>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => exportOrdersToCsv(filteredOrders)}
-                    className="bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-                    title="Seçili Siparişleri Excel / CSV Olarak İndir"
-                  >
-                    <i className="fa-solid fa-file-excel text-emerald-600"></i>
-                    <span>Excel / CSV</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => exportOrdersToCsv(filteredOrders)}
+                  className="bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 hover:border-stone-300 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                  title="Seçili Siparişleri Excel / CSV Olarak İndir"
+                >
+                  <i className="fa-solid fa-download text-stone-600 text-[11px]"></i>
+                  <span>Excel / CSV Dışa Aktar</span>
+                </button>
               </div>
             </div>
 
-            {/* Orders List */}
-            <div className="space-y-3.5 sm:space-y-4">
+            {/* Sipariş Kartları Listesi */}
+            <div className="space-y-3.5">
               {filteredOrders.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center text-stone-400 space-y-2">
                   <i className="fa-solid fa-inbox text-4xl text-stone-300"></i>
@@ -3534,13 +3576,23 @@ export default function AdminDashboardPage() {
                   const isTerminal = order.status === 'Teslim Edildi' || order.status === 'İptal Edildi';
                   const isNewUnviewed = order.status === 'Yeni' && !order.isViewed;
 
-                  const memberPalette = getMemberPalette(order.customerName || order.userEmail || order.userId || order.id);
                   const initials = (order.customerName || 'MŞ')
                     .split(' ')
                     .filter(Boolean)
                     .slice(0, 2)
                     .map((n) => n[0]?.toUpperCase())
                     .join('');
+
+                  const leftAccentClass =
+                    order.status === 'Teslim Edildi'
+                      ? 'bg-emerald-500'
+                      : order.status === 'İptal Edildi'
+                      ? 'bg-rose-400'
+                      : order.status === 'Yolda' || order.status === 'Kurye Teslim Aldı'
+                      ? 'bg-sky-500'
+                      : order.status === 'Hazırlanıyor' || order.status === 'Hazır'
+                      ? 'bg-amber-500'
+                      : 'bg-rose-500';
 
                   const parsedItems = Array.isArray(order.items)
                     ? order.items.map((item) => {
@@ -3579,59 +3631,54 @@ export default function AdminDashboardPage() {
                   const prefersWhatsappConfirm = approvalInfo.isWhatsapp;
                   const cleanCustomerNote = approvalInfo.cleanedNote;
 
+                  const formattedOrderTotal = Number(order.total || order.subtotal || 0).toLocaleString('tr-TR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  });
+
                   return (
                     <div
                       key={order.id}
-                      className={`rounded-2xl border shadow-sm hover:shadow-md transition-all flex flex-row overflow-hidden bg-white ${
+                      className={`rounded-2xl border shadow-2xs hover:shadow-md transition-all flex flex-row overflow-hidden bg-white ${
                         isNewUnviewed
-                          ? 'border-red-500 ring-2 ring-red-400/25 bg-red-50/20'
-                          : statusConf.border || 'border-stone-200'
+                          ? 'border-rose-400 ring-2 ring-rose-400/20'
+                          : 'border-stone-200/90'
                       }`}
                     >
-                      {/* Minimal Sol Renk Şeridi */}
-                      <div
-                        className={`w-2 shrink-0 ${memberPalette.bg}`}
-                        title={`Müşteri: ${order.customerName || 'Müşteri'}`}
-                      />
+                      {/* İnce Sol Durum Şeridi */}
+                      <div className={`w-1.5 shrink-0 ${leftAccentClass}`} />
 
                       {/* Kart İçeriği */}
-                      <div className="p-4 sm:p-5 flex-1 min-w-0 space-y-3.5">
-                        {/* Üst Satır: Kod, Durum, Ödeme, Zaman & Tutar */}
+                      <div className="p-4 sm:px-5 sm:py-4 flex-1 min-w-0 space-y-4">
+                        {/* Üst Satır: Sipariş Kodu, Durum, Ödeme | Zaman & Tutar */}
                         <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-stone-100">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="bg-stone-900 text-white font-mono font-black text-xs px-2.5 py-1 rounded-lg tracking-wide">
+                            <span className="bg-stone-100 text-stone-900 border border-stone-200/80 font-mono font-black text-xs px-2.5 py-1 rounded-lg tracking-wide">
                               #{order.orderNumber || order.id}
                             </span>
 
                             <span
-                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${statusConf.bg} ${statusConf.text} ${statusConf.border}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${statusConf.bg} ${statusConf.text} ${statusConf.border}`}
                             >
                               <i className={`${statusConf.icon || 'fa-solid fa-circle'} text-[10px]`}></i>
                               <span>{statusConf.label}</span>
                             </span>
 
                             <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${
                                 isPosPayment
-                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                                  ? 'bg-indigo-50/80 text-indigo-700 border-indigo-200/80'
+                                  : 'bg-amber-50/80 text-amber-800 border-amber-200/80'
                               }`}
                             >
-                              <i className={`fa-solid ${isPosPayment ? 'fa-credit-card' : 'fa-money-bill-wave'} text-[10px]`}></i>
-                              <span>{order.paymentMethod || 'Kapıda Nakit'}</span>
-                              <span
-                                className={`ml-0.5 px-1 rounded text-[9px] font-extrabold uppercase ${
-                                  order.paymentStatus === 'Ödendi'
-                                    ? 'bg-emerald-500 text-white'
-                                    : 'bg-stone-200 text-stone-700'
-                                }`}
-                              >
-                                {order.paymentStatus || 'Bekleniyor'}
+                              <i className={`fa-regular ${isPosPayment ? 'fa-credit-card' : 'fa-money-bill-1'} text-[11px]`}></i>
+                              <span>
+                                {order.paymentMethod || 'Kapıda Nakit'} &bull; {order.paymentStatus || 'Bekleniyor'}
                               </span>
                             </span>
 
                             {isNewUnviewed && (
-                              <span className="text-[10px] bg-red-600 text-white font-extrabold px-2 py-0.5 rounded-full animate-pulse">
+                              <span className="text-[10px] bg-rose-600 text-white font-extrabold px-2 py-0.5 rounded-full animate-pulse">
                                 YENİ
                               </span>
                             )}
@@ -3644,95 +3691,94 @@ export default function AdminDashboardPage() {
                             )}
                           </div>
 
-                          <div className="flex items-center gap-2 ml-auto">
+                          <div className="flex items-center gap-3 ml-auto">
                             {order.isViewed && order.status !== 'Teslim Edildi' && (
-                              <span className="text-[10px] text-stone-400 font-medium hidden sm:inline-flex items-center gap-1">
-                                <i className="fa-solid fa-eye"></i>
+                              <span className="text-[11px] text-stone-400 font-medium hidden sm:inline-flex items-center gap-1">
+                                <i className="fa-regular fa-eye"></i>
                                 <span>{order.viewedBy ? `${order.viewedBy} gördü` : 'Görüldü'}</span>
                               </span>
                             )}
 
-                            <span className="text-[11px] text-stone-500 font-medium">
-                              <i className="fa-regular fa-clock mr-1 text-stone-400"></i>
-                              {formatElapsedTime(order.createdAt)}
+                            <span className="text-xs text-stone-400 font-medium inline-flex items-center gap-1">
+                              <i className="fa-regular fa-clock text-[11px]"></i>
+                              <span>{formatElapsedTime(order.createdAt)}</span>
                             </span>
 
                             <BlurredAmount
                               canView={canViewRevenue}
-                              amount={`₺${Number(order.total || order.subtotal || 0).toFixed(2)}`}
-                              className="text-base sm:text-lg font-black text-stone-900 pl-1"
+                              amount={`₺${formattedOrderTotal}`}
+                              className="text-lg font-black text-stone-950 tracking-tight"
                             />
                           </div>
                         </div>
 
-                        {/* Orta + Sağ Satır: Müşteri, Adres, Ürünler & Aksiyonlar */}
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-0.5">
-                          <div className="flex-1 min-w-0 space-y-2.5">
-                            {/* Müşteri & Teslimat Tek Satır */}
-                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs">
-                              <div className="inline-flex items-center gap-2">
-                                <span
-                                  className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-[11px] shrink-0 ${memberPalette.avatar}`}
-                                >
-                                  {initials}
-                                </span>
-                                <span className="font-bold text-stone-900 text-[13px]">{order.customerName}</span>
+                        {/* 3 Sütunlu Gövde: 1) Müşteri & Adres | 2) Sipariş İçeriği | 3) Müşteri Notu & Butonlar */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                          {/* SÜTUN 1: Müşteri, İletişim, Adres & Kurye */}
+                          <div className="lg:col-span-4 space-y-2.5 min-w-0">
+                            <div className="flex items-start gap-3">
+                              <span className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0 shadow-xs">
+                                {initials}
+                              </span>
+                              <div className="min-w-0 space-y-1.5">
+                                <div className="font-bold text-stone-900 text-sm leading-tight truncate">
+                                  {order.customerName}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {order.phone && (
+                                    <a
+                                      href={`tel:${order.phone}`}
+                                      className="inline-flex items-center gap-1 text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 px-2 py-0.5 rounded-lg font-bold text-[11px] transition-colors"
+                                      title="Müşteriyi Ara"
+                                    >
+                                      <i className="fa-solid fa-phone text-[9.5px]"></i>
+                                      <span>{order.phone}</span>
+                                    </a>
+                                  )}
+
+                                  {order.phone && (
+                                    <a
+                                      href={buildWhatsAppOrderConfirmUrl(order)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-2 py-0.5 rounded-lg font-bold text-[11px] transition-colors cursor-pointer"
+                                      title="WhatsApp ile Sipariş Onay Mesajı Gönder"
+                                    >
+                                      <i className="fa-brands fa-whatsapp text-xs"></i>
+                                      <span>{prefersWhatsappConfirm ? 'WhatsApp Onay' : 'WhatsApp'}</span>
+                                    </a>
+                                  )}
+
+                                  {prefersPhoneConfirm && (
+                                    <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-lg font-bold text-[10px]">
+                                      <i className="fa-solid fa-phone-volume text-[9px]"></i>
+                                      <span>Aranmak İstiyor</span>
+                                    </span>
+                                  )}
+                                </div>
                               </div>
+                            </div>
 
-                              {order.phone && (
-                                <a
-                                  href={`tel:${order.phone}`}
-                                  className="inline-flex items-center gap-1.5 text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/70 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors"
-                                  title="Müşteriyi Ara"
-                                >
-                                  <i className="fa-solid fa-phone text-[10px]"></i>
-                                  <span>{order.phone}</span>
-                                </a>
-                              )}
+                            {order.address && (
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-start gap-1.5 text-stone-600 hover:text-blue-700 text-xs font-medium leading-relaxed"
+                                title={`Haritada Aç: ${order.address}`}
+                              >
+                                <i className="fa-solid fa-location-dot text-stone-400 text-[11px] mt-1 shrink-0"></i>
+                                <span className="break-words">{order.address}</span>
+                              </a>
+                            )}
 
-                              {order.phone && (
-                                <a
-                                  href={buildWhatsAppOrderConfirmUrl(order)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
-                                    prefersWhatsappConfirm
-                                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
-                                      : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'
-                                  }`}
-                                  title="WhatsApp ile Sipariş Onay Mesajı Gönder"
-                                >
-                                  <i className="fa-brands fa-whatsapp text-xs"></i>
-                                  <span>{prefersWhatsappConfirm ? 'WhatsApp Onay' : 'WhatsApp'}</span>
-                                </a>
-                              )}
-
-                              {prefersPhoneConfirm && (
-                                <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded-md font-bold text-[10px]">
-                                  <i className="fa-solid fa-phone-volume text-[9px]"></i>
-                                  <span>Aranmak İstiyor</span>
-                                </span>
-                              )}
-
-                              {order.address && (
-                                <a
-                                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-start gap-1 text-stone-600 hover:text-blue-700 text-[11px] font-medium min-w-0 max-w-full leading-snug"
-                                  title={`Haritada Aç: ${order.address}`}
-                                >
-                                  <i className="fa-solid fa-location-dot text-blue-500 text-[10px] mt-0.5 shrink-0"></i>
-                                  <span className="break-words">{order.address}</span>
-                                </a>
-                              )}
-
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {parsedDelivery.distanceKm !== null && (
                                 <span
-                                  className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md font-extrabold text-[10px] shrink-0"
+                                  className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200/80 px-2 py-0.5 rounded-lg font-bold text-[11px]"
                                   title="Dükkana olan tahmini araç yolu mesafesi"
                                 >
-                                  <i className="fa-solid fa-route text-amber-600 text-[9px]"></i>
+                                  <i className="fa-solid fa-location-dot text-amber-600 text-[9.5px]"></i>
                                   <span>{parsedDelivery.distanceKm} km</span>
                                   {Number(order.deliveryFee ?? parsedDelivery.fee ?? 0) > 0 && (
                                     <span className="text-amber-950">
@@ -3744,11 +3790,11 @@ export default function AdminDashboardPage() {
 
                               {parsedRegionCheck.mismatchText && (
                                 <span
-                                  className="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md font-extrabold text-[10px] shrink-0"
+                                  className="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-lg font-bold text-[10.5px]"
                                   title={parsedRegionCheck.mismatchText}
                                 >
-                                  <i className="fa-solid fa-triangle-exclamation text-rose-600 text-[9px]"></i>
-                                  <span>Konum/Bölge Farklı ({parsedRegionCheck.mismatchText})</span>
+                                  <i className="fa-solid fa-triangle-exclamation text-rose-600 text-[9.5px]"></i>
+                                  <span>Konum Farklı ({parsedRegionCheck.mismatchText})</span>
                                 </span>
                               )}
 
@@ -3816,119 +3862,139 @@ export default function AdminDashboardPage() {
                                     </div>
                                   );
                                 })() : (
-                                  <span className="text-[10px] font-medium text-stone-400 bg-stone-50 border border-stone-200/80 px-2 py-0.5 rounded-md">
+                                  <span className="text-[10.5px] font-medium text-stone-400 bg-stone-50 border border-stone-200/80 px-2 py-0.5 rounded-lg">
                                     Kurye bekleniyor
                                   </span>
                                 )
                               )}
                             </div>
+                          </div>
 
-                            {/* Kompakt Sipariş Kalemleri */}
-                            <div className="flex flex-wrap items-center gap-2">
+                          {/* SÜTUN 2: Sipariş İçeriği & Onay Türü */}
+                          <div className="lg:col-span-4 space-y-2.5 min-w-0">
+                            <span className="block text-[11px] font-semibold text-stone-400">
+                              Sipariş İçeriği
+                            </span>
+
+                            <div className="space-y-2">
                               {parsedItems.map((it, itemIdx) => (
-                                <span
-                                  key={itemIdx}
-                                  className="inline-flex items-center gap-1.5 bg-stone-50 border border-stone-200/80 rounded-lg px-2.5 py-1 text-xs"
-                                >
+                                <div key={itemIdx} className="flex items-start gap-2 text-xs">
                                   <span
-                                    className={`px-1.5 py-0.5 rounded font-black text-[10px] ${
+                                    className={`px-1.5 py-0.5 rounded-md font-extrabold text-[10.5px] shrink-0 mt-0.5 ${
                                       it.qty > 1
-                                        ? 'bg-rose-600 text-white'
-                                        : 'bg-brand-500 text-stone-950'
+                                        ? 'bg-indigo-100 text-indigo-700'
+                                        : 'bg-indigo-50 text-indigo-700'
                                     }`}
                                   >
                                     {it.qty}x
                                   </span>
-                                  <span className="font-semibold text-stone-900">{it.name}</span>
-                                  {it.details && (
-                                    <span className="text-[11px] text-stone-500">({it.details})</span>
-                                  )}
-                                </span>
+                                  <div className="min-w-0 leading-snug">
+                                    <span className="font-bold text-stone-900 block">
+                                      {it.name}
+                                    </span>
+                                    {it.details && (
+                                      <span className="text-[11px] text-stone-500 block mt-0.5 break-words">
+                                        ({it.details})
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
                               ))}
                             </div>
 
-                            {/* Onay Türü (E-Posta / WhatsApp / Telefon) & Gerçek Müşteri Notu — Alta Doğru Sıralı */}
-                            <div className="flex flex-col items-start gap-1.5 pt-0.5">
+                            <div className="pt-0.5">
                               <span
-                                className={`inline-flex items-center gap-1.5 border rounded-xl px-2.5 py-1 text-[11px] font-bold ${approvalInfo.approvalClass}`}
+                                className="inline-flex items-center gap-1.5 bg-stone-50 border border-stone-200/90 text-stone-700 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
                                 title="Sipariş Onay Türü"
                               >
-                                <i className={`${approvalInfo.approvalIcon} text-xs shrink-0`}></i>
-                                <span>Onay Türü: {approvalInfo.approvalLabel}</span>
+                                <i className={`${approvalInfo.approvalIcon} text-stone-500 text-[11px] shrink-0`}></i>
+                                <span>{approvalInfo.approvalLabel}</span>
                               </span>
-
-                              {cleanCustomerNote && (
-                                <div className="inline-flex items-start gap-2 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-1 text-xs text-amber-900 font-semibold max-w-full">
-                                  <i className="fa-solid fa-comment-dots text-amber-600 text-[11px] mt-0.5 shrink-0"></i>
-                                  <span className="break-words">{cleanCustomerNote}</span>
-                                </div>
-                              )}
                             </div>
                           </div>
 
-                          {/* Sağ İşlem Butonları */}
-                          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-100">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenDetail(order)}
-                              className="h-[38px] px-3.5 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 hover:border-sky-600 text-[12.5px] font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95"
-                              title="Detay & Fiş"
-                            >
-                              <i className="fa-solid fa-circle-info text-[15px]"></i>
-                              <span>Detay</span>
-                            </button>
+                          {/* SÜTUN 3: Müşteri Notu & Aksiyon Butonları */}
+                          <div className="lg:col-span-4 flex flex-col justify-between gap-3 h-full min-w-0">
+                            {cleanCustomerNote ? (
+                              <div className="space-y-1.5">
+                                <span className="block text-[11px] font-semibold text-stone-400">
+                                  Müşteri Notu
+                                </span>
+                                <div className="bg-amber-50/75 border border-amber-200/80 rounded-xl px-3.5 py-2.5 text-xs text-stone-700 leading-relaxed break-words">
+                                  {cleanCustomerNote}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="hidden lg:block" />
+                            )}
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                printThermalReceipt(order, adminSettings);
-                                showToast(`Sipariş #${order.orderNumber || order.id} fişi Xprinter'a gönderildi 🧾`, 'info');
-                              }}
-                              className="w-[38px] h-[38px] rounded-xl bg-violet-50 hover:bg-violet-600 text-violet-700 hover:text-white border border-violet-200 hover:border-violet-600 inline-flex items-center justify-center shadow-sm transition-all cursor-pointer active:scale-95"
-                              title="Xprinter 80mm Fiş Yazdır"
-                            >
-                              <i className="fa-solid fa-print text-[15px]"></i>
-                            </button>
+                            {/* Sağ Alt İşlem Butonları */}
+                            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-stone-100 mt-auto">
+                              {nextAction && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleProgressStatus(order.id, nextAction.nextStatus)}
+                                  className={`h-9 px-3.5 rounded-xl text-xs font-bold transition-all shadow-2xs inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${nextAction.color}`}
+                                >
+                                  <i className={`${nextAction.icon} text-xs`}></i>
+                                  <span>{nextAction.label}</span>
+                                </button>
+                              )}
 
-                            {!isTerminal && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDetail(order)}
+                                className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-95"
+                                title="Detay & Fiş"
+                              >
+                                <i className="fa-regular fa-file-lines text-xs"></i>
+                                <span>Detayları Gör</span>
+                              </button>
+
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setCancelModalOrder(order);
-                                  setCancelReason('Müşteri talebi');
+                                  printThermalReceipt(order, adminSettings);
+                                  showToast(`Sipariş #${order.orderNumber || order.id} fişi Xprinter'a gönderildi 🧾`, 'info');
                                 }}
-                                className="w-[38px] h-[38px] rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 hover:border-amber-500 inline-flex items-center justify-center shadow-sm transition-all cursor-pointer active:scale-95"
-                                title="Siparişi İptal Et"
+                                className="h-9 px-3 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 hover:border-stone-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
+                                title="Xprinter 80mm Fiş Yazdır"
                               >
-                                <i className="fa-solid fa-ban text-[15px]"></i>
+                                <i className="fa-solid fa-print text-stone-500 text-xs"></i>
+                                <span>Yazdır</span>
                               </button>
-                            )}
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeleteOrderError('');
-                                setDeleteAdminPassword('');
-                                setDeleteSupervisorEmail('');
-                                setDeleteRestoreStock(order.status !== 'İptal Edildi');
-                                setDeleteModalOrder(order);
-                              }}
-                              className="w-[38px] h-[38px] rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 inline-flex items-center justify-center shadow-sm transition-all cursor-pointer active:scale-95"
-                              title="Siparişi Kalıcı Olarak Sil (Yönetici Onaylı)"
-                            >
-                              <i className="fa-solid fa-trash-can text-[15px]"></i>
-                            </button>
+                              {!isTerminal && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCancelModalOrder(order);
+                                    setCancelReason('Müşteri talebi');
+                                  }}
+                                  className="h-9 px-3 rounded-xl bg-white hover:bg-amber-50 text-amber-700 border border-amber-200/90 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
+                                  title="Siparişi İptal Et"
+                                >
+                                  <i className="fa-solid fa-ban text-xs"></i>
+                                  <span>İptal</span>
+                                </button>
+                              )}
 
-                            {nextAction && (
                               <button
                                 type="button"
-                                onClick={() => handleProgressStatus(order.id, nextAction.nextStatus)}
-                                className={`h-[38px] px-4 rounded-xl text-[12.5px] font-bold transition-all shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${nextAction.color}`}
+                                onClick={() => {
+                                  setDeleteOrderError('');
+                                  setDeleteAdminPassword('');
+                                  setDeleteSupervisorEmail('');
+                                  setDeleteRestoreStock(order.status !== 'İptal Edildi');
+                                  setDeleteModalOrder(order);
+                                }}
+                                className="h-9 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200/90 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
+                                title="Siparişi Kalıcı Olarak Sil (Yönetici Onaylı)"
                               >
-                                <i className={`${nextAction.icon} text-[15px]`}></i>
-                                <span>{nextAction.label}</span>
+                                <i className="fa-regular fa-trash-can text-xs"></i>
+                                <span>Sil</span>
                               </button>
-                            )}
+                            </div>
                           </div>
                         </div>
                       </div>
